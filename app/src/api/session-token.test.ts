@@ -69,17 +69,16 @@ describe("loadSessionToken", () => {
     );
   });
 
-  test("doesn't read back a stored token over a newer one", async () => {
+  test("reads storage only once", async () => {
     mockStorage.set("sessionToken", "old-token");
     const store = loadModule();
     await store.loadSessionToken();
-    // The new token's write hasn't finished.
-    mockSecureStore.setItemAsync.mockReturnValueOnce(new Promise(() => {}));
-    void store.setSessionToken("new-token");
+    mockStorage.set("sessionToken", "new-token");
 
     await store.loadSessionToken();
 
-    expect(store.getSessionToken()).toBe("new-token");
+    expect(store.getSessionToken()).toBe("old-token");
+    expect(mockSecureStore.getItemAsync).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -116,11 +115,30 @@ describe("setSessionToken and clearSessionToken", () => {
     await Promise.all([set, clear]);
 
     expect(mockStorage.has("sessionToken")).toBe(false);
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
   });
 
-  test("drop a token that can't be stored, and pass the error on", async () => {
+  test("make a token current only once it's stored", async () => {
+    let finishSet = () => {};
+    mockSecureStore.setItemAsync.mockReturnValueOnce(
+      new Promise((resolve) => (finishSet = resolve)),
+    );
+    const store = loadModule();
+    await store.loadSessionToken();
+
+    const set = store.setSessionToken("new-token");
+    await Promise.resolve();
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
+    finishSet();
+    await set;
+
+    expect(store.getSessionToken()).toBe("new-token");
+  });
+
+  test("don't sign in with a token that can't be stored, and pass the error on", async () => {
     mockSecureStore.setItemAsync.mockRejectedValueOnce(new Error("Keystore"));
     const store = loadModule();
+    await store.loadSessionToken();
 
     await expect(store.setSessionToken("new-token")).rejects.toThrow(
       "Keystore",

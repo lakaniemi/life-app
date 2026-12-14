@@ -33,6 +33,12 @@
   "offline": {
     "banner": "Offline · showing cached data"
   },
+  "signIn": {
+    "title": "Life App",
+    "button": "Sign in with Google",
+    "failed": "Couldn't sign in with Google. Try again.",
+    "saveFailed": "Signed in, but couldn't save it on this device. Try again."
+  },
   "updateRequired": {
     "title": "Update required",
     "body": "This version of Life App is too old. Install the latest version to continue."
