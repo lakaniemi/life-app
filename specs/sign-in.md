@@ -1,6 +1,6 @@
 # Sign-in
 
-Status: in progress (API built, app not)
+Status: built
 
 ## Why
 
@@ -30,7 +30,7 @@ Every family's data is private to its members, so the app needs to know who the 
 ## UI
 
 - **Sign-in screen:** the app's name and "Sign in with Google". While signing in, the button shows progress and can't be pressed again.
-- **Sign out:** in the avatar menu (see [app-shell.md](app-shell.md)).
+- **Sign out:** in the avatar menu (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
 
 ## Non-goals
 
@@ -44,7 +44,6 @@ Every family's data is private to its members, so the app needs to know who the 
 Resolve these when planning the slice:
 
 - **Editing the name:** `PATCH /me` exists. Where the app offers it is open. Deferred past the App sign-in slice, together with the profile screen's contents ([app-shell.md](app-shell.md)).
-
 ## Implementation
 
 - API: `POST /auth/nonce`, `POST /auth/google`, `POST /auth/logout`, `GET /me`, `PATCH /me`. The flow, decisions and sources are in `docs/AUTH.md`.
@@ -53,4 +52,6 @@ Resolve these when planning the slice:
   - Sign-in is configured with the Web client ID (`GOOGLE_CLIENT_IDS`), which makes it the ID token's audience.
   - An Android OAuth client needs the app's package name and signing certificate SHA-1.
   - The session token goes in `expo-secure-store`, never AsyncStorage.
-- App: in progress. Built so far: the native module (`app/modules/google-sign-in`), the session plumbing (`app/src/api/session-token.ts`, `app/src/features/session/`), the sign-in screen and the route guard (`app/src/app/_layout.tsx`). The screen offers Google's account sheet as soon as it opens, which signs a returning user in without a tap. Dismissing the sheet, having no Google account on the device or having no connection leaves the screen silently, with the button. Not yet: sign-out in the avatar menu.
+- App: the native module (`app/modules/google-sign-in`), the session plumbing (`app/src/api/session-token.ts`, `app/src/features/session/`), the sign-in screen, the route guard (`app/src/app/_layout.tsx`) and the avatar menu with sign-out (`account-menu.tsx`). The app side of the flow is in `docs/AUTH.md`, and the session lifecycle in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md#5-session-lifecycle).
+  - The sign-in screen offers Google's account sheet as soon as it opens, which signs a returning user in without a tap. Dismissing the sheet, having no Google account on the device or having no connection leaves the screen silently, with the button.
+  - After signing out, the sheet is offered again but no longer signs the user in by itself.

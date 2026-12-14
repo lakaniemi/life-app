@@ -78,7 +78,7 @@ Feature-first, like the API's "packages by responsibility, not by layer":
 src/
   app/              # routes only (Expo Router). Thin files that render a screen from features/
   features/
-    session/        # SessionProvider, sign-in screen, sign-out cleanup
+    session/        # SessionProvider, sign-in screen, avatar menu, sign-out cleanup
     families/       # active-family context, family screens, api.ts
     home/           # the dashboard, composing features' cards
     shopping/       # api.ts, screens, dashboard-card.tsx
