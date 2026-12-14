@@ -13,43 +13,49 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-test("requests a nonce", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, { nonce: "n-1" }));
+describe("requestNonce", () => {
+  test("returns a new nonce", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { nonce: "n-1" }));
 
-  await expect(requestNonce()).resolves.toBe("n-1");
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/auth/nonce",
-    expect.objectContaining({ method: "POST" }),
-  );
+    await expect(requestNonce()).resolves.toBe("n-1");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/auth/nonce",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
 });
 
-test("exchanges Google's ID token for a session", async () => {
-  fetchMock.mockResolvedValue(
-    jsonResponse(200, {
+describe("loginWithGoogle", () => {
+  test("exchanges Google's ID token for a session", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        token: "session-token",
+        user: { id: "u-1", name: "Ada" },
+      }),
+    );
+
+    await expect(loginWithGoogle("id-token")).resolves.toEqual({
       token: "session-token",
       user: { id: "u-1", name: "Ada" },
-    }),
-  );
-
-  await expect(loginWithGoogle("id-token")).resolves.toEqual({
-    token: "session-token",
-    user: { id: "u-1", name: "Ada" },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/auth/google",
+      expect.objectContaining({
+        method: "POST",
+        body: '{"idToken":"id-token"}',
+      }),
+    );
   });
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/auth/google",
-    expect.objectContaining({
-      method: "POST",
-      body: '{"idToken":"id-token"}',
-    }),
-  );
 });
 
-test("logs out", async () => {
-  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+describe("logout", () => {
+  test("ends the session in the API", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
 
-  await expect(logout()).resolves.toBeUndefined();
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/auth/logout",
-    expect.objectContaining({ method: "POST" }),
-  );
+    await expect(logout()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
 });

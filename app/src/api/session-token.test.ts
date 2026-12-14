@@ -26,124 +26,134 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test("is loading until the stored token is read", () => {
-  const store = loadModule();
+describe("loadSessionToken", () => {
+  test("is loading until the stored token is read", () => {
+    const store = loadModule();
 
-  expect(store.getSessionState()).toEqual({ status: "loading" });
-  expect(store.getSessionToken()).toBeUndefined();
-});
-
-test("loads the stored token", async () => {
-  mockStorage.set("sessionToken", "stored-token");
-  const store = loadModule();
-
-  await store.loadSessionToken();
-
-  expect(store.getSessionState()).toEqual({
-    status: "signedIn",
-    token: "stored-token",
+    expect(store.getSessionState()).toEqual({ status: "loading" });
+    expect(store.getSessionToken()).toBeUndefined();
   });
-  expect(store.getSessionToken()).toBe("stored-token");
+
+  test("loads the stored token", async () => {
+    mockStorage.set("sessionToken", "stored-token");
+    const store = loadModule();
+
+    await store.loadSessionToken();
+
+    expect(store.getSessionState()).toEqual({
+      status: "signedIn",
+      token: "stored-token",
+    });
+    expect(store.getSessionToken()).toBe("stored-token");
+  });
+
+  test("is signed out when nothing is stored", async () => {
+    const store = loadModule();
+
+    await store.loadSessionToken();
+
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
+  });
+
+  test("is signed out, and deletes the entry, when it can't be read", async () => {
+    mockSecureStore.getItemAsync.mockRejectedValueOnce(
+      new Error("Could not decrypt"),
+    );
+    const store = loadModule();
+
+    await store.loadSessionToken();
+
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
+    expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith(
+      "sessionToken",
+    );
+  });
+
+  test("doesn't read back a stored token over a newer one", async () => {
+    mockStorage.set("sessionToken", "old-token");
+    const store = loadModule();
+    await store.loadSessionToken();
+    // The new token's write hasn't finished.
+    mockSecureStore.setItemAsync.mockReturnValueOnce(new Promise(() => {}));
+    void store.setSessionToken("new-token");
+
+    await store.loadSessionToken();
+
+    expect(store.getSessionToken()).toBe("new-token");
+  });
 });
 
-test("is signed out when nothing is stored", async () => {
-  const store = loadModule();
+describe("setSessionToken and clearSessionToken", () => {
+  test("store a new token and clear it", async () => {
+    const store = loadModule();
 
-  await store.loadSessionToken();
+    await store.setSessionToken("new-token");
+    expect(mockStorage.get("sessionToken")).toBe("new-token");
 
-  expect(store.getSessionState()).toEqual({ status: "signedOut" });
+    await store.clearSessionToken();
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
+    expect(mockStorage.has("sessionToken")).toBe(false);
+  });
+
+  test("write storage in the order of the changes", async () => {
+    let finishSet = () => {};
+    mockSecureStore.setItemAsync.mockImplementationOnce(
+      (key, value) =>
+        new Promise((resolve) => {
+          finishSet = () => {
+            mockStorage.set(key, value);
+            resolve();
+          };
+        }),
+    );
+    const store = loadModule();
+
+    const set = store.setSessionToken("new-token");
+    const clear = store.clearSessionToken();
+    await Promise.resolve();
+    expect(mockSecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    finishSet();
+    await Promise.all([set, clear]);
+
+    expect(mockStorage.has("sessionToken")).toBe(false);
+  });
+
+  test("drop a token that can't be stored, and pass the error on", async () => {
+    mockSecureStore.setItemAsync.mockRejectedValueOnce(new Error("Keystore"));
+    const store = loadModule();
+
+    await expect(store.setSessionToken("new-token")).rejects.toThrow(
+      "Keystore",
+    );
+
+    expect(store.getSessionState()).toEqual({ status: "signedOut" });
+    await store.setSessionToken("next-token");
+    expect(mockStorage.get("sessionToken")).toBe("next-token");
+  });
 });
 
-test("is signed out, and deletes the entry, when it can't be read", async () => {
-  mockSecureStore.getItemAsync.mockRejectedValueOnce(
-    new Error("Could not decrypt"),
-  );
-  const store = loadModule();
+describe("notifySessionRejected", () => {
+  test("tells the listeners when the current token is rejected", async () => {
+    const store = loadModule();
+    const listener = jest.fn();
+    const unsubscribe = store.onSessionRejected(listener);
+    await store.setSessionToken("current-token");
 
-  await store.loadSessionToken();
+    store.notifySessionRejected("current-token");
+    unsubscribe();
+    store.notifySessionRejected("current-token");
 
-  expect(store.getSessionState()).toEqual({ status: "signedOut" });
-  expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith("sessionToken");
-});
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 
-test("doesn't read back a stored token over a newer one", async () => {
-  mockStorage.set("sessionToken", "old-token");
-  const store = loadModule();
-  await store.loadSessionToken();
-  // The new token's write hasn't finished.
-  mockSecureStore.setItemAsync.mockReturnValueOnce(new Promise(() => {}));
-  void store.setSessionToken("new-token");
+  test("ignores the rejection of a token that is no longer current", async () => {
+    const store = loadModule();
+    const listener = jest.fn();
+    store.onSessionRejected(listener);
+    await store.setSessionToken("new-token");
 
-  await store.loadSessionToken();
+    store.notifySessionRejected("old-token");
 
-  expect(store.getSessionToken()).toBe("new-token");
-});
-
-test("stores a new token and clears it", async () => {
-  const store = loadModule();
-
-  await store.setSessionToken("new-token");
-  expect(mockStorage.get("sessionToken")).toBe("new-token");
-
-  await store.clearSessionToken();
-  expect(store.getSessionState()).toEqual({ status: "signedOut" });
-  expect(mockStorage.has("sessionToken")).toBe(false);
-});
-
-test("writes storage in the order of the changes", async () => {
-  let finishSet = () => {};
-  mockSecureStore.setItemAsync.mockImplementationOnce(
-    (key, value) =>
-      new Promise((resolve) => {
-        finishSet = () => {
-          mockStorage.set(key, value);
-          resolve();
-        };
-      }),
-  );
-  const store = loadModule();
-
-  const set = store.setSessionToken("new-token");
-  const clear = store.clearSessionToken();
-  await Promise.resolve();
-  expect(mockSecureStore.deleteItemAsync).not.toHaveBeenCalled();
-  finishSet();
-  await Promise.all([set, clear]);
-
-  expect(mockStorage.has("sessionToken")).toBe(false);
-});
-
-test("drops a token that can't be stored, and passes the error on", async () => {
-  mockSecureStore.setItemAsync.mockRejectedValueOnce(new Error("Keystore"));
-  const store = loadModule();
-
-  await expect(store.setSessionToken("new-token")).rejects.toThrow("Keystore");
-
-  expect(store.getSessionState()).toEqual({ status: "signedOut" });
-  await store.setSessionToken("next-token");
-  expect(mockStorage.get("sessionToken")).toBe("next-token");
-});
-
-test("tells the listeners when the current token is rejected", async () => {
-  const store = loadModule();
-  const listener = jest.fn();
-  const unsubscribe = store.onSessionRejected(listener);
-  await store.setSessionToken("current-token");
-
-  store.notifySessionRejected("current-token");
-  unsubscribe();
-  store.notifySessionRejected("current-token");
-
-  expect(listener).toHaveBeenCalledTimes(1);
-});
-
-test("ignores the rejection of a token that is no longer current", async () => {
-  const store = loadModule();
-  const listener = jest.fn();
-  store.onSessionRejected(listener);
-  await store.setSessionToken("new-token");
-
-  store.notifySessionRejected("old-token");
-
-  expect(listener).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
 });

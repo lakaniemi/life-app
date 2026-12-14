@@ -2,25 +2,29 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { createExternalStore, useExternalStore } from "@/api/external-store";
 
-test("holds a value and tells subscribers when it changes", () => {
-  const store = createExternalStore(1);
-  const listener = jest.fn();
-  const unsubscribe = store.subscribe(listener);
+describe("createExternalStore", () => {
+  test("holds a value and tells subscribers when it changes", () => {
+    const store = createExternalStore(1);
+    const listener = jest.fn();
+    const unsubscribe = store.subscribe(listener);
 
-  store.set(2);
-  unsubscribe();
-  store.set(3);
+    store.set(2);
+    unsubscribe();
+    store.set(3);
 
-  expect(store.get()).toBe(3);
-  expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.get()).toBe(3);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });
 
-test("re-renders a component when the value changes", async () => {
-  const store = createExternalStore("a");
-  const { result } = await renderHook(() => useExternalStore(store));
-  expect(result.current).toBe("a");
+describe("useExternalStore", () => {
+  test("re-renders a component when the value changes", async () => {
+    const store = createExternalStore("a");
+    const { result } = await renderHook(() => useExternalStore(store));
+    expect(result.current).toBe("a");
 
-  await act(async () => store.set("b"));
+    await act(async () => store.set("b"));
 
-  expect(result.current).toBe("b");
+    expect(result.current).toBe("b");
+  });
 });

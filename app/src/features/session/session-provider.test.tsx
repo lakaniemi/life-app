@@ -1,9 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { Pressable, Text } from "react-native";
@@ -81,82 +76,84 @@ afterEach(async () => {
   await clearSessionToken();
 });
 
-// Must run first: the token module reads storage only while loading. Later
-// tests set the token directly.
-test("renders nothing, under the splash screen, until the stored token is read", async () => {
-  let finishRead: (value: string | null) => void = () => undefined;
-  jest
-    .mocked(SecureStore.getItemAsync)
-    .mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)));
+describe("SessionProvider", () => {
+  // Must run first: the token module reads storage only while loading. Later
+  // tests set the token directly.
+  test("renders nothing, under the splash screen, until the stored token is read", async () => {
+    let finishRead: (value: string | null) => void = () => undefined;
+    jest
+      .mocked(SecureStore.getItemAsync)
+      .mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)));
 
-  await renderProvider();
-  expect(screen.queryByText("signedIn")).toBeNull();
-  expect(SplashScreen.hide).not.toHaveBeenCalled();
+    await renderProvider();
+    expect(screen.queryByText("signedIn")).toBeNull();
+    expect(SplashScreen.hide).not.toHaveBeenCalled();
 
-  await act(async () => finishRead("stored-token"));
+    await act(async () => finishRead("stored-token"));
 
-  expect(screen.getByText("signedIn")).toBeOnTheScreen();
-  expect(SplashScreen.hide).toHaveBeenCalled();
-});
-
-test("signs in with a new token, after emptying the cache", async () => {
-  await renderProvider();
-  await screen.findByText("signedOut");
-
-  await press("Sign in");
-
-  expect(await screen.findByText("signedIn")).toBeOnTheScreen();
-  expect(mockClearQueryCache).toHaveBeenCalled();
-  expect(await SecureStore.getItemAsync("sessionToken")).toBe("new-token");
-});
-
-test("signs out in the API and at Google, then clears the session", async () => {
-  const calls: string[] = [];
-  jest.mocked(logout).mockImplementation(async () => {
-    calls.push(`logout with ${getSessionToken()}`);
+    expect(screen.getByText("signedIn")).toBeOnTheScreen();
+    expect(SplashScreen.hide).toHaveBeenCalled();
   });
-  jest.mocked(GoogleSignIn.signOut).mockImplementation(async () => {
-    calls.push("google sign-out");
+
+  test("signs in with a new token, after emptying the cache", async () => {
+    await renderProvider();
+    await screen.findByText("signedOut");
+
+    await press("Sign in");
+
+    expect(await screen.findByText("signedIn")).toBeOnTheScreen();
+    expect(mockClearQueryCache).toHaveBeenCalled();
+    expect(await SecureStore.getItemAsync("sessionToken")).toBe("new-token");
   });
-  mockClearQueryCache.mockImplementation(async () => {
-    calls.push("clear cache");
+
+  test("signs out in the API and at Google, then clears the session", async () => {
+    const calls: string[] = [];
+    jest.mocked(logout).mockImplementation(async () => {
+      calls.push(`logout with ${getSessionToken()}`);
+    });
+    jest.mocked(GoogleSignIn.signOut).mockImplementation(async () => {
+      calls.push("google sign-out");
+    });
+    mockClearQueryCache.mockImplementation(async () => {
+      calls.push("clear cache");
+    });
+    await setSessionToken("stored-token");
+    await renderProvider();
+    await screen.findByText("signedIn");
+
+    await press("Sign out");
+
+    expect(await screen.findByText("signedOut")).toBeOnTheScreen();
+    expect(calls).toEqual([
+      "logout with stored-token",
+      "google sign-out",
+      "clear cache",
+    ]);
+    expect(await SecureStore.getItemAsync("sessionToken")).toBeNull();
   });
-  await setSessionToken("stored-token");
-  await renderProvider();
-  await screen.findByText("signedIn");
 
-  await press("Sign out");
+  test("still clears the session when signing out in the API and at Google fails", async () => {
+    jest.mocked(logout).mockRejectedValue(new Error("Network request failed"));
+    jest.mocked(GoogleSignIn.signOut).mockRejectedValue(new Error("failed"));
+    await setSessionToken("stored-token");
+    await renderProvider();
+    await screen.findByText("signedIn");
 
-  expect(await screen.findByText("signedOut")).toBeOnTheScreen();
-  expect(calls).toEqual([
-    "logout with stored-token",
-    "google sign-out",
-    "clear cache",
-  ]);
-  expect(await SecureStore.getItemAsync("sessionToken")).toBeNull();
-});
+    await press("Sign out");
 
-test("still clears the session when signing out in the API and at Google fails", async () => {
-  jest.mocked(logout).mockRejectedValue(new Error("Network request failed"));
-  jest.mocked(GoogleSignIn.signOut).mockRejectedValue(new Error("failed"));
-  await setSessionToken("stored-token");
-  await renderProvider();
-  await screen.findByText("signedIn");
+    expect(await screen.findByText("signedOut")).toBeOnTheScreen();
+    expect(mockClearQueryCache).toHaveBeenCalled();
+  });
 
-  await press("Sign out");
+  test("clears the session when the API rejects it", async () => {
+    await setSessionToken("stored-token");
+    await renderProvider();
+    await screen.findByText("signedIn");
 
-  expect(await screen.findByText("signedOut")).toBeOnTheScreen();
-  expect(mockClearQueryCache).toHaveBeenCalled();
-});
+    await act(async () => notifySessionRejected("stored-token"));
 
-test("clears the session when the API rejects it", async () => {
-  await setSessionToken("stored-token");
-  await renderProvider();
-  await screen.findByText("signedIn");
-
-  await act(async () => notifySessionRejected("stored-token"));
-
-  expect(screen.getByText("signedOut")).toBeOnTheScreen();
-  expect(mockClearQueryCache).toHaveBeenCalled();
-  expect(logout).not.toHaveBeenCalled();
+    expect(screen.getByText("signedOut")).toBeOnTheScreen();
+    expect(mockClearQueryCache).toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
 });
