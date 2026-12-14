@@ -115,7 +115,11 @@ Two tables (`api/internal/migrations/00002_auth.sql`):
 *To be completed when the app's sign-in is built.*
 
 - **Native sign-in through Credential Manager**, not a browser redirect. [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) describes the general rules for native apps: an external user-agent, never an embedded WebView (§8.12), and PKCE (§6), because apps are public clients that can't keep a secret (§8.4). Credential Manager meets the same goals another way: Google Play services authenticates the user, and verifies the calling app by its package name and signing certificate (the Android OAuth client).
-- **Library choice is open.** In `@react-native-google-signin/google-signin`, a nonce on Android is supported only by the "Universal sign-in" API, and that's in the paid, licensed version. The free "Original" API takes a nonce on iOS only, and on Android it uses Google's deprecated legacy SDK ([API reference](https://react-native-google-signin.github.io/docs/api), checked 2026-10). The alternatives are another Credential Manager library, or a small Expo native module of our own.
+- **Our own Expo module** (`app/modules/google-sign-in`), about a hundred lines of Kotlin over Jetpack Credential Manager. `@react-native-google-signin/google-signin` supports a nonce on Android only in its paid "Universal sign-in" API; its free API uses Google's deprecated legacy SDK ([API reference](https://react-native-google-signin.github.io/docs/api), checked 2026-12). The free Credential Manager wrappers (thoughtbot's `react-native-social-auth`, Nitro Google Sign-In) were early-stage. The module exposes:
+  - `signInAutomatically`: the bottom sheet (`GetGoogleIdOption`), which the sign-in screen opens by itself. Accounts already used with the app come first, with auto-select, then any account on the device, as Google recommends ([placement guidance](https://developer.android.com/identity/sign-in/credential-manager-siwg)).
+  - `signInWithButton`: the account picker (`GetSignInWithGoogleOption`), for the "Sign in with Google" button.
+  - `signOut`: `clearCredentialState()`, so the sheet doesn't auto-select the account right after the user signed out.
+  - Each resolves with the ID token and rejects with the code `cancelled`, `no_credential` or `failed`. Both sign-in paths take a fresh nonce from `POST /auth/nonce`.
 - **The session token is stored with `expo-secure-store`** (Android Keystore), never AsyncStorage, which is unencrypted.
 - On a 401, the app treats itself as signed out.
 
@@ -138,6 +142,7 @@ It's a separate command that writes to the database directly, deliberately not a
 | SHA-256 for token hashes | bcrypt/argon2 | 256-bit random tokens can't be brute-forced; slow hashes are for passwords | — |
 | 90-day sliding expiry, touched at most daily | Short sessions + refresh tokens; absolute cap | Mobile users expect to stay signed in; at most one write per day | [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) (deviation noted under Sessions) |
 | `Authorization: Bearer` header | Cookie; query parameter | Standard for native clients; never in URLs | [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750) §2.1, §5.3 |
+| Our own Expo module over Credential Manager | Paid `@react-native-google-signin` (Universal); third-party Credential Manager wrappers | Free, sends our nonce, and small enough to own; the wrappers were early-stage | [Android SIWG](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation) |
 | Identify by `sub`; no email | Email as key | `sub` is stable and never reused; less personal data held | [Google](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) |
 
 ## Known gaps
