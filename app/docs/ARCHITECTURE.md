@@ -50,10 +50,12 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 
 ## 5. Session lifecycle
 
-- **Cold start:** the splash screen stays up (`SplashScreen.preventAutoHideAsync`) while the app reads the token, restores the persisted cache and resolves the active family. Then it hides, and routing takes over. There is no separate loading screen.
+- **Cold start:** the splash screen stays up (`SplashScreen.preventAutoHideAsync`) while the app reads the token, restores the persisted cache and resolves the active family. Then it hides, and routing takes over. There is no separate loading screen. `SessionProvider` is the one place that waits: it renders nothing until the token is read, and hides the splash once TanStack Query's `useIsRestoring()` is false as well.
 - **Optimistic restore:** with a stored token, the app shows the app right away. It doesn't call `/me` first, which would make launch wait on the network and fail offline. If the session was revoked, the first request's 401 signs the user out.
 - **Routing:** the root layout guards the signed-in routes with `Stack.Protected guard={isSignedIn}`. When the guard turns false, Expo Router removes those screens from history and falls back to the anchor route, so the sign-in screen is the unprotected group's `index`. SDK 58 added `redirectTo`, which picks the target explicitly; whether to use it is decided when sign-in is built.
-- **`SessionProvider`** holds the token and a status: `loading`, `signedIn` or `signedOut`.
+- **`SessionProvider`** (`features/session/`) gives its children a status, `signedIn` or `signedOut`, and `signIn(token)` and `signOut()`. There's no `loading` for them to handle, because they render only once the token is read.
+- **The token lives in `api/session-token.ts`**, an external store like `compat.ts` that's read through `useSyncExternalStore`, and is persisted with `expo-secure-store`. It's in `api/` because the client sends it as `Authorization: Bearer`, and `api` can't import `features`.
+- **A 401 on a request that sent the current token** calls the `onSessionRejected` listeners, which `SessionProvider` sets to its cleanup. A late 401 for a token that a new sign-in has already replaced is ignored. So are the 401s of parallel requests, because the first one clears the token synchronously. A 401 on a request without a token, such as a rejected `/auth/google`, isn't about the session.
 - **Resolving the active family** from `GET /families`:
 
   | Result | The app |
@@ -63,7 +65,8 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
   | The persisted id is missing (e.g. the user was removed) | Uses the first family |
 
   A 404 or 403 on a family-scoped request means the user is no longer a member: the app refetches families, resolves again and shows a snackbar. This is handled centrally, like the 401.
-- **Sign-out** calls `POST /auth/logout` best-effort (a failure or no connection doesn't block it), then runs the same local cleanup as a 401: delete the token, clear the query cache including the persisted copy, reset the active family. One cleanup function, two triggers.
+- **Sign-out** starts `POST /auth/logout` without waiting for it: the request has already read the token, and a slow connection mustn't hold sign-out up until the timeout. A failure only leaves the session to expire in the API. Then it calls the Google module's `signOut()` (`clearCredentialState`), so that the sign-in sheet doesn't pick the same account again at once. Then it runs the same local cleanup as a 401: delete the token, clear the query cache including the persisted copy (`useClearQueryCache`), and reset the active family. One cleanup function, two triggers.
+- **Sign-in and sign-out requests are plain functions** (`features/session/api.ts`), not TanStack mutations. There's no cached data to update, and retrying `POST /auth/google` fails anyway, because the first attempt already consumed the nonce.
 
 ## 6. Code organization
 
