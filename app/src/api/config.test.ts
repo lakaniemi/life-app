@@ -12,7 +12,24 @@ const loadConfigWith = (extra: Record<string, unknown>) => {
 const required = {
   apiUrl: "http://10.0.2.2:8080",
   latestApkUrl: "https://releases.test/life-app.apk",
+  googleWebClientId: "123-abc.apps.googleusercontent.com",
 };
+
+describe("googleWebClientId", () => {
+  test("is the configured client ID", () => {
+    const config = loadConfigWith(required);
+
+    expect(config.googleWebClientId).toBe(
+      "123-abc.apps.googleusercontent.com",
+    );
+  });
+
+  test("fails at load when it isn't a client ID", () => {
+    expect(() =>
+      loadConfigWith({ ...required, googleWebClientId: "123" }),
+    ).toThrow();
+  });
+});
 
 describe("latestApkUrl", () => {
   test("is the configured URL", () => {
@@ -22,7 +39,8 @@ describe("latestApkUrl", () => {
   });
 
   test("fails at load when the config leaves it out", () => {
-    expect(() => loadConfigWith({ apiUrl: required.apiUrl })).toThrow();
+    const { latestApkUrl: _, ...withoutApkUrl } = required;
+    expect(() => loadConfigWith(withoutApkUrl)).toThrow();
   });
 });
 
