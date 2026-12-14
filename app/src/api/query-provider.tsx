@@ -1,8 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { useQueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
-import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { connectQueryManagers } from "@/api/managers";
@@ -44,9 +44,6 @@ export const QueryProvider = ({
     [queryClient, onRefreshError],
   );
 
-  // The root layout keeps the splash screen up until the cache is restored,
-  // so a screen never flashes its loading state before the cached data.
-  // onSuccess also runs when there was nothing to restore.
   return (
     <PersistQueryClientProvider
       client={queryClient}
@@ -56,10 +53,17 @@ export const QueryProvider = ({
         buster,
         dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
       }}
-      onSuccess={SplashScreen.hide}
-      onError={SplashScreen.hide}
     >
       {children}
     </PersistQueryClientProvider>
   );
+};
+
+export const useClearQueryCache = () => {
+  const queryClient = useQueryClient();
+
+  return async () => {
+    queryClient.clear();
+    await persister.removeClient();
+  };
 };

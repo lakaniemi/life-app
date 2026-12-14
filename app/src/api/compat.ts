@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createExternalStore, useExternalStore } from "@/api/external-store";
 
 // The API compatibility level this build speaks, sent with every request. The
 // API turns away levels below its minimum. Bump it in the update that starts
@@ -11,26 +11,14 @@ export const appCompatLevelHeader = "App-Compat-Level";
 // The error code of a request the API turned away for its level being too low.
 export const appOutdatedCode = "app_outdated";
 
-// Whether the API has turned this build away. It lives outside React because
-// the API client, which notices it, isn't a component, like TanStack Query's
-// onlineManager. It is never reset: only a new version of the app fixes it.
-let isOutdated = false;
-const listeners = new Set<() => void>();
+// Whether the API has turned this build away. Never reset: only a new version
+// of the app fixes it.
+const isOutdated = createExternalStore(false);
 
 export const markAppOutdated = () => {
-  if (isOutdated) {
-    return;
+  if (!isOutdated.get()) {
+    isOutdated.set(true);
   }
-  isOutdated = true;
-  listeners.forEach((listener) => listener());
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const useIsAppOutdated = () =>
-  useSyncExternalStore(subscribe, () => isOutdated);
+export const useIsAppOutdated = () => useExternalStore(isOutdated);

@@ -19,3 +19,4 @@
 - **Copy:** all user-facing text goes through i18n. Errors are shown by the API's error `code`, never its `message`.
 - **Runs as a development build**, not in Expo Go, because native Google sign-in needs our own native module and package id.
 - **Tests** are Jest (`jest-expo` preset) and React Native Testing Library, next to the code they test (`home-screen.test.tsx`), never under `src/app/`, where Expo Router would treat them as routes.
+  - Every test sits in a `describe` named for the unit under test, such as a function, hook or component: one `describe` for each when a file tests several. A screen test can also group its tests in a `describe` per scenario ("when the update is required").

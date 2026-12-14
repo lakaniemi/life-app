@@ -53,4 +53,4 @@ Resolve these when planning the slice:
   - Sign-in is configured with the Web client ID (`GOOGLE_CLIENT_IDS`), which makes it the ID token's audience.
   - An Android OAuth client needs the app's package name and signing certificate SHA-1.
   - The session token goes in `expo-secure-store`, never AsyncStorage.
-- App: not started.
+- App: in progress. Built so far: the native module (`app/modules/google-sign-in`) and the session plumbing (`app/src/api/session-token.ts`, `app/src/features/session/`). Not yet: the sign-in screen, the route guard and sign-out in the avatar menu.

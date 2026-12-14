@@ -4,18 +4,20 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 
 import { UpdateGate } from "@/features/app-update/update-gate";
+import { SessionProvider } from "@/features/session/session-provider";
 import { AppProviders } from "@/ui/app-providers";
 
-// Kept up until the persisted query cache is restored (QueryProvider hides
-// it), so the first screen renders with its cached data.
+// SessionProvider hides it once the token is read and the cache restored.
 void SplashScreen.preventAutoHideAsync();
 
 const RootLayout = () => {
   return (
     <AppProviders>
-      <UpdateGate>
-        <Stack />
-      </UpdateGate>
+      <SessionProvider>
+        <UpdateGate>
+          <Stack />
+        </UpdateGate>
+      </SessionProvider>
     </AppProviders>
   );
 };

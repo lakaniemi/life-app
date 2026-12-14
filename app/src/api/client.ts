@@ -8,10 +8,13 @@ import {
 } from "@/api/compat";
 import { apiUrl } from "@/api/config";
 import { ApiError, NetworkError } from "@/api/errors";
+import { getSessionToken, notifySessionRejected } from "@/api/session-token";
 
 // React Native's fetch has no timeout of its own, so on a flaky connection a
 // request could otherwise hang until the OS gives up.
 const requestTimeoutMs = 15_000;
+
+const unauthorizedCode = "unauthorized";
 
 const errorEnvelopeSchema = z.object({
   error: z.object({
@@ -40,7 +43,9 @@ export const apiFetch = async <T>(
   schema: z.ZodType<T>,
   options: RequestOptions = {},
 ): Promise<T> => {
-  const response = await send(path, options);
+  // Read once, so that a 401 is matched with the token this request sent.
+  const token = getSessionToken();
+  const response = await send(path, options, token);
 
   if (!response.ok) {
     const error = await toApiError(response);
@@ -48,6 +53,11 @@ export const apiFetch = async <T>(
     // covered, mutations and one-off calls included.
     if (error.code === appOutdatedCode) {
       markAppOutdated();
+    }
+    // A 401 without the API's error envelope comes from something in between,
+    // such as a proxy.
+    if (error.status === 401 && error.code === unauthorizedCode && token) {
+      notifySessionRejected(token);
     }
     throw error;
   }
@@ -74,6 +84,7 @@ const readJson = async (
 const send = async (
   path: string,
   { method = "GET", body, signal }: RequestOptions,
+  token: string | undefined,
 ): Promise<Response> => {
   // One controller aborts the request either on timeout or when the caller's
   // signal aborts.
@@ -91,6 +102,9 @@ const send = async (
   };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   try {
