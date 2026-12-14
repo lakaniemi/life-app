@@ -60,6 +60,45 @@ describe("useGoogleSignIn", () => {
     expect(mockSignIn).toHaveBeenCalledWith("session-token");
   });
 
+  test("says when Google's UI is open, and when the app is waiting", async () => {
+    let finishGoogle: (idToken: string) => void = () => undefined;
+    jest
+      .mocked(GoogleSignIn.signInWithButton)
+      .mockReturnValueOnce(new Promise((resolve) => (finishGoogle = resolve)));
+    let finishLogin: () => void = () => undefined;
+    jest.mocked(loginWithGoogle).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishLogin = () =>
+          resolve({ token: "session-token", user: { id: "u1", name: "Ada" } });
+      }),
+    );
+    const { result } = await renderHook(() => useGoogleSignIn());
+
+    let attempt: Promise<void> = Promise.resolve();
+    await act(async () => {
+      attempt = result.current.signInWithButton();
+    });
+    expect(result.current).toMatchObject({
+      isPending: true,
+      isGoogleOpen: true,
+    });
+
+    await act(async () => finishGoogle("id-token"));
+    expect(result.current).toMatchObject({
+      isPending: true,
+      isGoogleOpen: false,
+    });
+
+    await act(async () => {
+      finishLogin();
+      await attempt;
+    });
+    expect(result.current).toMatchObject({
+      isPending: false,
+      isGoogleOpen: false,
+    });
+  });
+
   test("ignores a second attempt while one is pending", async () => {
     let finishGoogle: (idToken: string) => void = () => undefined;
     jest

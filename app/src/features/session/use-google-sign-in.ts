@@ -13,7 +13,7 @@ type Mode = "automatic" | "button";
 
 type AttemptState =
   | { status: "idle" }
-  | { status: "pending" }
+  | { status: "pending"; isGoogleOpen: boolean }
   | { status: "failed"; message: string };
 
 // The automatic sheet is an offer, and the button stays as the fallback, so
@@ -40,6 +40,7 @@ const googleFailure = (mode: Mode, error: unknown) => {
 const runSignIn = async (
   mode: Mode,
   signIn: (token: string) => Promise<void>,
+  onGoogleOpen: (isOpen: boolean) => void,
 ): Promise<string | null> => {
   let nonce: string;
   try {
@@ -49,6 +50,7 @@ const runSignIn = async (
   }
 
   let idToken: string;
+  onGoogleOpen(true);
   try {
     idToken =
       mode === "automatic"
@@ -56,6 +58,8 @@ const runSignIn = async (
         : await GoogleSignIn.signInWithButton(googleWebClientId, nonce);
   } catch (error) {
     return googleFailure(mode, error);
+  } finally {
+    onGoogleOpen(false);
   }
 
   let token: string;
@@ -85,9 +89,11 @@ export const useGoogleSignIn = () => {
       return;
     }
     pending.current = true;
-    setState({ status: "pending" });
+    setState({ status: "pending", isGoogleOpen: false });
 
-    const failureMessage = await runSignIn(mode, signIn);
+    const failureMessage = await runSignIn(mode, signIn, (isGoogleOpen) =>
+      setState({ status: "pending", isGoogleOpen }),
+    );
 
     pending.current = false;
     setState(
@@ -99,6 +105,9 @@ export const useGoogleSignIn = () => {
 
   return {
     isPending: state.status === "pending",
+    // Google's sheet and account picker show their own progress, over the
+    // screen.
+    isGoogleOpen: state.status === "pending" && state.isGoogleOpen,
     error: state.status === "failed" ? state.message : null,
     signInAutomatically: () => attempt("automatic"),
     signInWithButton: () => attempt("button"),

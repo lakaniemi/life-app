@@ -29,7 +29,7 @@ Every family's data is private to its members, so the app needs to know who the 
 
 ## UI
 
-- **Sign-in screen:** the app's name and "Sign in with Google". While signing in, the button shows progress and can't be pressed again.
+- **Sign-in screen:** the app's name and "Sign in with Google". While signing in, the button can't be pressed again. It shows progress while the app is waiting on its own requests, but not while Google's sheet or account picker is open, which shows its own.
 - **Sign out:** in the avatar menu (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
 
 ## Non-goals
