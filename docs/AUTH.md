@@ -119,7 +119,7 @@ Two tables (`api/internal/migrations/00002_auth.sql`):
   - `signInAutomatically`: the bottom sheet (`GetGoogleIdOption`), which the sign-in screen opens by itself. Accounts already used with the app come first, with auto-select, then any account on the device, as Google recommends ([placement guidance](https://developer.android.com/identity/sign-in/credential-manager-siwg)).
   - `signInWithButton`: the account picker (`GetSignInWithGoogleOption`), for the "Sign in with Google" button.
   - `signOut`: `clearCredentialState()`, so the sheet doesn't auto-select the account right after the user signed out.
-  - Each resolves with the ID token and rejects with the code `cancelled`, `no_credential` or `failed`. Both sign-in paths take a fresh nonce from `POST /auth/nonce`.
+  - The sign-in functions resolve with the ID token. Every function rejects with the code `cancelled`, `no_credential` or `failed`. Both sign-in paths take a fresh nonce from `POST /auth/nonce`.
 - **The session token is stored with `expo-secure-store`** (Android Keystore), never AsyncStorage, which is unencrypted.
 - On a 401, the app treats itself as signed out.
 
