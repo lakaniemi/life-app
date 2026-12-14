@@ -14,7 +14,6 @@ import { getSessionToken, notifySessionRejected } from "@/api/session-token";
 // request could otherwise hang until the OS gives up.
 const requestTimeoutMs = 15_000;
 
-// The code of the API's 401 for a missing, unknown or expired session.
 const unauthorizedCode = "unauthorized";
 
 const errorEnvelopeSchema = z.object({
@@ -55,9 +54,8 @@ export const apiFetch = async <T>(
     if (error.code === appOutdatedCode) {
       markAppOutdated();
     }
-    // Only the API's own verdict counts. A 401 without a token (e.g. a
-    // rejected Google sign-in) isn't about the session, and one without the
-    // API's error envelope comes from something in between, such as a proxy.
+    // A 401 without the API's error envelope comes from something in between,
+    // such as a proxy.
     if (error.status === 401 && error.code === unauthorizedCode && token) {
       notifySessionRejected(token);
     }

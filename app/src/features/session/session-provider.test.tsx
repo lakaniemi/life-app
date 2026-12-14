@@ -40,7 +40,6 @@ jest.mock("@/modules/google-sign-in", () => ({
 }));
 jest.mock("@/features/session/api", () => ({ logout: jest.fn() }));
 
-// The mock prefix lets jest.mock's hoisted factory use it.
 const mockClearQueryCache = jest.fn();
 jest.mock("@/api/query-provider", () => ({
   useClearQueryCache: () => mockClearQueryCache,
@@ -82,9 +81,8 @@ afterEach(async () => {
   await clearSessionToken();
 });
 
-// First, because the token module reads storage only while the token is
-// unknown, which only the first test sees. The later tests set the token
-// directly.
+// Must run first: the token module reads storage only while loading. Later
+// tests set the token directly.
 test("renders nothing, under the splash screen, until the stored token is read", async () => {
   let finishRead: (value: string | null) => void = () => undefined;
   jest

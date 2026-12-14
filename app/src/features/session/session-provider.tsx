@@ -27,9 +27,8 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-// Whether the user is signed in, and the two ways that changes. Children
-// render only once the stored token has been read, so they never see
-// "loading"; until then the splash screen covers the app.
+// Renders nothing until the stored token is read, under the splash screen, so
+// children never see "loading".
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const { status } = useSessionState();
   const isRestoring = useIsRestoring();
@@ -39,8 +38,6 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     void loadSessionToken();
   }, []);
 
-  // One place waits for everything the first screen needs: the token and the
-  // restored query cache.
   const isLoaded = status !== "loading" && !isRestoring;
   useEffect(() => {
     if (isLoaded) {
@@ -48,17 +45,14 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isLoaded]);
 
-  // The same cleanup for signing out and for the API rejecting the session.
-  // Clearing the token first, which takes effect at once, makes the 401s of
-  // any parallel requests no longer count.
+  // The token is cleared first, and at once, so that the 401s of parallel
+  // requests no longer count.
   const cleanup = async () => {
     const tokenCleared = clearSessionToken();
     await clearQueryCache();
     await tokenCleared;
   };
 
-  // An effect event always sees the latest cleanup, so the subscription
-  // doesn't have to be renewed on every render.
   const onRejected = useEffectEvent(() => void cleanup());
   useEffect(() => onSessionRejected(() => onRejected()), []);
 
@@ -66,21 +60,18 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     return null;
   }
 
-  // Empties the cache first, because a sign-out the app was killed in the
-  // middle of, or a stored token that couldn't be read, can leave an earlier
-  // session's data behind.
+  // An interrupted sign-out or an unreadable token can leave an earlier
+  // session's data in the cache.
   const signIn = async (newToken: string) => {
     await clearQueryCache();
     await setSessionToken(newToken);
   };
 
   const signOut = async () => {
-    // Best-effort, and not awaited: the request has already read the token,
-    // and signing out shouldn't wait for a slow connection to time out. The
-    // session then just expires in the API.
+    // Not awaited: the request has already read the token, and sign-out
+    // shouldn't wait for a slow connection to time out.
     logout().catch(() => undefined);
-    // Without this, the sign-in sheet would pick the same account again at
-    // once. A failure only costs that.
+    // Otherwise the sign-in sheet would pick the same account again at once.
     await GoogleSignIn.signOut().catch(() => undefined);
     await cleanup();
   };

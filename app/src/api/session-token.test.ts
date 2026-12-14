@@ -1,5 +1,3 @@
-// Declared before jest.mock's hoisted factory runs, which is lazily, when a
-// test first loads the module. The mock prefix lets the factory use them.
 const mockStorage = new Map<string, string>();
 const mockSecureStore = {
   getItemAsync: jest.fn(async (key: string) => mockStorage.get(key) ?? null),
@@ -14,8 +12,7 @@ jest.mock("expo-secure-store", () => mockSecureStore);
 
 type SessionTokenModule = typeof import("@/api/session-token");
 
-// A fresh copy of the module for each test, because it holds the token
-// itself and reads storage only while the token is unknown.
+// A fresh copy per test, because the module reads storage only while loading.
 const loadModule = () => {
   let fresh: unknown;
   jest.isolateModules(() => {

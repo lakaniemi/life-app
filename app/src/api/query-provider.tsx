@@ -44,8 +44,6 @@ export const QueryProvider = ({
     [queryClient, onRefreshError],
   );
 
-  // The splash screen stays up until the cache is restored (useIsRestoring),
-  // so a screen never flashes its loading state before the cached data.
   return (
     <PersistQueryClientProvider
       client={queryClient}
@@ -61,8 +59,6 @@ export const QueryProvider = ({
   );
 };
 
-// Empties the cache, both in memory and on the device, so that nothing from
-// one session is shown in the next.
 export const useClearQueryCache = () => {
   const queryClient = useQueryClient();
 

@@ -7,9 +7,7 @@ import { UpdateGate } from "@/features/app-update/update-gate";
 import { SessionProvider } from "@/features/session/session-provider";
 import { AppProviders } from "@/ui/app-providers";
 
-// Kept up until the session token is read and the persisted query cache is
-// restored (SessionProvider hides it), so the first screen renders with its
-// cached data.
+// SessionProvider hides it once the token is read and the cache restored.
 void SplashScreen.preventAutoHideAsync();
 
 const RootLayout = () => {
