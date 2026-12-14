@@ -8,7 +8,7 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Behavior
 
-- **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens a menu with profile, settings and sign-out. When multi-family support comes, switching family goes there too, as in Google's account switcher.
+- **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens a menu with profile, settings and sign-out (for now a dropdown with only sign-out; see Open questions). When multi-family support comes, switching family goes there too, as in Google's account switcher.
   - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the menu, and with it Sign out, always opens.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of cards. Each feature can contribute a card, either for the family (e.g. the current shopping list) or for the user personally.
@@ -62,6 +62,7 @@ Every screen uses the same states:
 ## Open questions
 
 - **Profile and settings contents.** What the profile and settings screens hold, beyond editing the name (see [sign-in.md](sign-in.md)). Settings should probably have a manual **Check for updates**: it checks at once, ignoring the hourly limit, shows an available update even after **Later** hid the banner, and says "You're up to date" or "Couldn't check" where the automatic check stays silent.
+  - **The avatar should open an account panel, not a dropdown,** decided together with these contents. Google's own apps (Gmail, Drive, Photos) open a card over the screen: the avatar and name at the top, then the account switcher and rows such as settings. It fits the family switch, a quick action taken without leaving the screen, better than a pushed screen, and it follows Android's conventions better than a side drawer, which Material 3 no longer recommends on phones. The dropdown with only Sign out is a stopgap until then.
 - **Home without features.** What Home shows before any feature contributes a card.
 
 ## Implementation
