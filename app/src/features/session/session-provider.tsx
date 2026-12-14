@@ -14,7 +14,7 @@ import {
   loadSessionToken,
   onSessionRejected,
   setSessionToken,
-  useSessionToken,
+  useSessionState,
 } from "@/api/session-token";
 import { logout } from "@/features/session/api";
 import GoogleSignIn from "@/modules/google-sign-in";
@@ -28,10 +28,10 @@ type SessionContextValue = {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 // Whether the user is signed in, and the two ways that changes. Children
-// render only once the stored token has been read, so they never see an
-// unknown state; until then the splash screen covers the app.
+// render only once the stored token has been read, so they never see
+// "loading"; until then the splash screen covers the app.
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
-  const token = useSessionToken();
+  const { status } = useSessionState();
   const isRestoring = useIsRestoring();
   const clearQueryCache = useClearQueryCache();
 
@@ -41,7 +41,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
   // One place waits for everything the first screen needs: the token and the
   // restored query cache.
-  const isLoaded = token !== undefined && !isRestoring;
+  const isLoaded = status !== "loading" && !isRestoring;
   useEffect(() => {
     if (isLoaded) {
       SplashScreen.hide();
@@ -62,7 +62,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const onRejected = useEffectEvent(() => void cleanup());
   useEffect(() => onSessionRejected(() => onRejected()), []);
 
-  if (token === undefined) {
+  if (status === "loading") {
     return null;
   }
 
@@ -86,9 +86,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <SessionContext.Provider
-      value={{ status: token ? "signedIn" : "signedOut", signIn, signOut }}
-    >
+    <SessionContext.Provider value={{ status, signIn, signOut }}>
       {children}
     </SessionContext.Provider>
   );

@@ -86,7 +86,7 @@ const readJson = async (
 const send = async (
   path: string,
   { method = "GET", body, signal }: RequestOptions,
-  token: string | null | undefined,
+  token: string | undefined,
 ): Promise<Response> => {
   // One controller aborts the request either on timeout or when the caller's
   // signal aborts.

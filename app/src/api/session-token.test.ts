@@ -29,24 +29,35 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+test("is loading until the stored token is read", () => {
+  const store = loadModule();
+
+  expect(store.getSessionState()).toEqual({ status: "loading" });
+  expect(store.getSessionToken()).toBeUndefined();
+});
+
 test("loads the stored token", async () => {
   mockStorage.set("sessionToken", "stored-token");
   const store = loadModule();
 
   await store.loadSessionToken();
 
+  expect(store.getSessionState()).toEqual({
+    status: "signedIn",
+    token: "stored-token",
+  });
   expect(store.getSessionToken()).toBe("stored-token");
 });
 
-test("loads null when nothing is stored", async () => {
+test("is signed out when nothing is stored", async () => {
   const store = loadModule();
 
   await store.loadSessionToken();
 
-  expect(store.getSessionToken()).toBeNull();
+  expect(store.getSessionState()).toEqual({ status: "signedOut" });
 });
 
-test("loads null and deletes the entry when it can't be read", async () => {
+test("is signed out, and deletes the entry, when it can't be read", async () => {
   mockSecureStore.getItemAsync.mockRejectedValueOnce(
     new Error("Could not decrypt"),
   );
@@ -54,7 +65,7 @@ test("loads null and deletes the entry when it can't be read", async () => {
 
   await store.loadSessionToken();
 
-  expect(store.getSessionToken()).toBeNull();
+  expect(store.getSessionState()).toEqual({ status: "signedOut" });
   expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith("sessionToken");
 });
 
@@ -78,7 +89,7 @@ test("stores a new token and clears it", async () => {
   expect(mockStorage.get("sessionToken")).toBe("new-token");
 
   await store.clearSessionToken();
-  expect(store.getSessionToken()).toBeNull();
+  expect(store.getSessionState()).toEqual({ status: "signedOut" });
   expect(mockStorage.has("sessionToken")).toBe(false);
 });
 
@@ -111,7 +122,7 @@ test("drops a token that can't be stored, and passes the error on", async () => 
 
   await expect(store.setSessionToken("new-token")).rejects.toThrow("Keystore");
 
-  expect(store.getSessionToken()).toBeNull();
+  expect(store.getSessionState()).toEqual({ status: "signedOut" });
   await store.setSessionToken("next-token");
   expect(mockStorage.get("sessionToken")).toBe("next-token");
 });
