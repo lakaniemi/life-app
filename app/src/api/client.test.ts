@@ -3,10 +3,16 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { appCompatLevel, markAppOutdated } from "@/api/compat";
 import { ApiError, NetworkError } from "@/api/errors";
+import { getSessionToken, notifySessionRejected } from "@/api/session-token";
 
 jest.mock("@/api/compat", () => ({
   ...jest.requireActual<typeof import("@/api/compat")>("@/api/compat"),
   markAppOutdated: jest.fn(),
+}));
+
+jest.mock("@/api/session-token", () => ({
+  getSessionToken: jest.fn(() => null),
+  notifySessionRejected: jest.fn(),
 }));
 
 // jest.setup.ts mocks the API URL as https://api.test.
@@ -23,6 +29,8 @@ const itemSchema = z.object({ id: z.string() });
 afterEach(() => {
   fetchMock.mockReset();
   jest.mocked(markAppOutdated).mockClear();
+  jest.mocked(getSessionToken).mockReturnValue(null);
+  jest.mocked(notifySessionRejected).mockClear();
   // Here rather than in the timeout test, so that a failure there doesn't
   // leave fake timers on for the tests after it.
   jest.useRealTimers();
@@ -51,6 +59,65 @@ test("sends the compatibility level with every request", async () => {
       }),
     }),
   );
+});
+
+test("sends the session token when there is one", async () => {
+  jest.mocked(getSessionToken).mockReturnValue("session-token");
+  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
+
+  await apiFetch("/items/a", itemSchema);
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "https://api.test/items/a",
+    expect.objectContaining({
+      headers: expect.objectContaining({
+        Authorization: "Bearer session-token",
+      }),
+    }),
+  );
+});
+
+test("sends no Authorization header without a session token", async () => {
+  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
+
+  await apiFetch("/items/a", itemSchema);
+
+  const headers = fetchMock.mock.calls[0][1]?.headers;
+  expect(headers).not.toHaveProperty("Authorization");
+});
+
+const unauthorized = () =>
+  jsonResponse(401, {
+    error: { code: "unauthorized", message: "missing or invalid session" },
+  });
+
+test("reports a 401 for the token the request sent", async () => {
+  jest.mocked(getSessionToken).mockReturnValue("session-token");
+  fetchMock.mockResolvedValue(unauthorized());
+
+  await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
+    status: 401,
+  });
+  expect(notifySessionRejected).toHaveBeenCalledWith("session-token");
+});
+
+test("doesn't report a 401 for a request without a token", async () => {
+  fetchMock.mockResolvedValue(unauthorized());
+
+  await expect(apiFetch("/auth/google", itemSchema)).rejects.toMatchObject({
+    status: 401,
+  });
+  expect(notifySessionRejected).not.toHaveBeenCalled();
+});
+
+test("doesn't report other errors as a rejected session", async () => {
+  jest.mocked(getSessionToken).mockReturnValue("session-token");
+  fetchMock.mockResolvedValue(
+    jsonResponse(403, { error: { code: "forbidden", message: "not allowed" } }),
+  );
+
+  await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(ApiError);
+  expect(notifySessionRejected).not.toHaveBeenCalled();
 });
 
 test("marks the app outdated when the API turns it away", async () => {
