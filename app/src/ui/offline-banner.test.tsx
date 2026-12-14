@@ -2,9 +2,11 @@ import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react-native";
 
+import { createExternalStore, useExternalStore } from "@/lib/external-store";
 import { OfflineBanner } from "@/ui/offline-banner";
 
 const bannerText = "Offline · showing cached data";
@@ -21,9 +23,22 @@ const renderBanner = () =>
     </QueryClientProvider>,
   );
 
+// Adds a query to the cache while it renders, as a component's first useQuery
+// does.
+const newQueryShown = createExternalStore(false);
+const NewQuery = () => {
+  const client = useQueryClient();
+  if (useExternalStore(newQueryShown)) {
+    client.getQueryCache().build(client, { queryKey: ["new"] });
+  }
+  return null;
+};
+
 afterEach(() => {
   onlineManager.setOnline(true);
   queryClient.clear();
+  newQueryShown.set(false);
+  jest.restoreAllMocks();
 });
 
 describe("OfflineBanner", () => {
@@ -66,6 +81,26 @@ describe("OfflineBanner", () => {
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
 
     await act(() => queryClient.setQueryData(["item"], "cached"));
-    expect(screen.getByText(bannerText)).toBeOnTheScreen();
+    expect(await screen.findByText(bannerText)).toBeOnTheScreen();
+  });
+
+  // As on sign-out: the cache is cleared, and before the banner re-renders,
+  // another component creates its query again.
+  test("doesn't update while another component creates a query", async () => {
+    const consoleError = jest.spyOn(console, "error");
+    queryClient.setQueryData(["item"], "cached");
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <NewQuery />
+        <OfflineBanner />
+      </QueryClientProvider>,
+    );
+
+    await act(() => {
+      queryClient.clear();
+      newQueryShown.set(true);
+    });
+
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });
