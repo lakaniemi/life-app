@@ -81,6 +81,10 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-localization",
+    // Keeps secure-store values out of Android's backups: they're encrypted
+    // with a Keystore key that never leaves this phone, so a copy restored onto
+    // another phone couldn't be decrypted.
+    "expo-secure-store",
     [
       "expo-splash-screen",
       {
