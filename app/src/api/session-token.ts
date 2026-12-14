@@ -41,21 +41,22 @@ export const loadSessionToken = async () => {
   );
 };
 
-// A token that can't be stored is dropped: keeping it would sign the user out
-// at the next launch without warning.
+// Lets a sign-in whose write finishes after a later sign-out stay signed out.
+let latestChange = 0;
+
+// The token becomes current only once it's stored: signing in already shows
+// the app, and a failed write would then take it away again, while the
+// sign-in screen that could explain why is gone.
 export const setSessionToken = async (token: string) => {
-  store.set({ status: "signedIn", token });
-  try {
-    await writeInOrder(() => SecureStore.setItemAsync(storageKey, token));
-  } catch (error) {
-    if (getSessionToken() === token) {
-      store.set({ status: "signedOut" });
-    }
-    throw error;
+  const change = ++latestChange;
+  await writeInOrder(() => SecureStore.setItemAsync(storageKey, token));
+  if (change === latestChange) {
+    store.set({ status: "signedIn", token });
   }
 };
 
 export const clearSessionToken = async () => {
+  latestChange++;
   store.set({ status: "signedOut" });
   await writeInOrder(() => SecureStore.deleteItemAsync(storageKey));
 };
