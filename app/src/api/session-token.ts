@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
-import { useSyncExternalStore } from "react";
+
+import { createExternalStore, useExternalStore } from "@/api/external-store";
 
 const storageKey = "sessionToken";
 
@@ -8,16 +9,8 @@ export type SessionState =
   | { status: "signedOut" }
   | { status: "signedIn"; token: string };
 
-// Outside React, because the API client that sends the token isn't a
-// component.
-let state: SessionState = { status: "loading" };
-const listeners = new Set<() => void>();
+const store = createExternalStore<SessionState>({ status: "loading" });
 const rejectionListeners = new Set<() => void>();
-
-const update = (next: SessionState) => {
-  state = next;
-  listeners.forEach((listener) => listener());
-};
 
 // One write at a time, in order, so that a quick sign-in and sign-out can't
 // leave the old token on disk.
@@ -33,7 +26,7 @@ const writeInOrder = (write: () => Promise<void>) => {
 // read could return a value that is being replaced. A value that can't be
 // decrypted (e.g. its Keystore key was lost) counts as signed out.
 export const loadSessionToken = async () => {
-  if (state.status !== "loading") {
+  if (store.get().status !== "loading") {
     return;
   }
   let stored: string | null;
@@ -43,7 +36,7 @@ export const loadSessionToken = async () => {
     stored = null;
     await SecureStore.deleteItemAsync(storageKey).catch(() => undefined);
   }
-  update(
+  store.set(
     stored ? { status: "signedIn", token: stored } : { status: "signedOut" },
   );
 };
@@ -51,36 +44,30 @@ export const loadSessionToken = async () => {
 // A token that can't be stored is dropped: keeping it would sign the user out
 // at the next launch without warning.
 export const setSessionToken = async (token: string) => {
-  update({ status: "signedIn", token });
+  store.set({ status: "signedIn", token });
   try {
     await writeInOrder(() => SecureStore.setItemAsync(storageKey, token));
   } catch (error) {
     if (getSessionToken() === token) {
-      update({ status: "signedOut" });
+      store.set({ status: "signedOut" });
     }
     throw error;
   }
 };
 
 export const clearSessionToken = async () => {
-  update({ status: "signedOut" });
+  store.set({ status: "signedOut" });
   await writeInOrder(() => SecureStore.deleteItemAsync(storageKey));
 };
 
-export const getSessionState = () => state;
+export const getSessionState = store.get;
 
-export const getSessionToken = () =>
-  state.status === "signedIn" ? state.token : undefined;
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+export const getSessionToken = () => {
+  const state = store.get();
+  return state.status === "signedIn" ? state.token : undefined;
 };
 
-export const useSessionState = () =>
-  useSyncExternalStore(subscribe, getSessionState);
+export const useSessionState = () => useExternalStore(store);
 
 // api/ can't import the session feature, so the feature registers its cleanup
 // here.
