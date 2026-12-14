@@ -10,79 +10,96 @@ import GoogleSignIn from "@/modules/google-sign-in";
 import { signInErrorCode } from "@/modules/google-sign-in/error-code";
 
 type Mode = "automatic" | "button";
-type Step = "api" | "google" | "save";
+
+type AttemptState =
+  | { status: "idle" }
+  | { status: "pending" }
+  | { status: "failed"; message: string };
 
 // The automatic sheet is an offer, and the button stays as the fallback, so
 // it fails silently where the user did nothing wrong: no Google account to
 // offer, or no connection. Google also reports a sheet it rate-limits after a
 // few dismissals as cancelled.
-const failureMessage = (
-  step: Step,
-  mode: Mode,
-  error: unknown,
-): string | null => {
-  switch (step) {
-    case "api":
-      if (mode === "automatic" && error instanceof NetworkError) {
-        return null;
-      }
-      return errorMessage(error);
-    case "google": {
-      const code = signInErrorCode(error);
-      if (
-        code === "cancelled" ||
-        (mode === "automatic" && code === "no_credential")
-      ) {
-        return null;
-      }
-      return i18n.t("signIn.failed");
-    }
-    case "save":
-      return i18n.t("signIn.saveFailed");
-  }
+
+const apiFailure = (mode: Mode, error: unknown) =>
+  mode === "automatic" && error instanceof NetworkError
+    ? null
+    : errorMessage(error);
+
+const googleFailure = (mode: Mode, error: unknown) => {
+  const code = signInErrorCode(error);
+  const silent =
+    code === "cancelled" || (mode === "automatic" && code === "no_credential");
+  return silent ? null : i18n.t("signIn.failed");
 };
 
 // Nonce → Google → API → stored session. Each attempt needs a fresh nonce,
-// because the API consumes it.
+// because the API consumes it. Resolves with the message to show, or null.
+// Each step's errors are caught at its own call, so an API error's code is
+// never read as a Google one.
+const runSignIn = async (
+  mode: Mode,
+  signIn: (token: string) => Promise<void>,
+): Promise<string | null> => {
+  let nonce: string;
+  try {
+    nonce = await requestNonce();
+  } catch (error) {
+    return apiFailure(mode, error);
+  }
+
+  let idToken: string;
+  try {
+    idToken =
+      mode === "automatic"
+        ? await GoogleSignIn.signInAutomatically(googleWebClientId, nonce)
+        : await GoogleSignIn.signInWithButton(googleWebClientId, nonce);
+  } catch (error) {
+    return googleFailure(mode, error);
+  }
+
+  let token: string;
+  try {
+    ({ token } = await loginWithGoogle(idToken));
+  } catch (error) {
+    return apiFailure(mode, error);
+  }
+
+  try {
+    await signIn(token);
+  } catch {
+    return i18n.t("signIn.saveFailed");
+  }
+  return null;
+};
+
 export const useGoogleSignIn = () => {
   const { signIn } = useSession();
   // A ref as well as state: a second press can arrive before the re-render
   // that disables the button, and Credential Manager would run both.
   const pending = useRef(false);
-  const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<AttemptState>({ status: "idle" });
 
   const attempt = async (mode: Mode) => {
     if (pending.current) {
       return;
     }
     pending.current = true;
-    setIsPending(true);
-    setError(null);
+    setState({ status: "pending" });
 
-    let step: Step = "api";
-    try {
-      const nonce = await requestNonce();
-      step = "google";
-      const idToken =
-        mode === "automatic"
-          ? await GoogleSignIn.signInAutomatically(googleWebClientId, nonce)
-          : await GoogleSignIn.signInWithButton(googleWebClientId, nonce);
-      step = "api";
-      const { token } = await loginWithGoogle(idToken);
-      step = "save";
-      await signIn(token);
-    } catch (failure) {
-      setError(failureMessage(step, mode, failure));
-    } finally {
-      pending.current = false;
-      setIsPending(false);
-    }
+    const failureMessage = await runSignIn(mode, signIn);
+
+    pending.current = false;
+    setState(
+      failureMessage === null
+        ? { status: "idle" }
+        : { status: "failed", message: failureMessage },
+    );
   };
 
   return {
-    isPending,
-    error,
+    isPending: state.status === "pending",
+    error: state.status === "failed" ? state.message : null,
     signInAutomatically: () => attempt("automatic"),
     signInWithButton: () => attempt("button"),
   };
