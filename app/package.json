@@ -59,6 +59,9 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^@/modules/(.*)$": "<rootDir>/modules/$1"
+    },
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.ts"
     ]
