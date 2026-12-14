@@ -1,8 +1,8 @@
 import { nativeBuildVersion } from "expo-application";
 import { z } from "zod";
 
-import { latestReleaseUrl } from "@/api/config";
 import { useApiQuery } from "@/api/use-api-query";
+import { latestReleaseUrl } from "@/lib/config";
 
 // How often the check may hit GitHub. TanStack Query refetches a stale query
 // when the app returns to the foreground (managers.ts), so this staleTime is

@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { startActivityAsync } from "expo-intent-launcher";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { latestApkUrl } from "@/api/config";
+import { latestApkUrl } from "@/lib/config";
 
 const apkMimeType = "application/vnd.android.package-archive";
 

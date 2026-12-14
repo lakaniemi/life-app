@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 
-import { latestApkUrl } from "@/api/config";
+import { latestApkUrl } from "@/lib/config";
 import { renderWithQueryClient } from "@/api/test-utils";
 import {
   useApkInstall,

@@ -6,9 +6,9 @@ import {
   appOutdatedCode,
   markAppOutdated,
 } from "@/api/compat";
-import { apiUrl } from "@/api/config";
 import { ApiError, NetworkError } from "@/api/errors";
 import { getSessionToken, notifySessionRejected } from "@/api/session-token";
+import { apiUrl } from "@/lib/config";
 
 // React Native's fetch has no timeout of its own, so on a flaky connection a
 // request could otherwise hang until the OS gives up.

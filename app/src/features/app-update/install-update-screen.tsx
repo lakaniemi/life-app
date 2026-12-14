@@ -5,7 +5,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { Button, Icon, ProgressBar, Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { latestApkUrl } from "@/api/config";
+import { latestApkUrl } from "@/lib/config";
 import {
   useApkInstall,
   type ApkInstallState,

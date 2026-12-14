@@ -95,7 +95,7 @@ test("doesn't check in a build without a release URL", async () => {
   // The mock module from jest.setup.ts, not an import of it, which Babel's
   // interop would copy.
   jest.replaceProperty(
-    jest.requireMock("@/api/config"),
+    jest.requireMock("@/lib/config"),
     "latestReleaseUrl",
     undefined,
   );

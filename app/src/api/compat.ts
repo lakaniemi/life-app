@@ -1,4 +1,4 @@
-import { createExternalStore, useExternalStore } from "@/api/external-store";
+import { createExternalStore, useExternalStore } from "@/lib/external-store";
 
 // The API compatibility level this build speaks, sent with every request. The
 // API turns away levels below its minimum. Bump it in the update that starts
