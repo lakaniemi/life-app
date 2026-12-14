@@ -48,10 +48,9 @@ func (s *Service) CreateInvite(ctx context.Context, actor db.FamilyMember) (stri
 		return "", time.Time{}, err
 	}
 
-	// Cleaning up here keeps the table bounded without a background job. It
-	// runs after the commit because a failed statement aborts a Postgres
-	// transaction, and a failure isn't the caller's problem: the next invite
-	// tries again, and expired invites are rejected anyway.
+	// Keeps the table bounded without a background job. After the commit,
+	// because a failed statement aborts a Postgres transaction, and a failure
+	// isn't the caller's problem: the next invite tries again.
 	if err := s.queries.DeleteExpiredFamilyInvites(ctx, actor.FamilyID); err != nil {
 		s.logger.WarnContext(ctx, "delete expired invites", "err", err)
 	}
@@ -83,8 +82,7 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 			return fmt.Errorf("get invite: %w", err)
 		}
 		// Joining checks no rule, but membership changes all happen under the
-		// lock. It also catches the family being deleted since the invite was
-		// read, which would otherwise fail the insert's foreign key check.
+		// lock. It also catches a family deleted since the invite was read.
 		_, err = txQueries.LockFamily(ctx, familyID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInviteNotFound
@@ -101,18 +99,14 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 	})
 }
 
-// newInviteToken returns 32 random bytes (256 bits), base64url-encoded, so
-// it's safe in a URL.
 func newInviteToken() string {
 	b := make([]byte, 32)
-	// crypto/rand.Read never returns an error; it crashes the program instead
-	// if the OS can't provide randomness.
+	// Never returns an error: it crashes if the OS can't provide randomness.
 	_, _ = rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// hashInviteToken returns what family_invites stores instead of the token. A
-// fast hash is enough because the token is random, with nothing to guess.
+// A fast hash is enough: the token is random, with nothing to guess.
 func hashInviteToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]

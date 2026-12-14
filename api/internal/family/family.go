@@ -1,16 +1,13 @@
-// Package family implements families: who belongs to them, who may change
-// them, and the rules that keep every family valid. It knows nothing about
-// HTTP, and reports rule violations as sentinel errors.
+// Package family implements families, their membership and the rules that
+// keep every family valid.
 //
 // # Authorization
 //
 // Methods that act on an existing family take the caller's membership (the
 // actor), as returned by Membership, and act on the actor's family only.
-// Being a member is the precondition for everything; outsiders get
-// ErrFamilyNotFound, so a family's existence isn't revealed to them. Admin-only
-// actions return ErrForbidden for other members, checked against the role
-// read inside the transaction, after the lock (see Concurrency), not the
-// actor's Role, which was read earlier and may be stale.
+// Outsiders get ErrFamilyNotFound, so a family's existence isn't revealed to
+// them. Admin-only actions check the role read after the lock (see
+// Concurrency), not actor.Role, which may be stale.
 //
 // # Membership rules
 //
@@ -20,45 +17,30 @@
 //
 // # Invites
 //
-// Users join through an invite an admin creates: a random token, shown in the
-// app as a QR code or shared as a link. It's multi-use until it expires, and
-// there's no revoking or listing invites, so only its SHA-256 is stored.
-// Accepting takes the user's ID instead of an actor, since they aren't a
-// member yet. An unknown and an expired token both give ErrInviteNotFound, so
-// callers can't tell which tokens ever existed.
+// An invite is a random token, multi-use until it expires, with no revoking
+// or listing, so only its SHA-256 is stored. An unknown and an expired token
+// both give ErrInviteNotFound, so callers can't tell which tokens existed.
 //
 // # Concurrency
 //
-// The rules are check-then-write: count the admins, then delete a row. Postgres
-// locks only the rows a statement writes, so concurrent requests that write
-// different rows don't wait for each other. Without more locking, two admins
-// leaving at once would both count two admins, both delete themselves, and
-// leave the family with none. Likewise, an admin demoted a moment ago could
-// still finish an admin action.
+// The rules are check-then-write, and Postgres locks only the rows a statement
+// writes: two admins leaving at once would both count two admins and leave
+// the family with none. So every change that checks a family-wide rule or the
+// actor's role first locks the family's row (Queries.LockFamily, SELECT … FOR
+// UPDATE) until its transaction ends. That row works as a per-family mutex:
 //
-// So every change that checks a family-wide rule or the actor's role first
-// locks the family's row in families (SELECT … FOR UPDATE, see
-// Queries.LockFamily) and holds the lock until its transaction ends. That row
-// works as a per-family mutex:
+//   - One row per family, so transactions can't deadlock, as they could
+//     locking member rows in different orders.
+//   - It also blocks members joining meanwhile: the foreign key check on an
+//     insert into family_members takes FOR KEY SHARE on the family row, which
+//     conflicts with FOR UPDATE.
+//   - Inserts referencing the family wait while it's held, which is fine for
+//     transactions that take milliseconds.
 //
-//   - It's a single row, so every transaction takes the same lock and none can
-//     deadlock. Locking each member row instead could, if two transactions
-//     locked them in a different order.
-//   - It also covers rows that don't exist yet. Inserting into family_members
-//     makes Postgres check the foreign key, which takes a FOR KEY SHARE lock on
-//     the referenced families row. That conflicts with FOR UPDATE, so a member
-//     joining meanwhile waits too. Locks on the existing member rows wouldn't
-//     stop that insert.
-//   - The side effect: while the lock is held, inserts into any table that
-//     references the family, and updates to the family row, wait for it. The
-//     transactions here take milliseconds, so that's acceptable.
-//
-// What a transaction checks must be read after taking the lock, in a separate
-// statement. Under Postgres's default Read Committed isolation, a statement sees
-// the data as committed when that statement started. A single statement that
-// waited for the lock and also read the members (say, in a CTE) would see them
-// as they were before the previous lock holder committed, and the race would be
-// back.
+// What a transaction checks must be read after the lock, in a separate
+// statement: under Read Committed, a statement sees data as of its own start,
+// so one that waited for the lock and read the members in the same statement
+// would see them as they were before the previous holder committed.
 //
 // Rules for code here:
 //   - Keep transactions short, with no calls to other services inside them.
@@ -106,9 +88,8 @@ type Service struct {
 	queries *db.Queries
 }
 
-// NewService returns a Service that stores families in pool's database.
-// logger receives failures that don't fail the operation, such as cleanup
-// errors.
+// NewService returns a Service. logger receives failures that don't fail the
+// operation, such as cleanup errors.
 func NewService(logger *slog.Logger, pool *pgxpool.Pool) *Service {
 	return &Service{logger: logger, pool: pool, queries: db.New(pool)}
 }
@@ -134,9 +115,9 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (db
 	return created, nil
 }
 
-// Membership returns the user's membership in the family, which is the actor
-// for the methods that act on it. It returns ErrFamilyNotFound if the user
-// isn't a member, whether or not the family exists.
+// Membership returns the user's membership in the family: the actor for the
+// methods that act on it. A non-member gets ErrFamilyNotFound, whether or not
+// the family exists.
 func (s *Service) Membership(ctx context.Context, familyID, userID uuid.UUID) (db.FamilyMember, error) {
 	membership, err := s.queries.GetFamilyMember(ctx, db.GetFamilyMemberParams{FamilyID: familyID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -218,17 +199,14 @@ func (s *Service) Delete(ctx context.Context, actor db.FamilyMember) error {
 	})
 }
 
-// withTx runs fn in a transaction, with txQueries bound to it. Inside fn, use
-// txQueries, not s.queries, which would run outside the transaction. The
-// transaction commits if fn returns nil and rolls back otherwise.
+// withTx commits if fn returns nil. Inside fn, use txQueries: s.queries would
+// run outside the transaction.
 func (s *Service) withTx(ctx context.Context, fn func(txQueries *db.Queries) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
-	// Rolls back on every path that doesn't reach Commit, including a panic in
-	// fn. After a successful Commit, Rollback does nothing. Its error is
-	// ignored: by then fn's or Commit's error is the one worth returning.
+	// A no-op after Commit.
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := fn(s.queries.WithTx(tx)); err != nil {
