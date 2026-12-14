@@ -1,4 +1,8 @@
 {
+  "accountMenu": {
+    "open": "Account",
+    "signOut": "Sign out"
+  },
   "appUpdate": {
     "title": "Install update",
     "available": "A new version is available. Update now?",
