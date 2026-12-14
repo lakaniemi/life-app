@@ -43,8 +43,7 @@ Every family's data is private to its members, so the app needs to know who the 
 
 Resolve these when planning the slice:
 
-- **Nonce library on Android.** The API requires a nonce. `@react-native-google-signin` supports one on Android only in its paid version. The alternatives are another Credential Manager library, or a small Expo module of our own. See `docs/AUTH.md`, "App side".
-- **Editing the name:** `PATCH /me` exists. Where the app offers it is open.
+- **Editing the name:** `PATCH /me` exists. Where the app offers it is open. Deferred past the App sign-in slice, together with the profile screen's contents ([app-shell.md](app-shell.md)).
 
 ## Implementation
 

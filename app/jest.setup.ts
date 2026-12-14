@@ -22,4 +22,5 @@ jest.mock("@/api/config", () => ({
   apiUrl: "https://api.test",
   latestApkUrl: "https://releases.test/life-app.apk",
   latestReleaseUrl: "https://releases.test/latest.json",
+  googleWebClientId: "test-web-client.apps.googleusercontent.com",
 }));

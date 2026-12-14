@@ -27,6 +27,13 @@ const variants = {
 const latestReleaseDownloads =
   "https://github.com/lakaniemi/life-app/releases/latest/download";
 
+// The Web OAuth client, the same for both variants: Google sign-in asks for
+// tokens for it, and the API accepts them (GOOGLE_CLIENT_IDS). Each variant
+// also needs an Android client in Google Cloud, which is never named in code
+// (docs/AUTH.md, "Google Cloud setup"). A client ID is public, like a URL.
+const googleWebClientId =
+  "869111607553-6j8r61ndql21a9set5aa5mklfss0qhmq.apps.googleusercontent.com";
+
 type Variant = keyof typeof variants;
 
 const selectedVariant = (): Variant => {
@@ -103,6 +110,7 @@ const config: ExpoConfig = {
     // The APK to download and install, and the fallback link when that fails.
     // The same in every variant, so a development build can try the installer.
     latestApkUrl: `${latestReleaseDownloads}/life-app.apk`,
+    googleWebClientId,
   },
   experiments: {
     typedRoutes: true,

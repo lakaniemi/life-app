@@ -18,6 +18,14 @@ export const latestApkUrl = urlSchema.parse(
   Constants.expoConfig?.extra?.latestApkUrl,
 );
 
+// The Web OAuth client that Google sign-in asks for tokens for, which makes it
+// the tokens' audience. The API accepts only its own clients (docs/AUTH.md,
+// "Google Cloud setup").
+export const googleWebClientId = z
+  .string()
+  .regex(/^[\w-]+\.apps\.googleusercontent\.com$/)
+  .parse(Constants.expoConfig?.extra?.googleWebClientId);
+
 // Where to find the latest release's `latest.json`, or undefined when this
 // build doesn't check for updates (the development variant, whose config
 // leaves it out).

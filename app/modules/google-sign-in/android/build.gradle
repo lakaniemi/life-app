@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.lakaniemi.lifeapp'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.googlesignin"
+}
+
+dependencies {
+  implementation "androidx.credentials:credentials:1.6.0"
+  // Credential Manager's provider on devices before Android 14. Without it,
+  // getCredential fails with a provider configuration error.
+  implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
+  // Pinned below 1.2.1, which is compiled with Kotlin 2.4: SDK 58's Kotlin 2.2
+  // can't read its classes. Unpin when the SDK's Kotlin reaches 2.3.
+  implementation "com.google.android.libraries.identity.googleid:googleid:1.2.0"
+}

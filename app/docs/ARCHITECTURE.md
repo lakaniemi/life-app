@@ -80,12 +80,16 @@ src/
   api/              # fetch wrapper, ApiError, QueryClient setup and persistence
   ui/               # Paper theme, shared components (Screen, EmptyState, ErrorState, snackbar host)
   i18n/             # i18next setup and the copy (en.json)
+modules/            # our own native modules, outside src/ (imported as @/modules/…)
+  google-sign-in/   # Credential Manager, for Google sign-in with our nonce (docs/AUTH.md)
 ```
+
+- **Native modules** are local Expo modules (Expo Modules API) in `modules/`, which autolinking finds without any config. One is written only when no maintained library does the job, as with sending our nonce to Google. Each module's `index.ts` is its typed JS entry point, which Expo's convention requires, and describes what each function does for its caller. The Kotlin covers how. Tests mock the module, because `requireNativeModule` throws in Jest.
 
 - **Route files only wire navigation:** they render a screen from `features/` plus route options such as the header title.
 - **Each feature's `api.ts`** owns its zod schemas, a query-key factory (`shoppingKeys.list(familyId, listId)`) and named hooks (`useShoppingList`, `useCheckItem`). Screens use those hooks and never call `useQuery` with raw keys. Family-scoped keys start with the family id, so switching family can never show another family's cached data.
 - **Dependencies point one way:** `features → api, ui`, and all three may use `i18n`, which imports none of them. `api` and `ui` don't import each other, except two files in `ui/`: `app-providers.tsx`, the composition root, which mounts the query provider, and `offline-banner.tsx`, which asks `api` which queries count as cached data (`shouldPersistQuery`), because that is exactly what is persisted and shown offline. `api` takes callbacks instead (e.g. its refresh-error hook, which the root wires to the snackbar). Features don't import each other's internals, with three explicit exceptions: Home imports each feature's dashboard card, Home imports `app-update`'s banner, and family-scoped features read the active family from `families`.
-- **No barrel `index.ts` files.** Import concrete files via `@/…`. Barrels hide circular imports, and Metro doesn't tree-shake.
+- **No barrel `index.ts` files.** Import concrete files via `@/…`. Barrels hide circular imports, and Metro doesn't tree-shake. A native module's `index.ts` is its entry point, not a barrel.
 - The template's `themed-*` components, `use-theme`, `constants/theme.ts` and `external-link` are replaced by the Paper theme and `ui/`.
 
 ## 7. Cross-cutting UX patterns
