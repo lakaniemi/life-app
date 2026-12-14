@@ -110,6 +110,19 @@ test("doesn't report a 401 for a request without a token", async () => {
   expect(notifySessionRejected).not.toHaveBeenCalled();
 });
 
+test("doesn't report a 401 that isn't from the API", async () => {
+  jest.mocked(getSessionToken).mockReturnValue("session-token");
+  fetchMock.mockResolvedValue(
+    new Response("<html>Proxy login</html>", { status: 401 }),
+  );
+
+  await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
+    status: 401,
+    code: "unknown",
+  });
+  expect(notifySessionRejected).not.toHaveBeenCalled();
+});
+
 test("doesn't report other errors as a rejected session", async () => {
   jest.mocked(getSessionToken).mockReturnValue("session-token");
   fetchMock.mockResolvedValue(

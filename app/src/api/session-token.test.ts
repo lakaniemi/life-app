@@ -1,95 +1,141 @@
-import { act, renderHook } from "@testing-library/react-native";
-import * as SecureStore from "expo-secure-store";
+// Declared before jest.mock's hoisted factory runs, which is lazily, when a
+// test first loads the module. The mock prefix lets the factory use them.
+const mockStorage = new Map<string, string>();
+const mockSecureStore = {
+  getItemAsync: jest.fn(async (key: string) => mockStorage.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => {
+    mockStorage.set(key, value);
+  }),
+  deleteItemAsync: jest.fn(async (key: string) => {
+    mockStorage.delete(key);
+  }),
+};
+jest.mock("expo-secure-store", () => mockSecureStore);
 
-import {
-  clearSessionToken,
-  getSessionToken,
-  loadSessionToken,
-  notifySessionRejected,
-  onSessionRejected,
-  setSessionToken,
-  useSessionToken,
-} from "@/api/session-token";
+type SessionTokenModule = typeof import("@/api/session-token");
 
-jest.mock("expo-secure-store", () => {
-  const stored = new Map<string, string>();
-  return {
-    getItemAsync: jest.fn(async (key: string) => stored.get(key) ?? null),
-    setItemAsync: jest.fn(async (key: string, value: string) => {
-      stored.set(key, value);
-    }),
-    deleteItemAsync: jest.fn(async (key: string) => {
-      stored.delete(key);
-    }),
-  };
-});
+// A fresh copy of the module for each test, because it holds the token
+// itself and reads storage only while the token is unknown.
+const loadModule = () => {
+  let fresh: unknown;
+  jest.isolateModules(() => {
+    fresh = jest.requireActual("@/api/session-token");
+  });
+  return fresh as SessionTokenModule;
+};
 
-beforeEach(async () => {
-  await clearSessionToken();
+beforeEach(() => {
+  mockStorage.clear();
+  jest.clearAllMocks();
 });
 
 test("loads the stored token", async () => {
-  await SecureStore.setItemAsync("sessionToken", "stored-token");
+  mockStorage.set("sessionToken", "stored-token");
+  const store = loadModule();
 
-  await loadSessionToken();
+  await store.loadSessionToken();
 
-  expect(getSessionToken()).toBe("stored-token");
+  expect(store.getSessionToken()).toBe("stored-token");
 });
 
 test("loads null when nothing is stored", async () => {
-  await loadSessionToken();
+  const store = loadModule();
 
-  expect(getSessionToken()).toBeNull();
+  await store.loadSessionToken();
+
+  expect(store.getSessionToken()).toBeNull();
 });
 
 test("loads null and deletes the entry when it can't be read", async () => {
-  jest
-    .mocked(SecureStore.getItemAsync)
-    .mockRejectedValueOnce(new Error("Could not decrypt"));
+  mockSecureStore.getItemAsync.mockRejectedValueOnce(
+    new Error("Could not decrypt"),
+  );
+  const store = loadModule();
 
-  await loadSessionToken();
+  await store.loadSessionToken();
 
-  expect(getSessionToken()).toBeNull();
-  expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith("sessionToken");
+  expect(store.getSessionToken()).toBeNull();
+  expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith("sessionToken");
+});
+
+test("doesn't read back a stored token over a newer one", async () => {
+  mockStorage.set("sessionToken", "old-token");
+  const store = loadModule();
+  await store.loadSessionToken();
+  // The new token's write hasn't finished.
+  mockSecureStore.setItemAsync.mockReturnValueOnce(new Promise(() => {}));
+  void store.setSessionToken("new-token");
+
+  await store.loadSessionToken();
+
+  expect(store.getSessionToken()).toBe("new-token");
 });
 
 test("stores a new token and clears it", async () => {
-  await setSessionToken("new-token");
-  expect(await SecureStore.getItemAsync("sessionToken")).toBe("new-token");
+  const store = loadModule();
 
-  await clearSessionToken();
-  expect(getSessionToken()).toBeNull();
-  expect(await SecureStore.getItemAsync("sessionToken")).toBeNull();
+  await store.setSessionToken("new-token");
+  expect(mockStorage.get("sessionToken")).toBe("new-token");
+
+  await store.clearSessionToken();
+  expect(store.getSessionToken()).toBeNull();
+  expect(mockStorage.has("sessionToken")).toBe(false);
 });
 
-test("re-renders a component when the token changes", async () => {
-  const { result } = await renderHook(useSessionToken);
-  expect(result.current).toBeNull();
+test("writes storage in the order of the changes", async () => {
+  let finishSet = () => {};
+  mockSecureStore.setItemAsync.mockImplementationOnce(
+    (key, value) =>
+      new Promise((resolve) => {
+        finishSet = () => {
+          mockStorage.set(key, value);
+          resolve();
+        };
+      }),
+  );
+  const store = loadModule();
 
-  await act(() => setSessionToken("new-token"));
+  const set = store.setSessionToken("new-token");
+  const clear = store.clearSessionToken();
+  await Promise.resolve();
+  expect(mockSecureStore.deleteItemAsync).not.toHaveBeenCalled();
+  finishSet();
+  await Promise.all([set, clear]);
 
-  expect(result.current).toBe("new-token");
+  expect(mockStorage.has("sessionToken")).toBe(false);
+});
+
+test("drops a token that can't be stored, and passes the error on", async () => {
+  mockSecureStore.setItemAsync.mockRejectedValueOnce(new Error("Keystore"));
+  const store = loadModule();
+
+  await expect(store.setSessionToken("new-token")).rejects.toThrow("Keystore");
+
+  expect(store.getSessionToken()).toBeNull();
+  await store.setSessionToken("next-token");
+  expect(mockStorage.get("sessionToken")).toBe("next-token");
 });
 
 test("tells the listeners when the current token is rejected", async () => {
+  const store = loadModule();
   const listener = jest.fn();
-  const unsubscribe = onSessionRejected(listener);
-  await setSessionToken("current-token");
+  const unsubscribe = store.onSessionRejected(listener);
+  await store.setSessionToken("current-token");
 
-  notifySessionRejected("current-token");
+  store.notifySessionRejected("current-token");
   unsubscribe();
-  notifySessionRejected("current-token");
+  store.notifySessionRejected("current-token");
 
   expect(listener).toHaveBeenCalledTimes(1);
 });
 
 test("ignores the rejection of a token that is no longer current", async () => {
+  const store = loadModule();
   const listener = jest.fn();
-  const unsubscribe = onSessionRejected(listener);
-  await setSessionToken("new-token");
+  store.onSessionRejected(listener);
+  await store.setSessionToken("new-token");
 
-  notifySessionRejected("old-token");
-  unsubscribe();
+  store.notifySessionRejected("old-token");
 
   expect(listener).not.toHaveBeenCalled();
 });

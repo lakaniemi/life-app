@@ -15,9 +15,26 @@ const update = (next: string | null) => {
   listeners.forEach((listener) => listener());
 };
 
-// Reads the token from secure storage, once at launch. A value that can't be
-// decrypted, such as after its Keystore key was lost, counts as signed out.
+// Storage writes run one at a time, in the order of the in-memory updates, so
+// that a sign-in followed at once by a sign-out can't leave the old token on
+// disk. A failed write doesn't stop the ones after it.
+let lastWrite: Promise<void> = Promise.resolve();
+
+const writeInOrder = (write: () => Promise<void>) => {
+  const result = lastWrite.then(write);
+  lastWrite = result.catch(() => undefined);
+  return result;
+};
+
+// Reads the token from secure storage, once at launch. Once the token is
+// known, storage only follows it, so a later call (e.g. a remount) is a no-op
+// rather than a chance to read back a value that is being replaced. A value
+// that can't be decrypted, such as after its Keystore key was lost, counts as
+// signed out.
 export const loadSessionToken = async () => {
+  if (token !== undefined) {
+    return;
+  }
   let stored: string | null;
   try {
     stored = await SecureStore.getItemAsync(storageKey);
@@ -28,15 +45,24 @@ export const loadSessionToken = async () => {
   update(stored);
 };
 
-// The new value applies at once; storage is written after it.
+// The new value applies at once, and storage is written after it. A token that
+// can't be stored is dropped and the error passed on: keeping it would sign
+// the user out at the next launch, with no warning.
 export const setSessionToken = async (next: string) => {
   update(next);
-  await SecureStore.setItemAsync(storageKey, next);
+  try {
+    await writeInOrder(() => SecureStore.setItemAsync(storageKey, next));
+  } catch (error) {
+    if (token === next) {
+      update(null);
+    }
+    throw error;
+  }
 };
 
 export const clearSessionToken = async () => {
   update(null);
-  await SecureStore.deleteItemAsync(storageKey);
+  await writeInOrder(() => SecureStore.deleteItemAsync(storageKey));
 };
 
 export const getSessionToken = () => token;

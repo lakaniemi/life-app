@@ -55,7 +55,13 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 - **Routing:** the root layout guards the signed-in routes with `Stack.Protected guard={isSignedIn}`. When the guard turns false, Expo Router removes those screens from history and falls back to the anchor route, so the sign-in screen is the unprotected group's `index`. SDK 58 added `redirectTo`, which picks the target explicitly; whether to use it is decided when sign-in is built.
 - **`SessionProvider`** (`features/session/`) gives its children a status, `signedIn` or `signedOut`, and `signIn(token)` and `signOut()`. There's no `loading` for them to handle, because they render only once the token is read.
 - **The token lives in `api/session-token.ts`**, an external store like `compat.ts` that's read through `useSyncExternalStore`, and is persisted with `expo-secure-store`. It's in `api/` because the client sends it as `Authorization: Bearer`, and `api` can't import `features`.
-- **A 401 on a request that sent the current token** calls the `onSessionRejected` listeners, which `SessionProvider` sets to its cleanup. A late 401 for a token that a new sign-in has already replaced is ignored. So are the 401s of parallel requests, because the first one clears the token synchronously. A 401 on a request without a token, such as a rejected `/auth/google`, isn't about the session.
+- **The in-memory token is the source of truth, and storage follows it.** Writes to secure storage run one at a time, in the order of the changes, so a quick sign-in and sign-out can't leave the old token on disk. The stored token is read only while the token is unknown, so a remount can't read back a value that's being replaced. A token that can't be stored is dropped, and `signIn` rejects.
+- **Sign-in empties the query cache first.** A sign-out the app was killed in the middle of, or a stored token that couldn't be read, can leave an earlier session's data on the device.
+- **A 401 with the API's `unauthorized` code, on a request that sent the current token,** calls the `onSessionRejected` listeners, which `SessionProvider` sets to its cleanup. Every other 401 is ignored:
+  - one for a token that a new sign-in has already replaced;
+  - those of parallel requests, because the first one clears the token synchronously;
+  - one on a request without a token, such as a rejected `/auth/google`;
+  - one without the API's error envelope, such as a proxy's.
 - **Resolving the active family** from `GET /families`:
 
   | Result | The app |

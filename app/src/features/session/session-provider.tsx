@@ -66,7 +66,13 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     return null;
   }
 
-  const signIn = (newToken: string) => setSessionToken(newToken);
+  // Empties the cache first, because a sign-out the app was killed in the
+  // middle of, or a stored token that couldn't be read, can leave an earlier
+  // session's data behind.
+  const signIn = async (newToken: string) => {
+    await clearQueryCache();
+    await setSessionToken(newToken);
+  };
 
   const signOut = async () => {
     // Best-effort, and not awaited: the request has already read the token,

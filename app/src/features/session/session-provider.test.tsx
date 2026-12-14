@@ -12,6 +12,7 @@ import {
   clearSessionToken,
   getSessionToken,
   notifySessionRejected,
+  setSessionToken,
 } from "@/api/session-token";
 import { logout } from "@/features/session/api";
 import {
@@ -81,39 +82,33 @@ afterEach(async () => {
   await clearSessionToken();
 });
 
-// First, while the token module hasn't read anything yet. The later tests
-// start from a token that has been read.
-test("renders nothing, under the splash screen, until the token is read", async () => {
+// First, because the token module reads storage only while the token is
+// unknown, which only the first test sees. The later tests set the token
+// directly.
+test("renders nothing, under the splash screen, until the stored token is read", async () => {
   let finishRead: (value: string | null) => void = () => undefined;
   jest
     .mocked(SecureStore.getItemAsync)
     .mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)));
 
   await renderProvider();
-  expect(screen.queryByText("signedOut")).toBeNull();
+  expect(screen.queryByText("signedIn")).toBeNull();
   expect(SplashScreen.hide).not.toHaveBeenCalled();
 
-  await act(async () => finishRead(null));
+  await act(async () => finishRead("stored-token"));
 
-  expect(screen.getByText("signedOut")).toBeOnTheScreen();
+  expect(screen.getByText("signedIn")).toBeOnTheScreen();
   expect(SplashScreen.hide).toHaveBeenCalled();
 });
 
-test("starts signed in with a stored token", async () => {
-  await SecureStore.setItemAsync("sessionToken", "stored-token");
-
-  await renderProvider();
-
-  expect(await screen.findByText("signedIn")).toBeOnTheScreen();
-});
-
-test("signs in with a new token", async () => {
+test("signs in with a new token, after emptying the cache", async () => {
   await renderProvider();
   await screen.findByText("signedOut");
 
   await press("Sign in");
 
   expect(await screen.findByText("signedIn")).toBeOnTheScreen();
+  expect(mockClearQueryCache).toHaveBeenCalled();
   expect(await SecureStore.getItemAsync("sessionToken")).toBe("new-token");
 });
 
@@ -128,7 +123,7 @@ test("signs out in the API and at Google, then clears the session", async () => 
   mockClearQueryCache.mockImplementation(async () => {
     calls.push("clear cache");
   });
-  await SecureStore.setItemAsync("sessionToken", "stored-token");
+  await setSessionToken("stored-token");
   await renderProvider();
   await screen.findByText("signedIn");
 
@@ -146,7 +141,7 @@ test("signs out in the API and at Google, then clears the session", async () => 
 test("still clears the session when signing out in the API and at Google fails", async () => {
   jest.mocked(logout).mockRejectedValue(new Error("Network request failed"));
   jest.mocked(GoogleSignIn.signOut).mockRejectedValue(new Error("failed"));
-  await SecureStore.setItemAsync("sessionToken", "stored-token");
+  await setSessionToken("stored-token");
   await renderProvider();
   await screen.findByText("signedIn");
 
@@ -157,7 +152,7 @@ test("still clears the session when signing out in the API and at Google fails",
 });
 
 test("clears the session when the API rejects it", async () => {
-  await SecureStore.setItemAsync("sessionToken", "stored-token");
+  await setSessionToken("stored-token");
   await renderProvider();
   await screen.findByText("signedIn");
 
