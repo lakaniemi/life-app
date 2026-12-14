@@ -3,9 +3,7 @@ import { addNetworkStateListener, getNetworkStateAsync } from "expo-network";
 import { AppState } from "react-native";
 
 // TanStack Query listens to the browser's focus and online events, which
-// React Native doesn't have. These hand it the native equivalents, so it
-// refetches stale queries when the app returns to the foreground or the
-// connection comes back, and pauses them while offline.
+// React Native doesn't have.
 export const connectQueryManagers = () => {
   focusManager.setEventListener((setFocused) => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -15,12 +13,9 @@ export const connectQueryManagers = () => {
   });
 
   onlineManager.setEventListener((setOnline) => {
-    // Only isConnected, not isInternetReachable: on Android the latter needs
-    // Google's connectivity check to pass, which emulators and some networks
-    // fail. Wrongly offline pauses every query; wrongly online only fails
-    // them with "Couldn't connect". Unknown counts as online.
-    // The listener fires only on changes, hence the initial read. A change
-    // that arrives before the read resolves is newer, so the read then loses.
+    // Not isInternetReachable: on Android it needs Google's connectivity
+    // check, which emulators and some networks fail. The listener fires only
+    // on changes, hence the initial read, which loses to an earlier change.
     let hasChanged = false;
     const subscription = addNetworkStateListener((state) => {
       hasChanged = true;

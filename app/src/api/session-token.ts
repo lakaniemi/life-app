@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-import { createExternalStore, useExternalStore } from "@/api/external-store";
+import { createExternalStore, useExternalStore } from "@/lib/external-store";
 
 const storageKey = "sessionToken";
 

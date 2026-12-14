@@ -6,7 +6,7 @@ const loadConfigWith = (extra: Record<string, unknown>) => {
     __esModule: true,
     default: { expoConfig: { extra } },
   }));
-  return jest.requireActual<typeof import("@/api/config")>("@/api/config");
+  return jest.requireActual<typeof import("@/lib/config")>("@/lib/config");
 };
 
 const required = {

@@ -32,85 +32,89 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-test("shows the update banner above whatever state Home is in", async () => {
-  fetchMock.mockResolvedValue({
-    ok: true,
-    status: 200,
-    text: () => Promise.resolve('{"version":"0.0.6","versionCode":6}'),
-  });
-  apiFetchMock.mockReturnValue(new Promise(() => {}));
+describe("HomeScreen", () => {
+  test("shows the update banner above whatever state Home is in", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve('{"version":"0.0.6","versionCode":6}'),
+    });
+    apiFetchMock.mockReturnValue(new Promise(() => {}));
 
-  await renderWithQueryClient(<HomeScreen />);
+    await renderWithQueryClient(<HomeScreen />);
 
-  expect(
-    await screen.findByText(/A new version is available/),
-  ).toBeOnTheScreen();
-  expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
-});
-
-test("shows the API's health", async () => {
-  apiFetchMock.mockResolvedValue({
-    status: "ok",
-    database: "ok",
-    version: "0123456789abcdef",
+    expect(
+      await screen.findByText(/A new version is available/),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
 
-  await renderWithQueryClient(<HomeScreen />);
+  test("shows the API's health", async () => {
+    apiFetchMock.mockResolvedValue({
+      status: "ok",
+      database: "ok",
+      version: "0123456789abcdef",
+    });
 
-  expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
-  expect(screen.getByText("API version 0123456")).toBeOnTheScreen();
-  expect(apiFetchMock).toHaveBeenCalledWith(
-    "/health",
-    expect.anything(),
-    expect.anything(),
-  );
-});
+    await renderWithQueryClient(<HomeScreen />);
 
-test("shows loading until the API answers", async () => {
-  apiFetchMock.mockReturnValue(new Promise(() => {}));
-
-  await renderWithQueryClient(<HomeScreen />);
-
-  expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
-});
-
-test("shows the error with Retry, and Retry loads again", async () => {
-  apiFetchMock.mockRejectedValueOnce(new NetworkError("no response"));
-  apiFetchMock.mockResolvedValueOnce({
-    status: "ok",
-    database: "ok",
-    version: "0123456",
+    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
+    expect(screen.getByText("API version 0123456")).toBeOnTheScreen();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/health",
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
-  await renderWithQueryClient(<HomeScreen />);
+  test("shows loading until the API answers", async () => {
+    apiFetchMock.mockReturnValue(new Promise(() => {}));
 
-  expect(
-    await screen.findByText(
-      "Couldn't connect. Check your connection and try again.",
-    ),
-  ).toBeOnTheScreen();
+    await renderWithQueryClient(<HomeScreen />);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
-
-  expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
-});
-
-test("says it's offline with nothing cached, and loads once back online", async () => {
-  apiFetchMock.mockResolvedValue({
-    status: "ok",
-    database: "ok",
-    version: "0123456",
+    expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
-  onlineManager.setOnline(false);
 
-  await renderWithQueryClient(<HomeScreen />);
+  test("shows the error with Retry, and Retry loads again", async () => {
+    apiFetchMock.mockRejectedValueOnce(new NetworkError("no response"));
+    apiFetchMock.mockResolvedValueOnce({
+      status: "ok",
+      database: "ok",
+      version: "0123456",
+    });
 
-  expect(
-    screen.getByText("You're offline. This will load once you're back online."),
-  ).toBeOnTheScreen();
-  expect(apiFetchMock).not.toHaveBeenCalled();
+    await renderWithQueryClient(<HomeScreen />);
 
-  await act(() => onlineManager.setOnline(true));
+    expect(
+      await screen.findByText(
+        "Couldn't connect. Check your connection and try again.",
+      ),
+    ).toBeOnTheScreen();
 
-  expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
+  });
+
+  test("says it's offline with nothing cached, and loads once back online", async () => {
+    apiFetchMock.mockResolvedValue({
+      status: "ok",
+      database: "ok",
+      version: "0123456",
+    });
+    onlineManager.setOnline(false);
+
+    await renderWithQueryClient(<HomeScreen />);
+
+    expect(
+      screen.getByText(
+        "You're offline. This will load once you're back online.",
+      ),
+    ).toBeOnTheScreen();
+    expect(apiFetchMock).not.toHaveBeenCalled();
+
+    await act(() => onlineManager.setOnline(true));
+
+    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
+  });
 });

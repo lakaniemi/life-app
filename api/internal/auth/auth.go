@@ -1,7 +1,6 @@
 // Package auth implements sign-in and sessions: login nonces, exchanging a
-// Google ID token for a session, and authenticating session tokens. It knows
-// nothing about HTTP; internal/server maps its errors to responses. See
-// docs/AUTH.md for the design and its reasons.
+// Google ID token for a session, and authenticating session tokens. The design
+// is in docs/AUTH.md.
 package auth
 
 import (
@@ -45,10 +44,9 @@ type Service struct {
 	verifier TokenVerifier
 }
 
-// NewService returns a Service that stores state through queries and
-// verifies Google ID tokens with verifier. logger receives failures that
-// don't fail the operation, such as cleanup errors. verifier may be nil if
-// LoginWithGoogle is never called.
+// NewService returns a Service. logger receives failures that don't fail the
+// operation, such as cleanup errors. verifier may be nil if LoginWithGoogle is
+// never called.
 func NewService(logger *slog.Logger, queries *db.Queries, verifier TokenVerifier) *Service {
 	return &Service{logger: logger, queries: queries, verifier: verifier}
 }

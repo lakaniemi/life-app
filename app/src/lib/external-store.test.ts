@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-import { createExternalStore, useExternalStore } from "@/api/external-store";
+import { createExternalStore, useExternalStore } from "@/lib/external-store";
 
 describe("createExternalStore", () => {
   test("holds a value and tells subscribers when it changes", () => {

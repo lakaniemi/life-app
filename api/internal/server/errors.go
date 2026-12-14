@@ -9,16 +9,12 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/family"
 )
 
-// apiHandler is a handler that returns its errors instead of writing error
-// responses itself. Its ServeHTTP method writes them, so it is an
-// http.Handler and routes register it directly. A handler returns an error
-// only before it has written anything; writeJSON keeps to that by encoding
-// before it sends.
+// apiHandler returns its errors instead of writing error responses. It may
+// return one only before it has written anything.
 type apiHandler func(w http.ResponseWriter, r *http.Request) error
 
-// ServeHTTP runs the handler and writes any error it returns with
-// writeErrorResponse. The logger comes from the request context because a
-// method on a function type has nowhere to hold one; server.New puts it there.
+// ServeHTTP takes the logger from the request context because a method on a
+// function type has nowhere to hold one.
 func (handler apiHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err := handler(w, r); err != nil {
 		writeErrorResponse(w, r, loggerFrom(r.Context()), err)
@@ -42,10 +38,9 @@ func newAPIError(status int, code, message string) *apiError {
 	return &apiError{status: status, code: code, message: message}
 }
 
-// domainErrors maps the sentinel errors of domain packages to responses.
-// The message is the sentinel's own text, never the wrapping chain, which may
-// hold details for the logs only (e.g. why a Google ID token was rejected).
-// Add new domain sentinels here.
+// domainErrors maps domain sentinels to responses. The message is the
+// sentinel's own text, never the wrapping chain, which may hold details for
+// the logs only.
 var domainErrors = []struct {
 	err    error
 	status int

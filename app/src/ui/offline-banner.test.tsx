@@ -26,44 +26,46 @@ afterEach(() => {
   queryClient.clear();
 });
 
-test("is hidden while online", async () => {
-  queryClient.setQueryData(["item"], "cached");
+describe("OfflineBanner", () => {
+  test("is hidden while online", async () => {
+    queryClient.setQueryData(["item"], "cached");
 
-  await renderBanner();
+    await renderBanner();
 
-  expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
-});
-
-test("shows while offline and hides when the connection returns", async () => {
-  queryClient.setQueryData(["item"], "cached");
-  await renderBanner();
-
-  await act(() => onlineManager.setOnline(false));
-  expect(screen.getByText(bannerText)).toBeOnTheScreen();
-
-  await act(() => onlineManager.setOnline(true));
-  expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
-});
-
-test("doesn't count a query that opts out of persistence as cached data", async () => {
-  await queryClient.fetchQuery({
-    queryKey: ["session-only"],
-    queryFn: () => "data",
-    meta: { persist: false },
+    expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
   });
-  await renderBanner();
 
-  await act(() => onlineManager.setOnline(false));
+  test("shows while offline and hides when the connection returns", async () => {
+    queryClient.setQueryData(["item"], "cached");
+    await renderBanner();
 
-  expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
-});
+    await act(() => onlineManager.setOnline(false));
+    expect(screen.getByText(bannerText)).toBeOnTheScreen();
 
-test("is hidden while offline with nothing cached, and shows once data arrives", async () => {
-  await renderBanner();
+    await act(() => onlineManager.setOnline(true));
+    expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
+  });
 
-  await act(() => onlineManager.setOnline(false));
-  expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
+  test("doesn't count a query that opts out of persistence as cached data", async () => {
+    await queryClient.fetchQuery({
+      queryKey: ["session-only"],
+      queryFn: () => "data",
+      meta: { persist: false },
+    });
+    await renderBanner();
 
-  await act(() => queryClient.setQueryData(["item"], "cached"));
-  expect(screen.getByText(bannerText)).toBeOnTheScreen();
+    await act(() => onlineManager.setOnline(false));
+
+    expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
+  });
+
+  test("is hidden while offline with nothing cached, and shows once data arrives", async () => {
+    await renderBanner();
+
+    await act(() => onlineManager.setOnline(false));
+    expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
+
+    await act(() => queryClient.setQueryData(["item"], "cached"));
+    expect(screen.getByText(bannerText)).toBeOnTheScreen();
+  });
 });

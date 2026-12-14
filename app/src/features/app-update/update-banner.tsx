@@ -7,10 +7,7 @@ import { Banner, Icon, Text, useTheme } from "react-native-paper";
 import { useNewerRelease } from "@/features/app-update/latest-release";
 import type { AppPaperTheme } from "@/ui/theme";
 
-// Offers a newer release at the top of Home, and nothing when there isn't
-// one. It stays until acted on: unlike a snackbar, an available update stays
-// true. "Later" only hides it, in state that lives as long as Home does, so
-// the banner is back at the next launch.
+// "Later" lives as long as Home does, so the banner is back at the next launch.
 export const UpdateBanner = () => {
   const { t } = useTranslation();
   const { colors } = useTheme<AppPaperTheme>();

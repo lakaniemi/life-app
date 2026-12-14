@@ -36,241 +36,258 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test("requests the path from the API and parses the response", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a", extra: true }));
+describe("apiFetch", () => {
+  test("requests the path from the API and parses the response", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: "a", extra: true }));
 
-  await expect(apiFetch("/items/a", itemSchema)).resolves.toEqual({ id: "a" });
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/items/a",
-    expect.objectContaining({ method: "GET" }),
-  );
-});
+    await expect(apiFetch("/items/a", itemSchema)).resolves.toEqual({
+      id: "a",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/items/a",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
 
-test("sends the compatibility level with every request", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
+  test("sends the compatibility level with every request", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
 
-  await apiFetch("/items/a", itemSchema);
+    await apiFetch("/items/a", itemSchema);
 
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/items/a",
-    expect.objectContaining({
-      headers: expect.objectContaining({
-        "App-Compat-Level": String(appCompatLevel),
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/items/a",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "App-Compat-Level": String(appCompatLevel),
+        }),
       }),
-    }),
-  );
-});
+    );
+  });
 
-test("sends the session token when there is one", async () => {
-  jest.mocked(getSessionToken).mockReturnValue("session-token");
-  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
+  test("sends the session token when there is one", async () => {
+    jest.mocked(getSessionToken).mockReturnValue("session-token");
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
 
-  await apiFetch("/items/a", itemSchema);
+    await apiFetch("/items/a", itemSchema);
 
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/items/a",
-    expect.objectContaining({
-      headers: expect.objectContaining({
-        Authorization: "Bearer session-token",
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/items/a",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer session-token",
+        }),
       }),
-    }),
-  );
-});
-
-test("sends no Authorization header without a session token", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
-
-  await apiFetch("/items/a", itemSchema);
-
-  const headers = fetchMock.mock.calls[0][1]?.headers;
-  expect(headers).not.toHaveProperty("Authorization");
-});
-
-const unauthorized = () =>
-  jsonResponse(401, {
-    error: { code: "unauthorized", message: "missing or invalid session" },
+    );
   });
 
-test("reports a 401 for the token the request sent", async () => {
-  jest.mocked(getSessionToken).mockReturnValue("session-token");
-  fetchMock.mockResolvedValue(unauthorized());
+  test("sends no Authorization header without a session token", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: "a" }));
 
-  await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
-    status: 401,
+    await apiFetch("/items/a", itemSchema);
+
+    const headers = fetchMock.mock.calls[0][1]?.headers;
+    expect(headers).not.toHaveProperty("Authorization");
   });
-  expect(notifySessionRejected).toHaveBeenCalledWith("session-token");
-});
 
-test("doesn't report a 401 for a request without a token", async () => {
-  fetchMock.mockResolvedValue(unauthorized());
+  const unauthorized = () =>
+    jsonResponse(401, {
+      error: { code: "unauthorized", message: "missing or invalid session" },
+    });
 
-  await expect(apiFetch("/auth/google", itemSchema)).rejects.toMatchObject({
-    status: 401,
+  test("reports a 401 for the token the request sent", async () => {
+    jest.mocked(getSessionToken).mockReturnValue("session-token");
+    fetchMock.mockResolvedValue(unauthorized());
+
+    await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(notifySessionRejected).toHaveBeenCalledWith("session-token");
   });
-  expect(notifySessionRejected).not.toHaveBeenCalled();
-});
 
-test("doesn't report a 401 that isn't from the API", async () => {
-  jest.mocked(getSessionToken).mockReturnValue("session-token");
-  fetchMock.mockResolvedValue(
-    new Response("<html>Proxy login</html>", { status: 401 }),
-  );
+  test("doesn't report a 401 for a request without a token", async () => {
+    fetchMock.mockResolvedValue(unauthorized());
 
-  await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
-    status: 401,
-    code: "unknown",
+    await expect(apiFetch("/auth/google", itemSchema)).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(notifySessionRejected).not.toHaveBeenCalled();
   });
-  expect(notifySessionRejected).not.toHaveBeenCalled();
-});
 
-test("doesn't report other errors as a rejected session", async () => {
-  jest.mocked(getSessionToken).mockReturnValue("session-token");
-  fetchMock.mockResolvedValue(
-    jsonResponse(403, { error: { code: "forbidden", message: "not allowed" } }),
-  );
+  test("doesn't report a 401 that isn't from the API", async () => {
+    jest.mocked(getSessionToken).mockReturnValue("session-token");
+    fetchMock.mockResolvedValue(
+      new Response("<html>Proxy login</html>", { status: 401 }),
+    );
 
-  await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(ApiError);
-  expect(notifySessionRejected).not.toHaveBeenCalled();
-});
-
-test("marks the app outdated when the API turns it away", async () => {
-  fetchMock.mockResolvedValue(
-    jsonResponse(400, {
-      error: { code: "app_outdated", message: "this app version is too old" },
-    }),
-  );
-
-  await expect(apiFetch("/items", itemSchema)).rejects.toMatchObject({
-    status: 400,
-    code: "app_outdated",
+    await expect(apiFetch("/me", itemSchema)).rejects.toMatchObject({
+      status: 401,
+      code: "unknown",
+    });
+    expect(notifySessionRejected).not.toHaveBeenCalled();
   });
-  expect(markAppOutdated).toHaveBeenCalledTimes(1);
-});
 
-test("doesn't mark the app outdated for other errors", async () => {
-  fetchMock.mockResolvedValue(
-    jsonResponse(400, {
-      error: { code: "invalid_body", message: "invalid request body" },
-    }),
-  );
+  test("doesn't report other errors as a rejected session", async () => {
+    jest.mocked(getSessionToken).mockReturnValue("session-token");
+    fetchMock.mockResolvedValue(
+      jsonResponse(403, {
+        error: { code: "forbidden", message: "not allowed" },
+      }),
+    );
 
-  await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(ApiError);
-  expect(markAppOutdated).not.toHaveBeenCalled();
-});
+    await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(notifySessionRejected).not.toHaveBeenCalled();
+  });
 
-test("sends a body as JSON", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(201, { id: "a" }));
+  test("marks the app outdated when the API turns it away", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(400, {
+        error: { code: "app_outdated", message: "this app version is too old" },
+      }),
+    );
 
-  await apiFetch("/items", itemSchema, { method: "POST", body: { name: "x" } });
+    await expect(apiFetch("/items", itemSchema)).rejects.toMatchObject({
+      status: 400,
+      code: "app_outdated",
+    });
+    expect(markAppOutdated).toHaveBeenCalledTimes(1);
+  });
 
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://api.test/items",
-    expect.objectContaining({
+  test("doesn't mark the app outdated for other errors", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(400, {
+        error: { code: "invalid_body", message: "invalid request body" },
+      }),
+    );
+
+    await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(markAppOutdated).not.toHaveBeenCalled();
+  });
+
+  test("sends a body as JSON", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { id: "a" }));
+
+    await apiFetch("/items", itemSchema, {
       method: "POST",
-      body: '{"name":"x"}',
-      headers: expect.objectContaining({ "Content-Type": "application/json" }),
-    }),
-  );
-});
+      body: { name: "x" },
+    });
 
-test("parses a 204 as undefined", async () => {
-  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-
-  await expect(
-    apiFetch("/items/a", z.void(), { method: "DELETE" }),
-  ).resolves.toBeUndefined();
-});
-
-test("turns the error envelope into an ApiError", async () => {
-  fetchMock.mockResolvedValue(
-    jsonResponse(400, {
-      error: {
-        code: "invalid_body",
-        message: "invalid request body",
-        fields: [{ field: "name", rule: "required" }],
-      },
-    }),
-  );
-
-  const error = await apiFetch("/items", itemSchema).catch((e: unknown) => e);
-
-  expect(error).toBeInstanceOf(ApiError);
-  expect(error).toMatchObject({
-    status: 400,
-    code: "invalid_body",
-    fields: [{ field: "name", rule: "required" }],
-  });
-});
-
-test("gives an error status without an envelope the code unknown", async () => {
-  fetchMock.mockResolvedValue(
-    new Response("<html>Bad Gateway</html>", { status: 502 }),
-  );
-
-  await expect(apiFetch("/items", itemSchema)).rejects.toMatchObject({
-    status: 502,
-    code: "unknown",
-  });
-});
-
-test("throws a NetworkError when there's no response", async () => {
-  fetchMock.mockRejectedValue(new TypeError("Network request failed"));
-
-  const error = await apiFetch("/items", itemSchema).catch((e: unknown) => e);
-
-  expect(error).toBeInstanceOf(NetworkError);
-  expect(error).toMatchObject({ timedOut: false });
-});
-
-test("throws a NetworkError for a success that isn't JSON", async () => {
-  fetchMock.mockResolvedValue(
-    new Response("<html>Sign in to the Wi-Fi</html>", { status: 200 }),
-  );
-
-  await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(
-    NetworkError,
-  );
-});
-
-test("throws a NetworkError when the request times out", async () => {
-  jest.useFakeTimers();
-  fetchMock.mockImplementation(
-    (_input, init) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () =>
-          reject(new Error("Aborted")),
-        );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/items",
+      expect.objectContaining({
+        method: "POST",
+        body: '{"name":"x"}',
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+        }),
       }),
-  );
+    );
+  });
 
-  const request = apiFetch("/items", itemSchema);
-  jest.advanceTimersByTime(15_000);
+  test("parses a 204 as undefined", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
 
-  const error = await request.catch((e: unknown) => e);
-  expect(error).toBeInstanceOf(NetworkError);
-  expect(error).toMatchObject({ timedOut: true });
-});
+    await expect(
+      apiFetch("/items/a", z.void(), { method: "DELETE" }),
+    ).resolves.toBeUndefined();
+  });
 
-test("passes a cancellation by the caller on as it is", async () => {
-  const aborted = new Error("Aborted");
-  fetchMock.mockImplementation(
-    (_input, init) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(aborted));
+  test("turns the error envelope into an ApiError", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(400, {
+        error: {
+          code: "invalid_body",
+          message: "invalid request body",
+          fields: [{ field: "name", rule: "required" }],
+        },
       }),
-  );
-  const controller = new AbortController();
+    );
 
-  const request = apiFetch("/items", itemSchema, { signal: controller.signal });
-  controller.abort();
+    const error = await apiFetch("/items", itemSchema).catch((e: unknown) => e);
 
-  await expect(request).rejects.toBe(aborted);
-});
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 400,
+      code: "invalid_body",
+      fields: [{ field: "name", rule: "required" }],
+    });
+  });
 
-test("throws when the response doesn't match the schema", async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, { id: 1 }));
+  test("gives an error status without an envelope the code unknown", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Bad Gateway</html>", { status: 502 }),
+    );
 
-  await expect(apiFetch("/items/a", itemSchema)).rejects.toBeInstanceOf(
-    z.ZodError,
-  );
+    await expect(apiFetch("/items", itemSchema)).rejects.toMatchObject({
+      status: 502,
+      code: "unknown",
+    });
+  });
+
+  test("throws a NetworkError when there's no response", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Network request failed"));
+
+    const error = await apiFetch("/items", itemSchema).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(error).toMatchObject({ timedOut: false });
+  });
+
+  test("throws a NetworkError for a success that isn't JSON", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Sign in to the Wi-Fi</html>", { status: 200 }),
+    );
+
+    await expect(apiFetch("/items", itemSchema)).rejects.toBeInstanceOf(
+      NetworkError,
+    );
+  });
+
+  test("throws a NetworkError when the request times out", async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new Error("Aborted")),
+          );
+        }),
+    );
+
+    const request = apiFetch("/items", itemSchema);
+    jest.advanceTimersByTime(15_000);
+
+    const error = await request.catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(error).toMatchObject({ timedOut: true });
+  });
+
+  test("passes a cancellation by the caller on as it is", async () => {
+    const aborted = new Error("Aborted");
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(aborted));
+        }),
+    );
+    const controller = new AbortController();
+
+    const request = apiFetch("/items", itemSchema, {
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    await expect(request).rejects.toBe(aborted);
+  });
+
+  test("throws when the response doesn't match the schema", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: 1 }));
+
+    await expect(apiFetch("/items/a", itemSchema)).rejects.toBeInstanceOf(
+      z.ZodError,
+    );
+  });
 });

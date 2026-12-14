@@ -35,42 +35,46 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test("shows queued messages one at a time, in order", async () => {
-  await renderAndShow();
+describe("SnackbarProvider", () => {
+  test("shows queued messages one at a time, in order", async () => {
+    await renderAndShow();
 
-  expect(screen.getByText("Couldn't save the item.")).toBeOnTheScreen();
-  expect(screen.queryByText("Couldn't refresh.")).not.toBeOnTheScreen();
+    expect(screen.getByText("Couldn't save the item.")).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't refresh.")).not.toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
 
-  expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
-  expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
+    expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();
+  });
+
+  test("runs the action and dismisses the message", async () => {
+    const onRetry = jest.fn();
+    await renderAndShow(onRetry);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
+  });
+
+  test("dismisses a message after its duration", async () => {
+    await renderAndShow();
+
+    // Paper's 200 ms entry animation, then its 7 s default duration.
+    await act(() => jest.advanceTimersByTime(200 + 7000));
+
+    expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
+    expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();
+  });
 });
 
-test("runs the action and dismisses the message", async () => {
-  const onRetry = jest.fn();
-  await renderAndShow(onRetry);
+describe("useSnackbar", () => {
+  test("useSnackbar throws outside the provider", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
 
-  await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
-
-  expect(onRetry).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
-});
-
-test("dismisses a message after its duration", async () => {
-  await renderAndShow();
-
-  // Paper's 200 ms entry animation, then its 7 s default duration.
-  await act(() => jest.advanceTimersByTime(200 + 7000));
-
-  expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
-  expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();
-});
-
-test("useSnackbar throws outside the provider", async () => {
-  jest.spyOn(console, "error").mockImplementation(() => {});
-
-  await expect(render(<ShowButton onRetry={jest.fn()} />)).rejects.toThrow(
-    "useSnackbar must be used inside a SnackbarProvider",
-  );
+    await expect(render(<ShowButton onRetry={jest.fn()} />)).rejects.toThrow(
+      "useSnackbar must be used inside a SnackbarProvider",
+    );
+  });
 });

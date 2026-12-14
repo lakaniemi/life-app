@@ -1,9 +1,7 @@
-// One entry of a 400 invalid_body response: which field broke which rule,
-// using the JSON field names.
+// `field` is the JSON field name.
 export type FieldError = { field: string; rule: string };
 
-// The API answered with an error status. `code` is what the app reacts to and
-// picks copy by; `message` is for developers and is never shown.
+// `message` is for developers and is never shown; copy is picked by `code`.
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -23,8 +21,7 @@ export class ApiError extends Error {
   }
 }
 
-// The request got no response at all: no connection, the server unreachable,
-// or the request timed out.
+// No response at all, including a timeout.
 export class NetworkError extends Error {
   readonly timedOut: boolean;
 

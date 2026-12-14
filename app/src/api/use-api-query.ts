@@ -5,12 +5,8 @@ import {
 } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
-// useQuery for queries that a screen renders. React Navigation keeps the
-// screens below the top of the stack mounted, and their queries would stay
-// active: refetched when the app returns to the foreground, though nobody
-// sees them. Unsubscribing while the screen is out of focus makes them
-// inactive, and subscribing again when it regains focus refetches them if
-// they're stale. Features use this instead of useQuery (lint enforces it).
+// React Navigation keeps the screens below the top of the stack mounted, so
+// their queries would stay active and refetch though nobody sees them.
 export const useApiQuery = <
   TQueryFnData,
   TError = Error,

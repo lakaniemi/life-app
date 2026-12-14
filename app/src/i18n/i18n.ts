@@ -1,6 +1,4 @@
-// i18next needs Intl.PluralRules for plural keys (`_one`, `_other`), which
-// Hermes doesn't fully provide. This installs a polyfill only where it's
-// missing or incomplete.
+// Plural keys need Intl.PluralRules, which Hermes doesn't fully provide.
 import "intl-pluralrules";
 
 import { getLocales, type Locale } from "expo-localization";
@@ -17,7 +15,6 @@ type Language = keyof typeof resources;
 
 const fallbackLanguage: Language = "en";
 
-// The first of the device's preferred languages that the app has copy for.
 export const pickLanguage = (
   locales: Pick<Locale, "languageCode">[],
 ): Language => {
@@ -31,8 +28,8 @@ export const pickLanguage = (
 
 export const i18n = createInstance();
 
-// initReactI18next hands this instance to useTranslation(). The resources are
-// bundled, so init runs synchronously: the first render already has its copy.
+// The resources are bundled, so init is synchronous and the first render
+// already has its copy.
 void i18n.use(initReactI18next).init({
   resources,
   lng: pickLanguage(getLocales()),

@@ -2,16 +2,10 @@ import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
 import { useColorScheme } from "react-native";
 import { MD3DarkTheme, MD3LightTheme, type MD3Theme } from "react-native-paper";
 
-// M3 "tonal spot" schemes generated from the seed #4A6A8F with
-// @material/material-color-utilities, the library behind Material Theme
-// Builder. They're static on purpose: the app keeps its own scheme rather than
-// Android's dynamic color. The elevation levels are surface tinted with primary
-// at Paper's opacities, as opaque colors so that Surface shadows render.
-//
-// Material 3 has no green role, so "success" is an extended color in Material
-// Theme Builder's sense: the green #2E8B3E harmonized toward the seed, with
-// tones 40/100/90/10 in light and 80/20/30/90 in dark. It's for what is
-// positive or on offer, such as an available update.
+// Generated from the seed #4A6A8F with @material/material-color-utilities.
+// Elevation levels are opaque, so that Surface shadows render. "success" is
+// #2E8B3E harmonized toward the seed, tones 40/100/90/10 in light and
+// 80/20/30/90 in dark.
 type AppColors = MD3Theme["colors"] & {
   success: string;
   onSuccess: string;
@@ -125,10 +119,8 @@ export const darkTheme: AppPaperTheme = {
   colors: darkColors,
 };
 
-// The native stack's header and screen background are drawn by native code,
-// themed through Expo Router's ThemeProvider rather than Paper's, so they get
-// the same tokens mapped onto React Navigation's theme shape. Its fonts stay
-// the platform's, which is what Paper uses too.
+// The native header and screen background are themed through Expo Router's
+// ThemeProvider, not Paper's.
 const navigationTheme = (base: Theme, { colors }: MD3Theme): Theme => {
   return {
     ...base,

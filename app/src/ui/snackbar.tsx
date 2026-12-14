@@ -21,9 +21,7 @@ type SnackbarContextValue = {
 
 const SnackbarContext = createContext<SnackbarContextValue | null>(null);
 
-// One snackbar host for the whole app. Paper's Snackbar is only a component,
-// so the queue lives here: messages show one at a time, in the order they
-// were shown, and each waits until the one before it is dismissed.
+// Paper's Snackbar is only a component, so the queue lives here.
 export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
   const [queue, setQueue] = useState<Message[]>([]);
   const nextId = useRef(0);

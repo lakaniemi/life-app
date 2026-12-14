@@ -2,30 +2,26 @@ import { File, Paths } from "expo-file-system";
 import { startActivityAsync } from "expo-intent-launcher";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { latestApkUrl } from "@/api/config";
+import { latestApkUrl } from "@/lib/config";
 
 const apkMimeType = "application/vnd.android.package-archive";
 
-// Intent.FLAG_GRANT_READ_URI_PERMISSION. Without it the installer can't read
-// our content:// URI, because the file belongs to this app.
+// Intent.FLAG_GRANT_READ_URI_PERMISSION: the file belongs to this app.
 const grantReadUriPermission = 1;
 
 type DownloadAndInstallOptions = {
-  // The fraction downloaded, or null when the server didn't say how big the
-  // file is.
+  // null when the server didn't send the file's size.
   onProgress: (progress: number | null) => void;
   signal: AbortSignal;
 };
 
-// Downloads the latest APK and hands it to Android's installer. Resolves when
-// the user comes back from the installer, whether they installed or not.
+// Resolves when the user comes back from the installer, installed or not.
 export const downloadAndInstall = async ({
   onProgress,
   signal,
 }: DownloadAndInstallOptions): Promise<void> => {
   const file = new File(Paths.cache, "life-app.apk");
-  // A download onto an existing file fails, and a file may be left behind by an
-  // earlier attempt.
+  // A download onto an existing file fails.
   if (file.exists) {
     file.delete();
   }
@@ -53,17 +49,11 @@ export type ApkInstallState =
   | { status: "downloading"; progress: number | null }
   | { status: "failed" };
 
-// The state of one download-and-install, for a screen to show. It's component
-// state rather than a TanStack mutation: it's an action on this phone, not
-// server data, so there's no cache to update and no retry or Retry snackbar to
-// apply. Leaving the screen cancels a download that is still running.
 export const useApkInstall = () => {
   const [state, setState] = useState<ApkInstallState>({ status: "idle" });
   const running = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    // Nothing to set up on mount: the download starts from install(). The
-    // returned cleanup runs on unmount.
     return () => {
       running.current?.abort();
       running.current = null;

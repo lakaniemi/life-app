@@ -18,9 +18,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-// Sign in with Google through Jetpack Credential Manager. What each function
-// does for its caller is described in the module's index.ts; this file covers
-// how.
+// What each function does for its caller is in the module's index.ts.
 class GoogleSignInModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("GoogleSignIn")

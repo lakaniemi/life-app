@@ -11,19 +11,21 @@ beforeEach(() => {
   globalThis.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404 });
 });
 
-// One test, because the outdated flag is never reset.
-test("shows the app until the API turns it away, then only the update screen", async () => {
-  await renderWithQueryClient(
-    <UpdateGate>
-      <Text>The app</Text>
-    </UpdateGate>,
-  );
-  expect(screen.getByText("The app")).toBeOnTheScreen();
+describe("UpdateGate", () => {
+  // One test, because the outdated flag is never reset.
+  test("shows the app until the API turns it away, then only the update screen", async () => {
+    await renderWithQueryClient(
+      <UpdateGate>
+        <Text>The app</Text>
+      </UpdateGate>,
+    );
+    expect(screen.getByText("The app")).toBeOnTheScreen();
 
-  await act(() => {
-    markAppOutdated();
+    await act(() => {
+      markAppOutdated();
+    });
+
+    expect(screen.queryByText("The app")).not.toBeOnTheScreen();
+    expect(screen.getByText("Update required")).toBeOnTheScreen();
   });
-
-  expect(screen.queryByText("The app")).not.toBeOnTheScreen();
-  expect(screen.getByText("Update required")).toBeOnTheScreen();
 });

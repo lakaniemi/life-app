@@ -19,7 +19,7 @@ import (
 // LogFormat selects how log lines are written.
 type LogFormat string
 
-// Log formats. prod uses JSON so a log platform can parse the fields.
+// Log formats.
 const (
 	LogFormatPretty LogFormat = "pretty"
 	LogFormatJSON   LogFormat = "json"
@@ -30,9 +30,8 @@ const localDatabaseURL = "postgres://lifeapp:lifeapp@localhost:5432/lifeapp?sslm
 
 const defaultEnvironment = "prod"
 
-// defaults holds each environment's settings; environment variables override
-// them. ENVIRONMENT picks the entry. An empty field has no default, and
-// fromEnv says which of those are required.
+// defaults is picked by ENVIRONMENT; environment variables override it. An
+// empty field has no default.
 var defaults = map[string]Config{
 	"prod": {
 		LogFormat: LogFormatJSON,
@@ -56,10 +55,8 @@ type Config struct {
 	GoogleClientIDs []string
 }
 
-// Load reads configuration from the environment. Variables in a .env file in
-// the working directory are added first, without overriding ones that are
-// already set; the file is optional. Keep .env out of container images
-// (.dockerignore), so deployments only use their real environment.
+// Load reads configuration from the environment, after adding variables from
+// an optional .env file without overriding ones already set.
 func Load() (Config, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("load .env: %w", err)
@@ -67,10 +64,8 @@ func Load() (Config, error) {
 	return fromEnv(os.Getenv)
 }
 
-// fromEnv builds the Config from getenv, so tests can pass a map instead of
-// the real environment. prod has no default DATABASE_URL, so it's required
-// there. GOOGLE_CLIENT_IDS has no default anywhere, but only the API server
-// requires it, so it's validated where it's used (google.New), not here.
+// GOOGLE_CLIENT_IDS is required only by the API server, so it's validated
+// where it's used (google.New), not here.
 func fromEnv(getenv func(string) string) (Config, error) {
 	env := cmp.Or(getenv("ENVIRONMENT"), defaultEnvironment)
 	envDefaults, ok := defaults[env]

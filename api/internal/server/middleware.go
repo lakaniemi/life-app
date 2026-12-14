@@ -15,13 +15,9 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/family"
 )
 
-// middleware wraps a handler with behavior that runs around it. Middleware
-// constructors take their dependencies and return one, so routes.go binds
-// the dependencies once and each route only lists which middlewares apply.
 type middleware func(http.Handler) http.Handler
 
-// withMiddlewares applies mws to a handler, with the first one listed running
-// first (outermost).
+// withMiddlewares runs the first one listed first (outermost).
 func withMiddlewares(mws ...middleware) middleware {
 	return func(h http.Handler) http.Handler {
 		for i := len(mws) - 1; i >= 0; i-- {
@@ -41,8 +37,7 @@ func (rec *statusRecorder) WriteHeader(status int) {
 	rec.ResponseWriter.WriteHeader(status)
 }
 
-// Unwrap lets http.ResponseController reach the underlying writer, so
-// features like flushing still work through this wrapper.
+// Unwrap lets http.ResponseController reach the underlying writer.
 func (rec *statusRecorder) Unwrap() http.ResponseWriter {
 	return rec.ResponseWriter
 }
@@ -67,23 +62,19 @@ func newLogRequests(logger *slog.Logger) middleware {
 	}
 }
 
-// authSession is what requireAuth puts in the request context.
 type authSession struct {
 	UserID    uuid.UUID
 	SessionID uuid.UUID
 }
 
-// Context keys are unexported types, so no other package can read or
-// overwrite the values stored under them.
 type (
 	loggerKey           struct{}
 	sessionKey          struct{}
 	familyMembershipKey struct{}
 )
 
-// newAttachLogger returns attachLogger, which puts logger in the request
-// context for apiHandler.ServeHTTP. Everything else gets the logger as an
-// argument.
+// newAttachLogger is only for apiHandler.ServeHTTP. Everything else gets the
+// logger as an argument.
 func newAttachLogger(logger *slog.Logger) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -93,8 +84,6 @@ func newAttachLogger(logger *slog.Logger) middleware {
 	}
 }
 
-// loggerFrom returns the logger attachLogger stored, which server.New
-// applies to every request.
 func loggerFrom(ctx context.Context) *slog.Logger {
 	logger, ok := ctx.Value(loggerKey{}).(*slog.Logger)
 	if !ok {
@@ -103,8 +92,6 @@ func loggerFrom(ctx context.Context) *slog.Logger {
 	return logger
 }
 
-// sessionFrom returns the session requireAuth stored. Only call it from
-// handlers wrapped in requireAuth.
 func sessionFrom(ctx context.Context) authSession {
 	s, ok := ctx.Value(sessionKey{}).(authSession)
 	if !ok {
@@ -113,8 +100,6 @@ func sessionFrom(ctx context.Context) authSession {
 	return s
 }
 
-// newRequireAuth returns requireAuth, which rejects requests without a valid
-// session with 401, and passes the rest on with the session in the context.
 func newRequireAuth(logger *slog.Logger, authService *auth.Service) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -142,9 +127,7 @@ func newRequireAuth(logger *slog.Logger, authService *auth.Service) middleware {
 	}
 }
 
-// familyMembershipFrom returns the caller's membership that
-// requireFamilyMembership stored: the actor to pass to family.Service. Only
-// call it from handlers wrapped in requireFamilyMembership.
+// familyMembershipFrom returns the actor to pass to family.Service.
 func familyMembershipFrom(ctx context.Context) db.FamilyMember {
 	membership, ok := ctx.Value(familyMembershipKey{}).(db.FamilyMember)
 	if !ok {
@@ -153,14 +136,9 @@ func familyMembershipFrom(ctx context.Context) db.FamilyMember {
 	return membership
 }
 
-// newRequireFamilyMembership returns requireFamilyMembership, which passes the
-// request on, with the caller's membership in the context, only if the caller
-// belongs to the family in the path's {familyID}. Otherwise it responds 404
-// rather than 403, so outsiders can't learn whether a family exists. It must
-// run after requireAuth.
-//
-// Every route under /families/{familyID} goes through it. It only checks
-// membership; family.Service checks the role where an action needs one.
+// newRequireFamilyMembership responds 404 rather than 403 to outsiders, so
+// they can't learn whether a family exists. It must run after requireAuth. It
+// only checks membership; family.Service checks roles.
 func newRequireFamilyMembership(logger *slog.Logger, familyService *family.Service) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -184,8 +162,7 @@ func newRequireFamilyMembership(logger *slog.Logger, familyService *family.Servi
 	}
 }
 
-// bearerToken extracts the token from "Authorization: Bearer <token>". The
-// scheme is case-insensitive (RFC 9110 section 11.1).
+// The scheme is case-insensitive (RFC 9110 section 11.1).
 func bearerToken(r *http.Request) (string, bool) {
 	scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
