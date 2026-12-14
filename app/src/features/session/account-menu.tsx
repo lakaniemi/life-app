@@ -40,6 +40,10 @@ export const AccountMenu = () => {
       onDismiss={() => setIsOpen(false)}
       anchor={anchor}
       anchorPosition="bottom"
+      // Paper adds the status bar's height on Android, for layouts that don't
+      // draw under it. The app is edge-to-edge, so the anchor's measured
+      // position already includes it.
+      statusBarHeight={0}
     >
       <Menu.Item
         leadingIcon="logout"
