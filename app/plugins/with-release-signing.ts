@@ -1,8 +1,7 @@
 import { type ConfigPlugin, withAppBuildGradle } from "expo/config-plugins";
 
-// Gradle properties that carry the release key. CI sets them through
-// ORG_GRADLE_PROJECT_<name> environment variables; locally they are normally
-// unset, and release builds then fall back to the debug key.
+// CI sets these through ORG_GRADLE_PROJECT_<name> environment variables.
+// Without them, release builds fall back to the debug key.
 const STORE_FILE = "lifeAppUploadStoreFile";
 const STORE_PASSWORD = "lifeAppUploadStorePassword";
 const KEY_ALIAS = "lifeAppUploadKeyAlias";
@@ -22,9 +21,8 @@ const DEBUG_SIGNING_CONFIG = /signingConfigs \{\s*debug \{[^}]*\}/;
 const RELEASE_BUILD_TYPE_SIGNING =
   /(buildTypes \{[\s\S]*?\brelease \{[\s\S]*?)signingConfig signingConfigs\.debug/;
 
-// Pure string transform, so it can be tested without running a prebuild. It
-// throws when the template isn't what it expects: a silent no-op would ship
-// release APKs signed with the debug key.
+// Throws on an unexpected template: a silent no-op would ship release APKs
+// signed with the debug key.
 export function addReleaseSigning(gradle: string): string {
   if (gradle.includes(STORE_FILE)) {
     return gradle;

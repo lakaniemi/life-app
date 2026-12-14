@@ -9,8 +9,6 @@ const messageKeys: Record<string, ParseKeys> = {
   internal: "errors.internal",
 };
 
-// User-facing copy for a failed request, picked by the error's code. The
-// API's own message is for developers and is never shown.
 export const errorMessage = (error: unknown): string => {
   if (error instanceof NetworkError) {
     return i18n.t("errors.network");

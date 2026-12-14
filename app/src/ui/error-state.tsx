@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import { Button, Icon, Text, useTheme } from "react-native-paper";
 
 type ErrorStateProps = {
-  // Copy for what failed. Defaults to a generic message.
   message?: string;
   // Without it there's no Retry, for failures that resolve by themselves,
   // such as being offline.

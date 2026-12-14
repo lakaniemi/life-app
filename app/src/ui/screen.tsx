@@ -11,10 +11,8 @@ type ScreenProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-// The root view of every screen, with the offline banner at its top. The
-// native header already sits below the status bar, so only the bottom inset
-// (the gesture or button bar, which the app draws behind edge to edge) needs
-// padding here.
+// The native header already sits below the status bar, so only the bottom
+// inset needs padding.
 export const Screen = ({ children, style }: ScreenProps) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

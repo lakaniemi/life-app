@@ -17,19 +17,15 @@ connectQueryManagers();
 
 const persister = createAsyncStoragePersister({ storage: AsyncStorage });
 
-// A new app version starts with an empty cache instead of reading data cached
-// under older schemas. Every change ships as a new APK, so the APK's version
-// identifies exactly what runs.
+// A new app version starts with an empty cache, not data cached under older
+// schemas.
 const buster = `${nativeApplicationVersion}+${nativeBuildVersion}`;
 
 type QueryProviderProps = {
   children: ReactNode;
-  // Called when a query fails while showing earlier data.
   onRefreshError: () => void;
 };
 
-// The query client, with its cache persisted on the device so the app starts
-// with the last data it loaded, and shows it while offline.
 export const QueryProvider = ({
   children,
   onRefreshError,

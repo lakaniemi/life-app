@@ -28,16 +28,12 @@ const errorEnvelopeSchema = z.object({
 
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  // Sent as JSON.
   body?: unknown;
-  // From TanStack Query, which aborts the request when the query is cancelled.
   signal?: AbortSignal;
 };
 
-// Requests `path` from the API and parses the response with `schema`, so a
-// response that doesn't match fails here, loudly, rather than as `undefined`
-// deep in a screen. Throws ApiError for an error status and NetworkError when
-// there's no response. A 204 is parsed as `undefined` (use `z.void()`).
+// Throws ApiError for an error status and NetworkError when there's no
+// response. A 204 is parsed as `undefined` (use `z.void()`).
 export const apiFetch = async <T>(
   path: string,
   schema: z.ZodType<T>,
@@ -86,8 +82,6 @@ const send = async (
   { method = "GET", body, signal }: RequestOptions,
   token: string | undefined,
 ): Promise<Response> => {
-  // One controller aborts the request either on timeout or when the caller's
-  // signal aborts.
   const controller = new AbortController();
   const abort = () => controller.abort();
   const timeout = setTimeout(abort, requestTimeoutMs);
@@ -138,7 +132,6 @@ const toApiError = async (response: Response): Promise<ApiError> => {
   const json: unknown = await response.json().catch(() => undefined);
   const envelope = errorEnvelopeSchema.safeParse(json);
   if (!envelope.success) {
-    // E.g. a proxy's HTML error page in front of the API.
     return new ApiError(
       response.status,
       "unknown",

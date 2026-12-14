@@ -14,16 +14,14 @@ import { useNewerRelease } from "@/features/app-update/latest-release";
 import { Screen } from "@/ui/screen";
 
 type InstallUpdateScreenProps = {
-  // The API has turned this version away, and this screen replaces the whole
-  // app (UpdateGate). Otherwise the user got here from the Home banner.
+  // Replaces the whole app (UpdateGate) rather than being opened from the
+  // banner.
   required?: boolean;
 };
 
-// Downloads the latest release and opens Android's installer. Coming from the
-// banner, the download starts as soon as the screen opens, because the user
-// got here by pressing Install. When an update is required, it waits for
-// Install instead, so nothing is downloaded, perhaps over mobile data, before
-// the user has asked.
+// From the banner the user already pressed Install, so the download starts at
+// once. When required, it waits, so nothing is downloaded, perhaps over mobile
+// data, before the user asks.
 export const InstallUpdateScreen = ({
   required = false,
 }: InstallUpdateScreenProps) => {
@@ -71,9 +69,7 @@ export const InstallUpdateScreen = ({
   );
 };
 
-// What replaces the app when an update is required. It's rendered outside any
-// navigator, so there's no native header or offline banner, and the insets
-// on both sides are its own to handle.
+// Outside any navigator, so it has no header and handles both insets itself.
 const FullScreen = ({ children }: { children: ReactNode }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
