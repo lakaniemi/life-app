@@ -1,6 +1,6 @@
 # App shell
 
-Status: in progress: baseline and app updates built, the avatar menu not (it comes with sign-in)
+Status: in progress: baseline, app updates and the avatar menu built; the menu's profile and settings not (see Open questions)
 
 ## Why
 
@@ -8,7 +8,8 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Behavior
 
-- **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens a menu with profile, settings and sign-out. When multi-family support comes, switching family goes there too, as in Google's account switcher.
+- **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens a menu with profile, settings and sign-out (for now a dropdown with only sign-out; see Open questions). When multi-family support comes, switching family goes there too, as in Google's account switcher.
+  - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the menu, and with it Sign out, always opens.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of cards. Each feature can contribute a card, either for the family (e.g. the current shopping list) or for the user personally.
 - **No tab bar** until there are at least three main destinations. Until then, a feature opens from its Home card.
@@ -31,7 +32,7 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Acceptance criteria
 
-- The avatar menu opens from the top app bar and offers profile, settings and sign-out.
+- The avatar menu opens from the top app bar and offers profile, settings and sign-out. (Built with sign-out only; profile and settings come once their contents are decided.)
 - With no connection, previously loaded screens still show their data, and the offline banner is visible. It disappears when the connection returns.
 - A failing change is reverted and shows a snackbar with Retry, and Retry repeats the change.
 - Opening a screen, returning to the app, or pulling down a list shows fresh data.
@@ -61,13 +62,15 @@ Every screen uses the same states:
 ## Open questions
 
 - **Profile and settings contents.** What the profile and settings screens hold, beyond editing the name (see [sign-in.md](sign-in.md)). Settings should probably have a manual **Check for updates**: it checks at once, ignoring the hourly limit, shows an available update even after **Later** hid the banner, and says "You're up to date" or "Couldn't check" where the automatic check stays silent.
+  - **The avatar should open an account panel, not a dropdown,** decided together with these contents. Google's own apps (Gmail, Drive, Photos) open a card over the screen: the avatar and name at the top, then the account switcher and rows such as settings. It fits the family switch, a quick action taken without leaving the screen, better than a pushed screen, and it follows Android's conventions better than a side drawer, which Material 3 no longer recommends on phones. The dropdown with only Sign out is a stopgap until then.
 - **Home without features.** What Home shows before any feature contributes a card.
 
 ## Implementation
 
 - Technical design: [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
 - API: the minimum compatibility level is enforced by `api/internal/server/compat.go`.
-- App: most of this is built (the App baseline and App updates slices). The top app bar with the avatar menu waits for sign-in.
+- App: most of this is built (the App baseline, App updates and App sign-in slices). Not yet: profile and settings in the avatar menu, and the active family.
+  - The avatar menu is `app/src/features/session/account-menu.tsx`, set as Home's `headerRight` in `app/src/app/index.tsx`.
   - Releases: `.github/workflows/app-release.yml` publishes the signed APK as `life-app.apk` on a GitHub release whenever `app/version.json` is bumped on `main`, together with `latest.json` (`version` and `versionCode`), which the app reads to find a newer release. `.github/scripts/check-app-version.sh` checks the bump on pull requests. The signing is `app/plugins/with-release-signing.ts`, and how to release is in [`app/README.md`](../app/README.md#releasing).
   - The shared screen states are in `app/src/ui/` (`loading-state.tsx`, `empty-state.tsx`, `error-state.tsx`), and the snackbar host is `app/src/ui/snackbar.tsx` (#23).
   - The compatibility level, the header and the "outdated" flag are in `app/src/api/compat.ts` and `client.ts`. The gate that shows "Update required" (`update-gate.tsx`) renders the same Install update screen as the banner, in its `required` mode: it waits for **Install** instead of downloading at once.

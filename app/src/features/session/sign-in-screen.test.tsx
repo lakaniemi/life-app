@@ -12,10 +12,12 @@ const signInWithButton = jest.fn();
 
 const mockSignInState = (state: {
   isPending?: boolean;
+  isGoogleOpen?: boolean;
   error?: string | null;
 }) =>
   jest.mocked(useGoogleSignIn).mockReturnValue({
     isPending: false,
+    isGoogleOpen: false,
     error: null,
     signInAutomatically,
     signInWithButton,
@@ -50,6 +52,14 @@ describe("SignInScreen", () => {
 
     expect(button()).toBeDisabled();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  });
+
+  test("leaves the progress to Google while its sheet is open", async () => {
+    mockSignInState({ isPending: true, isGoogleOpen: true });
+    await render(<SignInScreen />);
+
+    expect(button()).toBeDisabled();
+    expect(screen.queryByLabelText("Loading")).toBeNull();
   });
 
   test("shows the error", async () => {

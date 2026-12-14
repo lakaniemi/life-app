@@ -112,16 +112,17 @@ Two tables (`api/internal/migrations/00002_auth.sql`):
 
 ## App side
 
-*To be completed when the app's sign-in is built.*
-
 - **Native sign-in through Credential Manager**, not a browser redirect. [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) describes the general rules for native apps: an external user-agent, never an embedded WebView (§8.12), and PKCE (§6), because apps are public clients that can't keep a secret (§8.4). Credential Manager meets the same goals another way: Google Play services authenticates the user, and verifies the calling app by its package name and signing certificate (the Android OAuth client).
 - **Our own Expo module** (`app/modules/google-sign-in`), about a hundred lines of Kotlin over Jetpack Credential Manager. `@react-native-google-signin/google-signin` supports a nonce on Android only in its paid "Universal sign-in" API; its free API uses Google's deprecated legacy SDK ([API reference](https://react-native-google-signin.github.io/docs/api), checked 2026-12). The free Credential Manager wrappers (thoughtbot's `react-native-social-auth`, Nitro Google Sign-In) were early-stage. The module exposes:
   - `signInAutomatically`: the bottom sheet (`GetGoogleIdOption`), which the sign-in screen opens by itself. Accounts already used with the app come first, with auto-select, then any account on the device, as Google recommends ([placement guidance](https://developer.android.com/identity/sign-in/credential-manager-siwg)).
   - `signInWithButton`: the account picker (`GetSignInWithGoogleOption`), for the "Sign in with Google" button.
   - `signOut`: `clearCredentialState()`, so the sheet doesn't auto-select the account right after the user signed out.
   - The sign-in functions resolve with the ID token. Every function rejects with the code `cancelled`, `no_credential` or `failed`. Both sign-in paths take a fresh nonce from `POST /auth/nonce`.
-- **The session token is stored with `expo-secure-store`** (Android Keystore), never AsyncStorage, which is unencrypted.
-- On a 401, the app treats itself as signed out.
+- **The session token is stored with `expo-secure-store`** (Android Keystore), never AsyncStorage, which is unencrypted. Its config plugin keeps it out of Android backups, so a restored phone signs in again rather than reusing a session.
+- **The sign-in screen** opens the sheet by itself; cancelling it, having no Google account or having no connection fails silently and leaves the button. The button fetches its own nonce.
+- **A 401 signs the app out** only when it's the API's own (`unauthorized`) for the token the app holds now. A proxy's 401, or one for a token a newer sign-in has replaced, is ignored. Nothing is refreshed: sessions slide instead (see [Sessions](#sessions)).
+- **Sign-out** sends `POST /auth/logout` without waiting for it, so a slow connection doesn't hold it up (a failure only leaves the session to expire). Then it calls `signOut` (`clearCredentialState()`), and then deletes the token and the cached data, the same cleanup as a 401. A 401 doesn't clear Google's credential state, so after a revoked session the sheet may sign the user straight back in, which is acceptable.
+- The app's side of the session lifecycle (cold start, routing, cleanup) is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md#5-session-lifecycle).
 
 ## Local development sessions
 

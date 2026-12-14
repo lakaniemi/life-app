@@ -1,4 +1,8 @@
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import {
+  notifyManager,
+  onlineManager,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -17,7 +21,10 @@ export const OfflineBanner = () => {
   const queryCache = useQueryClient().getQueryCache();
   const online = useSyncExternalStore(subscribeToOnline, isOnline);
   const hasCachedData = useSyncExternalStore(
-    (onChange) => queryCache.subscribe(onChange),
+    // A component's first useQuery adds its query to the cache while it
+    // renders. batchCalls defers our update until after that render, as
+    // TanStack's own useIsFetching does.
+    (onChange) => queryCache.subscribe(notifyManager.batchCalls(onChange)),
     // What is persisted is what a cold start offline shows, so the same check
     // decides what counts as cached data.
     () => queryCache.findAll().some(shouldPersistQuery),

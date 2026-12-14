@@ -13,8 +13,13 @@ export const SignInScreen = () => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { isPending, error, signInAutomatically, signInWithButton } =
-    useGoogleSignIn();
+  const {
+    isPending,
+    isGoogleOpen,
+    error,
+    signInAutomatically,
+    signInWithButton,
+  } = useGoogleSignIn();
 
   const onMount = useEffectEvent(() => void signInAutomatically());
   useEffect(() => onMount(), []);
@@ -38,7 +43,7 @@ export const SignInScreen = () => {
           onPress={() => void signInWithButton()}
           disabled={isPending}
         />
-        {isPending && (
+        {isPending && !isGoogleOpen && (
           <ActivityIndicator
             accessibilityLabel={t("common.loading")}
             style={styles.progress}
