@@ -1,6 +1,8 @@
 -- name: CreateFamily :one
-INSERT INTO families (name)
-VALUES ($1)
+-- Returns no row if the id is taken.
+INSERT INTO families (id, name)
+VALUES ($1, $2)
+ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
 -- name: GetFamily :one

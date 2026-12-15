@@ -22,7 +22,7 @@ Unrefined ideas go in [ideas.md](ideas.md).
 The next slices, in order. Each slice is one or more PRs. Its plan sizes and splits it (see Workflow).
 
 1. **App families**: the account panel ([app-shell.md](app-shell.md)), first run (create a family), family screen, roles, leave and delete ([families.md](families.md#ui)). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
-   - [ ] API: an optional app-generated id on `POST /families`, so that creating can be retried safely
+   - [x] API: an optional app-generated id on `POST /families`, so that creating can be retried safely
    - [ ] App: the account panel, replacing the avatar's dropdown, with the name and Sign out
    - [ ] App: edit your name in the panel. The app's first mutation, so it also sets the mutation defaults and makes sign-out stop pending mutations, and its name dialog is reused for renaming a family
    - [ ] App: first run, creating a family, and the active family (`FamilyGate`, `useActiveFamily`). Adds `expo-crypto` for UUIDs, so the dev build needs rebuilding

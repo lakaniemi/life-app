@@ -47,13 +47,20 @@ func (q *Queries) AddFamilyMemberIfAbsent(ctx context.Context, arg AddFamilyMemb
 }
 
 const createFamily = `-- name: CreateFamily :one
-INSERT INTO families (name)
-VALUES ($1)
+INSERT INTO families (id, name)
+VALUES ($1, $2)
+ON CONFLICT (id) DO NOTHING
 RETURNING id, name, created_at, updated_at
 `
 
-func (q *Queries) CreateFamily(ctx context.Context, name string) (Family, error) {
-	row := q.db.QueryRow(ctx, createFamily, name)
+type CreateFamilyParams struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// Returns no row if the id is taken.
+func (q *Queries) CreateFamily(ctx context.Context, arg CreateFamilyParams) (Family, error) {
+	row := q.db.QueryRow(ctx, createFamily, arg.ID, arg.Name)
 	var i Family
 	err := row.Scan(
 		&i.ID,

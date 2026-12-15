@@ -79,6 +79,7 @@ var (
 	ErrSoleAdmin            = errors.New("a family must keep at least one admin")
 	ErrSoleMember           = errors.New("the family's only member can't leave; delete the family instead")
 	ErrInviteNotFound       = errors.New("invite not found or expired")
+	ErrIDTaken              = errors.New("the id is already in use")
 )
 
 // Service creates, reads and changes families and their membership.
@@ -94,25 +95,55 @@ func NewService(logger *slog.Logger, pool *pgxpool.Pool) *Service {
 	return &Service{logger: logger, pool: pool, queries: db.New(pool)}
 }
 
-// Create creates a family with the user as its admin.
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (db.Family, error) {
+// Create creates a family with the user as its admin, and returns it with the
+// user's role. If the user is already in a family with this ID, the call is
+// taken as a retry: it returns that family as it is now and changes nothing.
+// If they aren't, it returns ErrIDTaken.
+func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name string) (db.Family, string, error) {
 	var created db.Family
 	err := s.withTx(ctx, func(txQueries *db.Queries) error {
 		var err error
-		created, err = txQueries.CreateFamily(ctx, name)
+		created, err = txQueries.CreateFamily(ctx, db.CreateFamilyParams{ID: familyID, Name: name})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrIDTaken
+		}
 		if err != nil {
 			return fmt.Errorf("create family: %w", err)
 		}
-		err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: created.ID, UserID: userID, Role: RoleAdmin})
+		err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: familyID, UserID: userID, Role: RoleAdmin})
 		if err != nil {
 			return fmt.Errorf("add admin: %w", err)
 		}
 		return nil
 	})
-	if err != nil {
-		return db.Family{}, err
+	if errors.Is(err, ErrIDTaken) {
+		return s.createdEarlier(ctx, familyID, userID)
 	}
-	return created, nil
+	if err != nil {
+		return db.Family{}, "", err
+	}
+	return created, RoleAdmin, nil
+}
+
+// createdEarlier returns the family and the user's role in it, or ErrIDTaken
+// if the user isn't a member.
+func (s *Service) createdEarlier(ctx context.Context, familyID, userID uuid.UUID) (db.Family, string, error) {
+	membership, err := s.Membership(ctx, familyID, userID)
+	if errors.Is(err, ErrFamilyNotFound) {
+		return db.Family{}, "", ErrIDTaken
+	}
+	if err != nil {
+		return db.Family{}, "", err
+	}
+	existing, err := s.queries.GetFamily(ctx, familyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Deleted since the membership was read.
+		return db.Family{}, "", ErrFamilyNotFound
+	}
+	if err != nil {
+		return db.Family{}, "", fmt.Errorf("get family: %w", err)
+	}
+	return existing, membership.Role, nil
 }
 
 // Membership returns the user's membership in the family: the actor for the

@@ -108,7 +108,7 @@ func (s testServer) seedSession(t *testing.T, user db.User, expiresAt time.Time)
 
 func (s testServer) seedFamily(t *testing.T, name string) db.Family {
 	t.Helper()
-	created, err := s.queries.CreateFamily(t.Context(), name)
+	created, err := s.queries.CreateFamily(t.Context(), db.CreateFamilyParams{ID: uuid.New(), Name: name})
 	if err != nil {
 		t.Fatalf("create family: %v", err)
 	}
