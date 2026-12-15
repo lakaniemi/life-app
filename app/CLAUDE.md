@@ -13,7 +13,7 @@
 - **UI:** Material 3 through React Native Paper, using the theme's color tokens, never hard-coded colors. Layout uses `StyleSheet` and flexbox. Every screen handles its loading, empty and error states explicitly, with the shared components in `src/ui`.
 - **Server data:** TanStack Query only.
   - Each feature's `api.ts` declares zod schemas for responses (types are inferred from them), a query-key factory and named hooks. Screens use those hooks, never raw `useQuery` keys.
-  - Mutations are optimistic, roll back on failure and show a snackbar with Retry.
+  - Mutations are optimistic, roll back on failure and show a snackbar with Retry. Those that decide which screens the user can reach (creating, leaving or deleting a family) wait for the server instead.
   - Timestamps stay ISO strings in schemas. Enums from the API get an unknown-value fallback.
   - The API compatibility level (a constant in `src/api/`, sent as `App-Compat-Level`) is bumped in the update that starts depending on a breaking API change.
 - **Copy:** all user-facing text goes through i18n. Errors are shown by the API's error `code`, never its `message`.

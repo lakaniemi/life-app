@@ -22,8 +22,13 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 ## 2. App shell and navigation
 
 - **Two data scopes, mirroring the API:** family (`/families/{familyID}/…`) and me (`/me`).
-- **Active family.** One family at a time is active, held in a context and persisted on the device. Every family-scoped screen reads it from there, never from route params. With a single family it simply holds that family's id; a Google-style switcher behind the avatar can set it later without restructuring anything.
-- **Top app bar with an avatar** that opens profile, settings and sign-out (and later the family switch). Profile is not a tab.
+- **Active family.** One family at a time is active. Every family-scoped screen reads it with `useActiveFamily()`, never from route params or from the families list. For now it's the first family in the list, and no choice is stored: with a single family, a stored id could never differ from it. A Google-style switcher can later add a stored choice behind the same hook, without changing any screen.
+- **`FamilyGate` guards family-scoped content**, not a route guard like the session's. It wraps the content of a screen, shows the loading, offline and error states of the families list, and provides the active family through context. Without a family it renders its `fallback`: first run on Home, and a redirect to Home elsewhere.
+  - A guard in the root layout would have to decide before the list has loaded, where there's no header, and so no way to sign out.
+  - On Home it sits below the update banner, so an update can be installed without a family.
+- **Top app bar with an avatar** that opens the account panel: the name, the active family, sign-out, and later settings and the family switch. Profile is not a tab.
+- **The account panel is a route** (`transparentModal`), not a Paper `Modal`. Paper's `Portal` renders its children at `PaperProvider`, outside the query provider and the navigator, so queries in them throw. A route also handles the back button. The route file puts the family row from `families` into the panel from `session`, so neither feature imports the other for it.
+  - Dialogs do use Paper's `Portal`. They take plain props, and the component that shows them calls the hooks.
 - **Home is a dashboard of cards.** Each feature provides its own card (e.g. `features/shopping/dashboard-card.tsx`), which fetches its own data; Home only arranges them. Cards can be family-scoped or personal.
 - **Tabs are deferred** until there are at least three real destinations, the minimum for an M3 navigation bar. Until then, features are pushed onto the stack from their Home card. Because route files are thin (see [Code organization](#6-code-organization)), moving a feature into a tab, or under a broader domain tab, means moving route files, not refactoring the feature.
 - **Deep links** use `lifeapp://` (e.g. `lifeapp://join?token=…`). Https App Links need a verified domain and are deferred; switching is cheap because invites expire after 24 hours, so no old link survives the change.
@@ -32,13 +37,18 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 
 - **TanStack Query for server state.** Almost all data is server data owned by a family or the user. TanStack Query provides the caching, refetching, optimistic updates with rollback, mutation retries and cache persistence the app needs.
   - Alternatives: SWR (no built-in mutation retry or persistence), RTK Query (brings Redux, for very little client state), and plain `fetch` hooks (we'd rebuild all of the above).
-- **Client state is small** and lives in React context: the session (token in `expo-secure-store`) and the active family. No Redux or Zustand.
+- **Client state is small:** the session (token in `expo-secure-store`), provided through React context. The active family is derived from server state. No Redux or Zustand.
 - **The app requires a connection.** The query cache is persisted to the device (AsyncStorage, kept for 7 days, with `gcTime` as long so restored queries survive), so the app starts instantly with the last-known data and shows it read-only when offline. It's cleared on sign-out. Offline writes are not supported.
 - **Retries:** queries and mutations retry twice with backoff, but only failures that can change on a second try: a failed connection, or a 5xx. A 4xx or a schema mismatch fails at once, and so does a timeout, since each retry would wait the full timeout again. TanStack Query doesn't retry mutations by default, so this is set for them too.
-- **Every mutation is optimistic:** the cache updates at once and the request runs in the background. On final failure the change rolls back and a snackbar offers **Retry**.
+- **Mutations are optimistic:** the cache updates at once and the request runs in the background. On final failure the change rolls back and a snackbar offers **Retry**.
+  - **Except those that decide which screens the user can reach:** creating, leaving and deleting a family. They wait for the server, with progress in the button that was pressed, because a rollback would throw the user from one screen to another.
+  - **A rollback restores only what its mutation changed**, not a snapshot of the whole query, which would also undo other changes made meanwhile. Then the query is refetched.
+  - **Mutations that could overtake each other share a `scope`**, such as those on one family, so they reach the API in the order they were made.
+  - **Mutations use `networkMode: "always"`.** TanStack Query's default pauses them while offline and sends them later. That would be an offline write, which the app doesn't support: the change would look saved, and a spinner would never end. With `always` they fail like any other lost connection.
+  - **A repeated delete that gets 404 counts as done**, since the first attempt may have succeeded with its answer lost. Leaving a family is such a delete.
 - **Freshness:** a 30-second `staleTime`, so moving between screens doesn't refetch every time. Stale queries refetch when the app returns to the foreground (`AppState`, wired into TanStack Query's `focusManager`) and when a screen regains focus. React Navigation keeps the screens below the top of the stack mounted, so feature hooks use `useApiQuery` (enforced by lint) instead of `useQuery`: a screen out of focus stops counting as active, and regaining focus refetches its stale queries. Lists support pull-to-refresh (`RefreshControl`). No polling, and no real-time push.
 - **Rules for new write endpoints**, so that retries and optimistic updates are safe:
-  - **Client-generated UUIDs** for things the app creates, so an item can be edited (or its creation undone) before the server has answered.
+  - **Client-generated UUIDs** for things the app creates, so an item can be edited (or its creation undone) before the server has answered, and a retried creation doesn't create it twice. They come from `expo-crypto`, because Hermes has no `crypto.randomUUID`.
   - **Idempotent writes:** "set `checked` to true", never "toggle". A replayed request gives the same result.
   - **Last write wins** on conflicts.
 
@@ -52,22 +62,15 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 
 ## 5. Session lifecycle
 
-- **Cold start:** the splash screen stays up (`SplashScreen.preventAutoHideAsync`) while the app reads the token, restores the persisted cache and resolves the active family. Then it hides, and routing takes over. There is no separate loading screen.
+- **Cold start:** the splash screen stays up (`SplashScreen.preventAutoHideAsync`) while the app reads the token and restores the persisted cache. Then it hides, and routing takes over. The families list is normally in that cache. Without it, as after signing in, `FamilyGate` shows a loading state rather than holding the splash screen for a request that can take until the timeout.
 - **Optimistic restore:** with a stored token, the app shows the app right away. It doesn't call `/me` first, which would make launch wait on the network and fail offline. If the session was revoked, the first request's 401 signs the user out.
 - **Routing:** the root layout guards the signed-in routes with `Stack.Protected guard={isSignedIn} redirectTo="/sign-in"`, and `sign-in` with `guard={!isSignedIn} redirectTo="/"`. When a guard turns false, Expo Router removes its screens from history and redirects. Naming the target with `redirectTo` (SDK 58) keeps the routes flat: without it, the fallback is the navigator's anchor route, which would need the sign-in screen to be an `index` in a route group of its own.
 - **The token lives in `api/`**, persisted with `expo-secure-store`, because the client sends it as `Authorization: Bearer` and `api` can't import `features`. The session feature registers its cleanup there instead. The in-memory token is the source of truth, and storage follows it, with one exception: a new token becomes current only once it's stored. Signing in shows the app at once, so a write that failed afterwards would take the app away again, and with it the sign-in screen that could say why.
 - **Sign-in empties the query cache first.** A sign-out the app was killed in the middle of, or a stored token that couldn't be read, can leave an earlier session's data on the device.
 - **Only the API's own 401 for the current token signs out:** one with the `unauthorized` code, on a request that sent the token held now. A proxy's 401, or one for a token a new sign-in has replaced, is ignored.
-- **Resolving the active family** from `GET /families`:
-
-  | Result | The app |
-  | --- | --- |
-  | No families | Shows first run: create a family, or join with an invite |
-  | The persisted id is in the list | Uses it |
-  | The persisted id is missing (e.g. the user was removed) | Uses the first family |
-
-  A 404 or 403 on a family-scoped request means the user is no longer a member: the app refetches families, resolves again and shows a snackbar. This is handled centrally, like the 401.
-- **Sign-out** starts `POST /auth/logout` without waiting for it: the request has already read the token, and a slow connection mustn't hold sign-out up until the timeout. A failure only leaves the session to expire in the API. Then it signs out of the Google module, so that the sign-in sheet doesn't pick the same account again at once. Then it runs the same local cleanup as a 401: delete the token, clear the query cache including the persisted copy, and reset the active family. One cleanup function, two triggers.
+- **The active family comes from `GET /families`:** the first in the list, or first run when it's empty.
+- **Losing access to a family is noticed from the families list**, centrally like the 401. A 404 or 403 on a family-scoped request only triggers a refetch of the list, because it can also mean that something inside the family is gone, or that the user's role changed. When a refetched list no longer has a family it had before, a snackbar says so, and `FamilyGate` takes over. The app's own leave and delete update the cached list themselves, so they don't count.
+- **Sign-out** starts `POST /auth/logout` without waiting for it: the request has already read the token, and a slow connection mustn't hold sign-out up until the timeout. A failure only leaves the session to expire in the API. Then it signs out of the Google module, so that the sign-in sheet doesn't pick the same account again at once. Then it runs the same local cleanup as a 401: delete the token, and clear the query cache including the persisted copy, which takes the active family with it. One cleanup function, two triggers.
 - **Sign-in and sign-out requests are plain functions** (`features/session/api.ts`), not TanStack mutations. There's no cached data to update, and retrying `POST /auth/google` fails anyway, because the first attempt already consumed the nonce.
 
 ## 6. Code organization
@@ -78,8 +81,8 @@ Feature-first, like the API's "packages by responsibility, not by layer":
 src/
   app/              # routes only (Expo Router). Thin files that render a screen from features/
   features/
-    session/        # SessionProvider, sign-in screen, avatar menu, sign-out cleanup
-    families/       # active-family context, family screens, api.ts
+    session/        # SessionProvider, sign-in screen, account panel, sign-out cleanup
+    families/       # FamilyGate and the active family, family screens, api.ts
     home/           # the dashboard, composing features' cards
     shopping/       # api.ts, screens, dashboard-card.tsx
   api/              # fetch wrapper, ApiError, QueryClient setup and persistence
@@ -93,8 +96,8 @@ modules/            # our own native modules, outside src/ (imported as @/module
 - **Native modules** are local Expo modules (Expo Modules API) in `modules/`, which autolinking finds without any config. One is written only when no maintained library does the job, as with sending our nonce to Google. Each module's `index.ts` is its typed JS entry point, which Expo's convention requires, and describes what each function does for its caller. The Kotlin covers how. Tests mock the module, because `requireNativeModule` throws in Jest.
 
 - **Route files only wire navigation:** they render a screen from `features/` plus route options such as the header title.
-- **Each feature's `api.ts`** owns its zod schemas, a query-key factory (`shoppingKeys.list(familyId, listId)`) and named hooks (`useShoppingList`, `useCheckItem`). Screens use those hooks and never call `useQuery` with raw keys. Family-scoped keys start with the family id, so switching family can never show another family's cached data.
-- **Dependencies point one way:** `features → api, ui`, and all three may use `lib` and `i18n`, which import none of them. `api` and `ui` don't import each other, except two files in `ui/`: `app-providers.tsx`, the composition root, which mounts the query provider, and `offline-banner.tsx`, which asks `api` which queries count as cached data (`shouldPersistQuery`), because that is exactly what is persisted and shown offline. `api` takes callbacks instead (e.g. its refresh-error hook, which the root wires to the snackbar). Features don't import each other's internals, with three explicit exceptions: Home imports each feature's dashboard card, Home imports `app-update`'s banner, and family-scoped features read the active family from `families`.
+- **Each feature's `api.ts`** owns its zod schemas, a query-key factory (`shoppingKeys.list(familyId, listId)`) and named hooks (`useShoppingList`, `useCheckItem`). Screens use those hooks and never call `useQuery` with raw keys. Family-scoped keys start with `["families", familyId]`, so switching family can never show another family's cached data.
+- **Dependencies point one way:** `features → api, ui`, and all three may use `lib` and `i18n`, which import none of them. `api` and `ui` don't import each other, except two files in `ui/`: `app-providers.tsx`, the composition root, which mounts the query provider, and `offline-banner.tsx`, which asks `api` which queries count as cached data (`shouldPersistQuery`), because that is exactly what is persisted and shown offline. `api` takes callbacks instead (e.g. its refresh-error hook, which the root wires to the snackbar). Features don't import each other's internals, with four explicit exceptions: Home imports each feature's dashboard card, Home imports `app-update`'s banner, Home and family-scoped features use `FamilyGate` and the active family from `families`, and `families` reads the current user from `session`, to mark them among the members and suggest a family name.
 - **No barrel `index.ts` files.** Import concrete files via `@/…`. Barrels hide circular imports, and Metro doesn't tree-shake. A native module's `index.ts` is its entry point, not a barrel.
 - **Folders stay flat** (`api/` included) until one holds around 20 source files. Then group by what changes together.
 
@@ -111,7 +114,8 @@ Shared components in `ui/`, used the same way on every screen:
   | A query fails, nothing cached | `ErrorState` with Retry |
   | Offline, nothing cached | `ErrorState` saying so, without Retry (`isWaitingForConnection`): TanStack Query pauses the first fetch and runs it when back online |
   | A query fails, cached data shown | Keep the data, snackbar "Couldn't refresh. Showing cached data." (centrally, from the query cache; at most one per 10 seconds) |
-  | A mutation fails after retries | Roll back, snackbar with Retry |
+  | An optimistic mutation fails after retries | Roll back, snackbar with Retry |
+  | A mutation that waits for the server fails | A message where it was started, in the form or dialog |
   | `400 invalid_body` from a form | Inline errors per field, from `fields` |
   | 401, or removed from the family | Handled centrally ([Session lifecycle](#5-session-lifecycle)) |
 
