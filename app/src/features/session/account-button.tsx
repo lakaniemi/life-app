@@ -6,9 +6,6 @@ import { TouchableRipple } from "react-native-paper";
 import { useCurrentUser } from "@/features/session/api";
 import { UserAvatar } from "@/features/session/user-avatar";
 
-// The header's trailing avatar, which opens the account panel. It has no
-// loading or error state of its own, so that Sign out stays reachable whatever
-// /me is doing.
 export const AccountButton = () => {
   const { t } = useTranslation();
   const router = useRouter();

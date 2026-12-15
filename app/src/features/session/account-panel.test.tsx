@@ -5,8 +5,8 @@ import { PaperProvider } from "react-native-paper";
 
 import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
+import AccountRoute from "@/app/account";
 import { AccountButton } from "@/features/session/account-button";
-import { AccountPanel } from "@/features/session/account-panel";
 import { useSession } from "@/features/session/session-provider";
 
 jest.mock("@/api/client");
@@ -30,7 +30,6 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-// In a route tree, because opening and closing the panel is navigation.
 const renderApp = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -44,7 +43,7 @@ const renderApp = () => {
       </PaperProvider>
     ),
     index: AccountButton,
-    account: AccountPanel,
+    account: AccountRoute,
   });
 };
 
@@ -94,7 +93,7 @@ describe("AccountButton", () => {
 });
 
 describe("AccountPanel", () => {
-  test("closes when tapped outside", async () => {
+  test("closes with the header's close button", async () => {
     apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     const app = await renderApp();
     await openPanel();

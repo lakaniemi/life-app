@@ -10,10 +10,10 @@ Features share one frame: how the app is navigated, where personal settings live
 
 - **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens the account panel.
   - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the panel, and with it Sign out, always opens.
-- **Account panel:** a card over the current screen, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), and Sign out. Tapping outside it or going back closes it. (For now it has only the avatar, the name and Sign out; the App families slice adds the rest.)
+- **Account panel:** a full-screen page that slides in from the side, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), and Sign out. The X in its top corner or going back closes it. (For now it has only the avatar, the name and Sign out; the App families slice adds the rest.)
   - Without a family, there's no family row.
   - Settings go there once their contents are decided (see Open questions), and so does switching family when multi-family support comes.
-  - It's a card rather than a pushed screen, because what it offers are quick actions taken without leaving the screen, and rather than a side drawer, which Material 3 no longer recommends on phones.
+  - It's a full screen rather than a card over the current one, because it has to fit the family, settings and later the family switch. It isn't a side drawer either, which Material 3 no longer recommends on phones.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of cards. Each feature can contribute a card, either for the family (e.g. the current shopping list) or for the user personally.
 - **No tab bar** until there are at least three main destinations. Until then, a feature opens from its Home card.

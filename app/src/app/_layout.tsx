@@ -35,14 +35,11 @@ const RootStack = () => {
       <Stack.Protected guard={isSignedIn} redirectTo="/sign-in">
         <Stack.Screen name="index" />
         <Stack.Screen name="update" />
-        {/* Set here rather than in the route, because hiding a modal's header
-            after it has mounted remounts the screen. */}
         <Stack.Screen
           name="account"
           options={{
             presentation: "transparentModal",
-            animation: "fade",
-            headerShown: false,
+            animation: "slide_from_right",
           }}
         />
       </Stack.Protected>
