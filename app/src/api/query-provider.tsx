@@ -47,7 +47,12 @@ export const QueryProvider = ({
         persister,
         maxAge: cacheMaxAge,
         buster,
-        dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+        dehydrateOptions: {
+          shouldDehydrateQuery: shouldPersistQuery,
+          // The default saves paused mutations. Restored at the next launch,
+          // one would block every later mutation in its scope.
+          shouldDehydrateMutation: () => false,
+        },
       }}
     >
       {children}

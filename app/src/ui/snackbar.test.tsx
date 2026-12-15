@@ -4,17 +4,20 @@ import { Button } from "react-native";
 import { SnackbarProvider, useSnackbar } from "@/ui/snackbar";
 
 const ShowButton = ({ onRetry }: { onRetry: () => void }) => {
-  const { show } = useSnackbar();
+  const { show, clear } = useSnackbar();
   return (
-    <Button
-      title="Show"
-      onPress={() => {
-        show("Couldn't save the item.", {
-          action: { label: "Retry", onPress: onRetry },
-        });
-        show("Couldn't refresh.");
-      }}
-    />
+    <>
+      <Button
+        title="Show"
+        onPress={() => {
+          show("Couldn't save the item.", {
+            action: { label: "Retry", onPress: onRetry },
+          });
+          show("Couldn't refresh.");
+        }}
+      />
+      <Button title="Clear" onPress={clear} />
+    </>
   );
 };
 
@@ -66,6 +69,15 @@ describe("SnackbarProvider", () => {
 
     expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
     expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();
+  });
+
+  test("clears the shown message and the queued ones", async () => {
+    await renderAndShow();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+
+    expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't refresh.")).not.toBeOnTheScreen();
   });
 });
 

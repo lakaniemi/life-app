@@ -36,8 +36,13 @@ export const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: { staleTime, gcTime: cacheMaxAge, retry: shouldRetry },
-      // TanStack Query doesn't retry mutations by default.
-      mutations: { retry: shouldRetry },
+      mutations: {
+        // TanStack Query doesn't retry mutations by default.
+        retry: shouldRetry,
+        // The default pauses mutations while offline and sends them later. The
+        // app doesn't support offline writes, so they fail instead.
+        networkMode: "always",
+      },
     },
   });
 

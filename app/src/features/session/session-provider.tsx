@@ -18,6 +18,7 @@ import {
 } from "@/api/session-token";
 import { logout } from "@/features/session/api";
 import GoogleSignIn from "@/modules/google-sign-in";
+import { useSnackbar } from "@/ui/snackbar";
 
 type SessionContextValue = {
   status: "signedIn" | "signedOut";
@@ -33,6 +34,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const { status } = useSessionState();
   const isRestoring = useIsRestoring();
   const clearQueryCache = useClearQueryCache();
+  const snackbar = useSnackbar();
 
   useEffect(() => {
     void loadSessionToken();
@@ -49,6 +51,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   // requests no longer count.
   const cleanup = async () => {
     const tokenCleared = clearSessionToken();
+    // A leftover Retry would repeat this user's change as the next user.
+    snackbar.clear();
     await clearQueryCache();
     await tokenCleared;
   };

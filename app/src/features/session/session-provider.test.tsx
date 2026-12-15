@@ -15,6 +15,7 @@ import {
   useSession,
 } from "@/features/session/session-provider";
 import GoogleSignIn from "@/modules/google-sign-in";
+import { SnackbarProvider, useSnackbar } from "@/ui/snackbar";
 
 jest.mock("expo-secure-store", () => {
   const stored = new Map<string, string>();
@@ -42,6 +43,7 @@ jest.mock("@/api/query-provider", () => ({
 
 const Probe = () => {
   const { status, signIn, signOut } = useSession();
+  const snackbar = useSnackbar();
   return (
     <>
       <Text>{status}</Text>
@@ -50,6 +52,9 @@ const Probe = () => {
       </Pressable>
       <Pressable role="button" onPress={() => void signOut()}>
         <Text>Sign out</Text>
+      </Pressable>
+      <Pressable role="button" onPress={() => snackbar.show("Couldn't save")}>
+        <Text>Show snackbar</Text>
       </Pressable>
     </>
   );
@@ -60,9 +65,11 @@ const press = (name: string) =>
 
 const renderProvider = () =>
   render(
-    <SessionProvider>
-      <Probe />
-    </SessionProvider>,
+    <SnackbarProvider>
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>
+    </SnackbarProvider>,
   );
 
 beforeEach(() => {
@@ -143,6 +150,18 @@ describe("SessionProvider", () => {
 
     expect(await screen.findByText("signedOut")).toBeOnTheScreen();
     expect(mockClearQueryCache).toHaveBeenCalled();
+  });
+
+  test("clears the snackbars, whose Retry belongs to the old session", async () => {
+    await setSessionToken("stored-token");
+    await renderProvider();
+    await screen.findByText("signedIn");
+    await press("Show snackbar");
+    expect(screen.getByText("Couldn't save")).toBeOnTheScreen();
+
+    await act(async () => notifySessionRejected("stored-token"));
+
+    expect(screen.queryByText("Couldn't save")).toBeNull();
   });
 
   test("clears the session when the API rejects it", async () => {
