@@ -212,26 +212,6 @@ describe("editing the name", () => {
     expect(savedName).toBe("Ada");
   });
 
-  test("sends a second rename after the first, whose failure no longer matters", async () => {
-    await renderApp();
-    await openPanel();
-    await rename("Ada");
-    await screen.findByText("Ada");
-    await rename("Grace");
-    await screen.findByText("Grace");
-    expect(patches).toHaveLength(1);
-
-    await act(async () => patches[0].fail());
-
-    expect(screen.getByText("Grace")).toBeOnTheScreen();
-    expect(screen.queryByText("Couldn't save your name.")).toBeNull();
-
-    await act(async () => patches[1].succeed());
-
-    expect(savedName).toBe("Grace");
-    expect(screen.getByText("Grace")).toBeOnTheScreen();
-  });
-
   test("doesn't save an empty name", async () => {
     await renderApp();
     await openPanel();

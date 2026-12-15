@@ -1,10 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
 import { useApiQuery } from "@/api/use-api-query";
-import { useSnackbar } from "@/ui/snackbar";
+import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
 const userSchema = z.object({
   id: z.string(),
@@ -39,7 +38,6 @@ export const logout = () =>
 
 export const currentUserKeys = {
   all: () => ["currentUser"] as const,
-  rename: () => ["currentUser", "rename"] as const,
 };
 
 export const useCurrentUser = () =>
@@ -50,53 +48,15 @@ export const useCurrentUser = () =>
 
 export const useRenameCurrentUser = () => {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const snackbar = useSnackbar();
 
-  const setCachedName = (name: string) =>
-    queryClient.setQueryData<CurrentUser>(
-      currentUserKeys.all(),
-      (current) => current && { ...current, user: { ...current.user, name } },
-    );
-
-  // Called while this rename still counts as pending itself. Any other one is
-  // later, because the scope runs them in order.
-  const hasLaterRename = () =>
-    queryClient.isMutating({ mutationKey: currentUserKeys.rename() }) > 1;
-
-  const rename = useMutation({
-    mutationKey: currentUserKeys.rename(),
-    scope: { id: "currentUser" },
+  return useOptimisticMutation({
+    queryKey: currentUserKeys.all(),
     mutationFn: (name: string) =>
       apiFetch("/me", currentUserSchema, { method: "PATCH", body: { name } }),
-    onMutate: async (name) => {
-      // A refetch already under way could answer with the old name.
-      await queryClient.cancelQueries({ queryKey: currentUserKeys.all() });
-      const previousName = queryClient.getQueryData<CurrentUser>(
-        currentUserKeys.all(),
-      )?.user.name;
-      setCachedName(name);
-      return { previousName };
-    },
-    onError: (_error, name, result) => {
-      // The user has already replaced this name, so there's nothing to undo
-      // or retry.
-      if (hasLaterRename()) {
-        return;
-      }
-      if (result?.previousName !== undefined) {
-        setCachedName(result.previousName);
-      }
-      snackbar.show(t("account.renameFailed"), {
-        action: { label: t("common.retry"), onPress: () => rename.mutate(name) },
-      });
-    },
-    onSettled: () => {
-      if (!hasLaterRename()) {
-        void queryClient.invalidateQueries({ queryKey: currentUserKeys.all() });
-      }
-    },
+    applyChange: (current: CurrentUser, name) => ({
+      ...current,
+      user: { ...current.user, name },
+    }),
+    failureMessage: t("account.renameFailed"),
   });
-
-  return rename;
 };
