@@ -100,31 +100,33 @@ func NewService(logger *slog.Logger, pool *pgxpool.Pool) *Service {
 // taken as a retry: it returns that family as it is now and changes nothing.
 // If they aren't, it returns ErrIDTaken.
 func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name string) (db.GetFamilyForUserRow, error) {
+	var familyRow db.GetFamilyForUserRow
 	err := s.withTx(ctx, func(txQueries *db.Queries) error {
 		inserted, err := txQueries.CreateFamily(ctx, db.CreateFamilyParams{ID: familyID, Name: name})
 		if err != nil {
 			return fmt.Errorf("create family: %w", err)
 		}
-		if inserted == 0 {
-			// The ID exists: a retry, or someone else's family.
-			return nil
+		// Otherwise the ID exists: a retry, or someone else's family.
+		if inserted > 0 {
+			err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: familyID, UserID: userID, Role: RoleAdmin})
+			if err != nil {
+				return fmt.Errorf("add admin: %w", err)
+			}
 		}
-		err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: familyID, UserID: userID, Role: RoleAdmin})
+
+		// Read inside the transaction, so that a failed read undoes the insert
+		// instead of reporting a created family as failed.
+		familyRow, err = txQueries.GetFamilyForUser(ctx, db.GetFamilyForUserParams{FamilyID: familyID, UserID: userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrIDTaken
+		}
 		if err != nil {
-			return fmt.Errorf("add admin: %w", err)
+			return fmt.Errorf("get created family: %w", err)
 		}
 		return nil
 	})
 	if err != nil {
 		return db.GetFamilyForUserRow{}, err
-	}
-
-	familyRow, err := s.queries.GetFamilyForUser(ctx, db.GetFamilyForUserParams{FamilyID: familyID, UserID: userID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return db.GetFamilyForUserRow{}, ErrIDTaken
-	}
-	if err != nil {
-		return db.GetFamilyForUserRow{}, fmt.Errorf("get created family: %w", err)
 	}
 	return familyRow, nil
 }
