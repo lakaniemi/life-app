@@ -17,6 +17,8 @@ type Message = SnackbarOptions & { id: number; text: string };
 
 type SnackbarContextValue = {
   show: (text: string, options?: SnackbarOptions) => void;
+  // Drops every message, shown and queued.
+  clear: () => void;
 };
 
 const SnackbarContext = createContext<SnackbarContextValue | null>(null);
@@ -35,10 +37,12 @@ export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
     setQueue((messages) => messages.filter((message) => message.id !== id));
   };
 
+  const clear = () => setQueue([]);
+
   const current = queue[0];
 
   return (
-    <SnackbarContext.Provider value={{ show }}>
+    <SnackbarContext.Provider value={{ show, clear }}>
       {children}
       {current && (
         // A new key per message remounts the Snackbar, so each one gets

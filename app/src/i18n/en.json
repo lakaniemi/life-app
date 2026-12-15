@@ -2,6 +2,9 @@
   "account": {
     "open": "Account",
     "close": "Close",
+    "editName": "Edit name",
+    "name": "Name",
+    "renameFailed": "Couldn't save your name.",
     "signOut": "Sign out"
   },
   "appUpdate": {
@@ -16,10 +19,13 @@
     "downloadFromGithub": "Download from GitHub"
   },
   "common": {
+    "cancel": "Cancel",
     "loading": "Loading",
-    "retry": "Retry"
+    "retry": "Retry",
+    "save": "Save"
   },
   "errors": {
+    "checkConnection": "Check your connection.",
     "generic": "Something went wrong.",
     "internal": "The server had a problem. Try again in a moment.",
     "network": "Couldn't connect. Check your connection and try again.",

@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
 import { useApiQuery } from "@/api/use-api-query";
+import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
 const userSchema = z.object({
   id: z.string(),
@@ -16,6 +18,7 @@ const googleLoginSchema = z.object({
 });
 
 const currentUserSchema = z.object({ user: userSchema });
+type CurrentUser = z.infer<typeof currentUserSchema>;
 
 // Plain functions rather than mutations: there's nothing cached to update, and
 // a retried login would fail anyway, because the first attempt already
@@ -42,3 +45,18 @@ export const useCurrentUser = () =>
     queryKey: currentUserKeys.all(),
     queryFn: ({ signal }) => apiFetch("/me", currentUserSchema, { signal }),
   });
+
+export const useRenameCurrentUser = () => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: currentUserKeys.all(),
+    mutationFn: (name: string) =>
+      apiFetch("/me", currentUserSchema, { method: "PATCH", body: { name } }),
+    applyChange: (current: CurrentUser, name) => ({
+      ...current,
+      user: { ...current.user, name },
+    }),
+    failureMessage: t("account.renameFailed"),
+  });
+};
