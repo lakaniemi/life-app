@@ -75,7 +75,7 @@ Every screen uses the same states:
 
 - Technical design: [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
 - API: the minimum compatibility level is enforced by `api/internal/server/compat.go`.
-- App: most of this is built (the App baseline, App updates and App sign-in slices). Not yet: the active family (the App families slice), and settings.
+- App: most of this is built (the App baseline, App updates and App sign-in slices). The active family comes from `app/src/features/families/family-gate.tsx`. Not yet: the panel's family row (the App families slice), and settings.
   - The account panel is `app/src/features/session/account-panel.tsx`, shown by the `account` route. Its name is edited in `app/src/ui/name-dialog.tsx` and saved by `useRenameCurrentUser` in `session/api.ts`. The avatar that opens it is `account-button.tsx`, set as Home's `headerRight` in `app/src/app/index.tsx`.
   - Releases: `.github/workflows/app-release.yml` publishes the signed APK as `life-app.apk` on a GitHub release whenever `app/version.json` is bumped on `main`, together with `latest.json` (`version` and `versionCode`), which the app reads to find a newer release. `.github/scripts/check-app-version.sh` checks the bump on pull requests. The signing is `app/plugins/with-release-signing.ts`, and how to release is in [`app/README.md`](../app/README.md#releasing).
   - The shared screen states are in `app/src/ui/` (`loading-state.tsx`, `empty-state.tsx`, `error-state.tsx`), and the snackbar host is `app/src/ui/snackbar.tsx` (#23).

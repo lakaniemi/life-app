@@ -11,7 +11,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
 | Sign-in | [sign-in.md](sign-in.md) | built |
-| Families, members and invites | [families.md](families.md) | in progress: API built, app not |
+| Families, members and invites | [families.md](families.md) | in progress: API and first run built, the rest of the app not |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel with editing the name built; the panel's family row and settings not |
 | Shopping | [shopping.md](shopping.md) | specified |
 
@@ -25,7 +25,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] API: an optional app-generated id on `POST /families`, so that creating can be retried safely
    - [x] App: the account panel, replacing the avatar's dropdown, with the name and Sign out
    - [x] App: edit your name in the panel. The app's first mutation, so it also sets the mutation defaults and makes sign-out clear the snackbars, and its name dialog is reused for renaming a family
-   - [ ] App: first run, creating a family, and the active family (`FamilyGate`, `useActiveFamily`). Adds `expo-crypto` for UUIDs, so the dev build needs rebuilding
+   - [x] App: first run, creating a family, and the active family (`FamilyGate`, `useActiveFamily`). Adds `expo-crypto` for UUIDs, so the dev build needs rebuilding
    - [ ] App: the family screen with members and rename, opened from the panel's family row
    - [ ] App: change roles and remove members
    - [ ] App: leave and delete the family, and handle losing access to it

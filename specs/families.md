@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API built, app not)
+Status: in progress (API and first run built, the rest of the app not)
 
 ## Why
 
@@ -87,4 +87,4 @@ App, joining and inviting: written when the App invites slice is planned.
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: not started. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the PRs are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: the first run (`first-run.tsx`), and the active family (`family-gate.tsx`), which Home's content is wrapped in. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
