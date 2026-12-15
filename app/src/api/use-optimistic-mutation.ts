@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { NetworkError } from "@/api/errors";
 import { useSnackbar } from "@/ui/snackbar";
 
 type OptimisticMutationOptions<TData, TVariables> = {
@@ -14,7 +15,8 @@ type OptimisticMutationOptions<TData, TVariables> = {
   mutationFn: (variables: TVariables) => Promise<unknown>;
   // Returns the query's data with the change made, without modifying `data`.
   applyChange: (data: TData, variables: TVariables) => TData;
-  // Shown with Retry when saving fails.
+  // A full sentence, shown with Retry when saving fails. If the connection was
+  // the cause, the snackbar adds that itself.
   failureMessage: string;
 };
 
@@ -82,9 +84,13 @@ export const useOptimisticMutation = <TData, TVariables>({
       }
       return change;
     },
-    onError: (_error, variables, change) => {
+    onError: (error, variables, change) => {
       if (change && undo(change)) {
-        snackbar.show(failureMessage, {
+        const message =
+          error instanceof NetworkError
+            ? `${failureMessage} ${t("errors.checkConnection")}`
+            : failureMessage;
+        snackbar.show(message, {
           action: {
             label: t("common.retry"),
             onPress: () => mutation.mutate(variables),

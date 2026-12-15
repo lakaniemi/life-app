@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import {
   act,
@@ -113,6 +117,18 @@ describe("AccountPanel", () => {
 
     expect(app.getPathname()).toBe("/");
     expect(screen.queryByText("Sign out")).toBeNull();
+  });
+
+  test("doesn't repeat the offline banner of the screen below", async () => {
+    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
+    await renderApp();
+    await openPanel();
+    await screen.findByText("Ellen");
+
+    await act(async () => onlineManager.setOnline(false));
+
+    expect(screen.queryByText("Offline · showing cached data")).toBeNull();
+    await act(async () => onlineManager.setOnline(true));
   });
 
   test("signs out", async () => {

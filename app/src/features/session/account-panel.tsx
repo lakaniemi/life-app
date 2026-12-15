@@ -18,7 +18,7 @@ export const AccountPanel = () => {
   const [isEditingName, setIsEditingName] = useState(false);
 
   return (
-    <Screen style={styles.content}>
+    <Screen hideOfflineBanner style={styles.content}>
       <View style={styles.user}>
         <UserAvatar name={name} size={80} />
         {name !== undefined && (

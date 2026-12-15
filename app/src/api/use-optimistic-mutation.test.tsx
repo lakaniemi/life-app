@@ -12,12 +12,16 @@ import {
 import type { ReactNode } from "react";
 import { PaperProvider } from "react-native-paper";
 
+import { NetworkError } from "@/api/errors";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 import { SnackbarProvider } from "@/ui/snackbar";
 
 type Items = Record<string, string>;
 type Change = { id: string; value: string };
-type Request = Change & { succeed: () => void; fail: () => void };
+type Request = Change & {
+  succeed: () => void;
+  fail: (error?: Error) => void;
+};
 
 const queryKey = ["items"];
 const failureMessage = "Couldn't save the item.";
@@ -36,7 +40,7 @@ const saveItem = ({ id, value }: Change) =>
         serverItems = { ...serverItems, [id]: value };
         resolve();
       },
-      fail: () => reject(new Error("failed")),
+      fail: (error = new Error("failed")) => reject(error),
     });
   });
 
@@ -87,7 +91,8 @@ const renderItems = async () => {
 
 const succeed = (index: number) =>
   actAndSettle(() => requests[index].succeed());
-const fail = (index: number) => actAndSettle(() => requests[index].fail());
+const fail = (index: number, error?: Error) =>
+  actAndSettle(() => requests[index].fail(error));
 
 beforeEach(() => {
   serverItems = { a: "old a", b: "old b" };
@@ -128,6 +133,17 @@ describe("useOptimisticMutation", () => {
 
     expect(items()).toEqual({ a: "old a", b: "old b" });
     expect(screen.getByText(failureMessage)).toBeOnTheScreen();
+  });
+
+  test("says so when the connection was the cause", async () => {
+    const { save } = await renderItems();
+    await save("a", "new a");
+
+    await fail(0, new NetworkError("refused"));
+
+    expect(
+      screen.getByText(`${failureMessage} Check your connection.`),
+    ).toBeOnTheScreen();
   });
 
   test("makes the change again on Retry", async () => {
