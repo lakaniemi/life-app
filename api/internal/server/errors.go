@@ -54,6 +54,7 @@ var domainErrors = []struct {
 	// state doesn't allow it.
 	{family.ErrSoleAdmin, http.StatusConflict, "sole_admin"},
 	{family.ErrSoleMember, http.StatusConflict, "sole_member"},
+	{family.ErrIDTaken, http.StatusConflict, "id_taken"},
 	{auth.ErrInvalidIDToken, http.StatusUnauthorized, "invalid_id_token"},
 	{auth.ErrInvalidNonce, http.StatusUnauthorized, "invalid_nonce"},
 }

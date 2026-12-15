@@ -38,25 +38,31 @@ type familyEnvelope struct {
 	Family familyResponse `json:"family"`
 }
 
-type familyNameRequest struct {
-	Name string `json:"name" mod:"trim" validate:"required,max=100"`
+type createFamilyRequest struct {
+	// ID lets the app retry safely: repeating a request creates the family once.
+	ID   *uuid.UUID `json:"id"`
+	Name string     `json:"name" mod:"trim" validate:"required,max=100"`
 }
 
 func handleCreateFamily(familyService *family.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		userID := sessionFrom(ctx).UserID
-		var req familyNameRequest
+		var req createFamilyRequest
 		if err := decodeAndValidateRequest(w, r, &req); err != nil {
 			return err
 		}
+		familyID := uuid.New()
+		if req.ID != nil {
+			familyID = *req.ID
+		}
 
-		created, err := familyService.Create(ctx, userID, req.Name)
+		created, err := familyService.Create(ctx, familyID, userID, req.Name)
 		if err != nil {
 			return err
 		}
 		return writeJSON(w, http.StatusCreated, familyEnvelope{
-			Family: familyResponse{ID: created.ID, Name: created.Name, Role: family.RoleAdmin},
+			Family: familyResponse{ID: created.ID, Name: created.Name, Role: created.Role},
 		})
 	}
 }
@@ -99,11 +105,15 @@ func handleGetFamily(familyService *family.Service) apiHandler {
 	}
 }
 
+type patchFamilyRequest struct {
+	Name string `json:"name" mod:"trim" validate:"required,max=100"`
+}
+
 func handlePatchFamily(familyService *family.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		actor := familyMembershipFrom(ctx)
-		var req familyNameRequest
+		var req patchFamilyRequest
 		if err := decodeAndValidateRequest(w, r, &req); err != nil {
 			return err
 		}

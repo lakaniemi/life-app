@@ -1,7 +1,8 @@
--- name: CreateFamily :one
-INSERT INTO families (name)
-VALUES ($1)
-RETURNING *;
+-- name: CreateFamily :execrows
+-- Inserts nothing if the id is taken.
+INSERT INTO families (id, name)
+VALUES ($1, $2)
+ON CONFLICT (id) DO NOTHING;
 
 -- name: GetFamily :one
 SELECT * FROM families
@@ -23,6 +24,12 @@ WHERE id = $1;
 SELECT id FROM families
 WHERE id = $1
 FOR UPDATE;
+
+-- name: GetFamilyForUser :one
+SELECT f.id, f.name, fm.role
+FROM families f
+JOIN family_members fm ON fm.family_id = f.id
+WHERE fm.family_id = $1 AND fm.user_id = $2;
 
 -- name: ListFamiliesForUser :many
 SELECT f.id, f.name, fm.role

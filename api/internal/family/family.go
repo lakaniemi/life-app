@@ -79,6 +79,7 @@ var (
 	ErrSoleAdmin            = errors.New("a family must keep at least one admin")
 	ErrSoleMember           = errors.New("the family's only member can't leave; delete the family instead")
 	ErrInviteNotFound       = errors.New("invite not found or expired")
+	ErrIDTaken              = errors.New("the id is already in use")
 )
 
 // Service creates, reads and changes families and their membership.
@@ -94,25 +95,40 @@ func NewService(logger *slog.Logger, pool *pgxpool.Pool) *Service {
 	return &Service{logger: logger, pool: pool, queries: db.New(pool)}
 }
 
-// Create creates a family with the user as its admin.
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (db.Family, error) {
-	var created db.Family
+// Create creates a family with the user as its admin, and returns it with the
+// user's role. If the user is already in a family with this ID, the call is
+// taken as a retry: it returns that family as it is now and changes nothing.
+// If they aren't, it returns ErrIDTaken.
+func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name string) (db.GetFamilyForUserRow, error) {
+	var familyRow db.GetFamilyForUserRow
 	err := s.withTx(ctx, func(txQueries *db.Queries) error {
-		var err error
-		created, err = txQueries.CreateFamily(ctx, name)
+		inserted, err := txQueries.CreateFamily(ctx, db.CreateFamilyParams{ID: familyID, Name: name})
 		if err != nil {
 			return fmt.Errorf("create family: %w", err)
 		}
-		err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: created.ID, UserID: userID, Role: RoleAdmin})
+		// Otherwise the ID exists: a retry, or someone else's family.
+		if inserted > 0 {
+			err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: familyID, UserID: userID, Role: RoleAdmin})
+			if err != nil {
+				return fmt.Errorf("add admin: %w", err)
+			}
+		}
+
+		// Read inside the transaction, so that a failed read undoes the insert
+		// instead of reporting a created family as failed.
+		familyRow, err = txQueries.GetFamilyForUser(ctx, db.GetFamilyForUserParams{FamilyID: familyID, UserID: userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrIDTaken
+		}
 		if err != nil {
-			return fmt.Errorf("add admin: %w", err)
+			return fmt.Errorf("get created family: %w", err)
 		}
 		return nil
 	})
 	if err != nil {
-		return db.Family{}, err
+		return db.GetFamilyForUserRow{}, err
 	}
-	return created, nil
+	return familyRow, nil
 }
 
 // Membership returns the user's membership in the family: the actor for the

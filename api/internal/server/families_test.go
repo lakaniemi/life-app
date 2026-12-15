@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/family"
 )
@@ -178,6 +180,61 @@ func TestCreateFamily(t *testing.T) {
 			want := []fieldError{{Field: "name", Rule: tt.wantRule}}
 			checkDiff(t, fmt.Sprintf("name %q: fields", tt.name), want, decode[errorResponse](t, rec).Error.Fields)
 		}
+	})
+
+	t.Run("creates the family once when repeated with the same id", func(t *testing.T) {
+		t.Parallel()
+		server := newTestServer(t)
+		_, _, token := server.seedUser(t, "Alice")
+		body := map[string]any{"id": uuid.New(), "name": "Smiths"}
+
+		first := server.do(t, http.MethodPost, "/families", token, body)
+		second := server.do(t, http.MethodPost, "/families", token, body)
+
+		checkStatus(t, first, http.StatusCreated)
+		checkStatus(t, second, http.StatusCreated)
+		want := familyResponse{ID: body["id"].(uuid.UUID), Name: "Smiths", Role: family.RoleAdmin}
+		checkDiff(t, "first family", want, decode[familyEnvelope](t, first).Family)
+		checkDiff(t, "second family", want, decode[familyEnvelope](t, second).Family)
+		rec := server.do(t, http.MethodGet, "/families", token, nil)
+		checkDiff(t, "families", []familyResponse{want}, decode[listFamiliesResponse](t, rec).Families)
+	})
+
+	t.Run("repeating returns the family and role as they are now", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		body := map[string]any{"id": fixture.family.ID, "name": "Bobs"}
+
+		rec := fixture.do(t, http.MethodPost, "/families", "Bob", body)
+
+		checkStatus(t, rec, http.StatusCreated)
+		want := familyResponse{ID: fixture.family.ID, Name: "Smiths", Role: family.RoleMember}
+		checkDiff(t, "family", want, decode[familyEnvelope](t, rec).Family)
+		wantRoles := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}
+		checkDiff(t, "members", wantRoles, fixture.memberRoles(t, "Bob"))
+	})
+
+	t.Run("another family's id is taken", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		body := map[string]any{"id": fixture.family.ID, "name": "Mallorys"}
+
+		rec := fixture.do(t, http.MethodPost, "/families", "Mallory", body)
+
+		checkStatus(t, rec, http.StatusConflict)
+		checkErrorCode(t, rec, "id_taken")
+		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Mallory", nil), http.StatusNotFound)
+	})
+
+	t.Run("rejects a malformed id", func(t *testing.T) {
+		t.Parallel()
+		server := newTestServer(t)
+		_, _, token := server.seedUser(t, "Alice")
+
+		rec := server.do(t, http.MethodPost, "/families", token, map[string]any{"id": "not-a-uuid", "name": "Smiths"})
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 }
 

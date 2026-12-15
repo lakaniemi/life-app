@@ -39,9 +39,6 @@ API (covered by `api/internal/server/families_test.go` and `invites_test.go`):
 - An invite token previews the family (`id`, `name`) and tells whether the caller is `alreadyMember`.
 - Accepting joins as `member` (204), and the same token works for further users. Creating a new invite leaves earlier active ones valid.
 - An unknown or expired token gives 404 on both preview and accept.
-
-API, not built yet (App families slice):
-
 - A family can be created with an id the app generated. Without one, the API generates it.
 - Repeating the request with the same id returns the existing family, with the caller's current role, and creates nothing.
 - An id that belongs to a family the caller isn't in gives 409 `id_taken`. This is an accepted exception to rule 3: someone who already knows the id, such as a removed member, can learn that the family still exists, but nothing else about it. Ids are random UUIDs, so nobody can guess one.
