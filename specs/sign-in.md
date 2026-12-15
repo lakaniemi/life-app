@@ -12,7 +12,7 @@ Every family's data is private to its members, so the app needs to know who the 
 - After signing in, the user lands in the app. Without a family, that's the families first-run screen (see [families.md](families.md#ui)).
 - The user stays signed in across app restarts. A session lasts 90 days and each use extends it, so only a phone left unused that long signs out by itself.
 - Signing out returns to the sign-in screen.
-- The user's name comes from their Google account at first sign-in. After that it's theirs to edit, in the account panel ([app-shell.md](app-shell.md)), and later sign-ins never overwrite it. (Editing comes with the App families slice.)
+- The user's name comes from their Google account at first sign-in. After that it's theirs to edit, in the account panel ([app-shell.md](app-shell.md)), and later sign-ins never overwrite it.
 
 ## Rules
 
