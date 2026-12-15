@@ -44,11 +44,11 @@ API, not built yet (App families slice):
 
 - A family can be created with an id the app generated. Without one, the API generates it.
 - Repeating the request with the same id returns the existing family, with the caller's current role, and creates nothing.
-- An id that belongs to a family the caller isn't in gives 409 `id_taken`. This is the one exception to rule 3, and harmless: ids are random UUIDs, so nobody can guess one to probe.
+- An id that belongs to a family the caller isn't in gives 409 `id_taken`. This is an accepted exception to rule 3: someone who already knows the id, such as a removed member, can learn that the family still exists, but nothing else about it. Ids are random UUIDs, so nobody can guess one.
 
 App (App families slice):
 
-- A user without a family sees the first run after signing in. A user with one never does, also when the app starts offline with cached data.
+- A user without a family sees the first run after signing in. A user with one never does, also when the app starts offline with cached data, or when they got the family on another phone.
 - The family name field starts as "‹first name›'s family", or empty if the user's name isn't available. What the user has typed is never replaced.
 - While a family is being created, the button shows progress and can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
 - The account panel shows the family's name, and tapping it opens the family screen. Going back from there leads to Home.

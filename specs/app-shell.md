@@ -38,7 +38,7 @@ Features share one frame: how the app is navigated, where personal settings live
 ## Acceptance criteria
 
 - The account panel opens from the avatar in the top app bar, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out. (Built as a dropdown with sign-out only.)
-- A new name shows at once in the panel and the avatar. An empty name can't be saved.
+- A new name shows at once in the panel, and in the top app bar's avatar when the panel closes. An empty name can't be saved.
 - With no connection, previously loaded screens still show their data, and the offline banner is visible. It disappears when the connection returns.
 - A failing change is reverted and shows a snackbar with Retry, and Retry repeats the change.
 - Opening a screen, returning to the app, or pulling down a list shows fresh data.
