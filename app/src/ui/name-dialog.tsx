@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { Button, Dialog, Portal, TextInput } from "react-native-paper";
 
 // The API's limit for names.
-const maxNameLength = 100;
+export const maxNameLength = 100;
 
 type NameDialogProps = {
   title: string;
