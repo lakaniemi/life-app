@@ -12,7 +12,7 @@ Every family's data is private to its members, so the app needs to know who the 
 - After signing in, the user lands in the app. Without a family, that's the families first-run screen (see [families.md](families.md#ui)).
 - The user stays signed in across app restarts. A session lasts 90 days and each use extends it, so only a phone left unused that long signs out by itself.
 - Signing out returns to the sign-in screen.
-- The user's name comes from their Google account at first sign-in. After that it's theirs to edit, and later sign-ins never overwrite it.
+- The user's name comes from their Google account at first sign-in. After that it's theirs to edit, in the account panel ([app-shell.md](app-shell.md)), and later sign-ins never overwrite it. (Editing comes with the App families slice.)
 
 ## Rules
 
@@ -30,7 +30,7 @@ Every family's data is private to its members, so the app needs to know who the 
 ## UI
 
 - **Sign-in screen:** the app's name and "Sign in with Google". While signing in, the button can't be pressed again. It shows progress while the app is waiting on its own requests, but not while Google's sheet or account picker is open, which shows its own.
-- **Sign out:** in the avatar menu (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
+- **Sign out:** behind the avatar in the top app bar (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
 
 ## Non-goals
 
@@ -39,11 +39,6 @@ Every family's data is private to its members, so the app needs to know who the 
 - Account deletion.
 - Sign-in on iOS, for now. The app is Android-first ([`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md)), and `docs/AUTH.md` covers Android (Credential Manager).
 
-## Open questions
-
-Resolve these when planning the slice:
-
-- **Editing the name:** `PATCH /me` exists. Where the app offers it is open. Deferred past the App sign-in slice, together with the profile screen's contents ([app-shell.md](app-shell.md)).
 ## Implementation
 
 - API: `POST /auth/nonce`, `POST /auth/google`, `POST /auth/logout`, `GET /me`, `PATCH /me`. The flow, decisions and sources are in `docs/AUTH.md`.

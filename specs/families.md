@@ -22,7 +22,8 @@ Most app data belongs to a family, such as meal plans and shopping lists. A fami
 3. Outsiders can't tell whether a family exists: every family route answers 404 to non-members.
 4. Accepting an invite as an existing member changes nothing. An admin who scans their own QR code stays admin.
 5. An unknown invite and an expired one look the same (404), so nobody can probe which invites ever existed.
-6. Deleting a family deletes all of its data, for every member.
+6. Any admin can delete the family at any time, also while it has other members. That deletes all of its data, for every member.
+7. Creating a family twice with the same app-generated id creates it once, so a retry after a lost answer is safe.
 
 ## Acceptance criteria
 
@@ -39,14 +40,38 @@ API (covered by `api/internal/server/families_test.go` and `invites_test.go`):
 - Accepting joins as `member` (204), and the same token works for further users. Creating a new invite leaves earlier active ones valid.
 - An unknown or expired token gives 404 on both preview and accept.
 
-App: written when the app slices are planned.
+API, not built yet (App families slice):
+
+- A family can be created with an id the app generated. Without one, the API generates it.
+- Repeating the request with the same id returns the existing family, with the caller's current role, and creates nothing.
+- An id that belongs to a family the caller isn't in gives 409 `id_taken`. This is the one exception to rule 3, and harmless: ids are random UUIDs, so nobody can guess one to probe.
+
+App (App families slice):
+
+- A user without a family sees the first run after signing in. A user with one never does, also when the app starts offline with cached data.
+- The family name field starts as "‹first name›'s family", or empty if the user's name isn't available. What the user has typed is never replaced.
+- While a family is being created, the button shows progress and can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
+- The account panel shows the family's name, and tapping it opens the family screen. Going back from there leads to Home.
+- A member sees no way to rename the family, change roles, remove anyone or delete the family.
+- A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
+- Removing a member and giving up your own admin role ask for confirmation. Changing someone else's role doesn't.
+- The sole admin isn't offered a way to give up the role, and leaving tells them to make someone else an admin first.
+- Leaving or deleting shows progress in the dialog until the server confirms, then the first run. A failure stays in the dialog with a message.
+- A user removed by someone else sees "You're no longer in X", then the first run.
+
+App, joining and inviting: written when the App invites slice is planned.
 
 ## UI
 
-- **Single family for now.** The app works in one active family (see [app-shell.md](app-shell.md)), which is the user's family. A user can't join a second family from the app yet. A family switcher can come later without API changes.
-- **First run:** a signed-in user with no family chooses "Create a family" or "Join with an invite".
-- **Family screen:** the name, and the members with their roles. Admins can rename the family, change roles and remove members.
-- **Leave and delete:** "Leave" becomes "Delete family" when you're the sole member. If you're the sole admin and others remain, the app asks you to promote someone first.
+- **Single family for now.** The app works in one active family (see [app-shell.md](app-shell.md)), which is the user's family. A user can't create or join a second family from the app yet. A family switcher can come later without API changes.
+- **First run:** a signed-in user with no family sees a welcome in place of Home's content: a short explanation, a "Family name" field with a suggestion already in it, and "Create family". The avatar stays in the top app bar, so a user who signed in with the wrong account can sign out. The App invites slice adds "Join with an invite" below.
+- **Family screen:** opened from the family's row in the account panel. It shows the name, and the members with their roles, with you marked. It can be pulled down to refresh.
+  - Admins can rename the family in a dialog.
+  - Admins get a ⋮ menu on each member: "Make admin" or "Remove admin role", and "Remove from family". On their own row it has only "Remove admin role", and only while another admin remains.
+  - Removing a member asks for confirmation, because they lose access and need a new invite to return. So does giving up your own admin role, because you can't undo it yourself. Changing someone else's role happens at once.
+- **Leave:** shown while the family has other members. It asks for confirmation. The sole admin is told to make someone else an admin first instead.
+- **Delete family:** shown to admins. The confirmation names the family and says that all of its data is deleted, for every member.
+- **Waiting for the server:** creating, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
 - **Invite:** a single "Invite a member" button for admins. It shows the invite as a QR code with a button to share the link. Closing the screen leaves the invite to expire.
 - **Join:** scan the QR code, or open the link from another app. Some chat apps don't make `lifeapp://` links tappable, so "Join with an invite" also accepts a pasted link. The preview shows the family's name before confirming.
 - **Join preview states:**
@@ -65,5 +90,4 @@ App: written when the app slices are planned.
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- Decisions: root `CLAUDE.md`, the Authorization and Invites rows.
-- App: not started.
+- App: not started. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the PRs are on the [roadmap](README.md#roadmap).
