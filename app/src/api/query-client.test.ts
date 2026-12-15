@@ -84,6 +84,22 @@ describe("shouldPersistQuery", () => {
     expect(persistedKeys()).toEqual([["item"]]);
   });
 
+  test("lets meta decide from the data", async () => {
+    const meta = { persist: (data: unknown) => data !== "empty" };
+    await queryClient.fetchQuery({
+      queryKey: ["filled"],
+      queryFn: () => "data",
+      meta,
+    });
+    await queryClient.fetchQuery({
+      queryKey: ["empty"],
+      queryFn: () => "empty",
+      meta,
+    });
+
+    expect(persistedKeys()).toEqual([["filled"]]);
+  });
+
   test("doesn't persist a query that failed with nothing cached", async () => {
     await queryClient
       .fetchQuery({ ...failingQuery, queryKey: ["item"] })
