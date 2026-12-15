@@ -10,15 +10,11 @@ import { PaperProvider } from "react-native-paper";
 
 import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
-import { setSessionToken } from "@/api/session-token";
 import AccountRoute from "@/app/account";
 import { AccountButton } from "@/features/session/account-button";
 import { useSession } from "@/features/session/session-provider";
 import { SnackbarProvider } from "@/ui/snackbar";
 
-jest.mock("expo-secure-store", () => ({
-  setItemAsync: jest.fn(async () => undefined),
-}));
 jest.mock("@/api/client");
 jest.mock("@/features/session/session-provider", () => ({
   useSession: jest.fn(),
@@ -27,8 +23,7 @@ jest.mock("@/features/session/session-provider", () => ({
 const apiFetchMock = jest.mocked(apiFetch);
 const signOut = jest.fn();
 
-beforeEach(async () => {
-  await setSessionToken("token");
+beforeEach(() => {
   jest.mocked(useSession).mockReturnValue({
     status: "signedIn",
     signIn: jest.fn(),

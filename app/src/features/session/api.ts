@@ -1,9 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { useApiMutation } from "@/api/use-api-mutation";
 import { useApiQuery } from "@/api/use-api-query";
 import { useSnackbar } from "@/ui/snackbar";
 
@@ -65,7 +64,7 @@ export const useRenameCurrentUser = () => {
   const hasLaterRename = () =>
     queryClient.isMutating({ mutationKey: currentUserKeys.rename() }) > 1;
 
-  const rename = useApiMutation({
+  const rename = useMutation({
     mutationKey: currentUserKeys.rename(),
     scope: { id: "currentUser" },
     mutationFn: (name: string) =>
