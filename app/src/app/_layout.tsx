@@ -35,6 +35,13 @@ const RootStack = () => {
       <Stack.Protected guard={isSignedIn} redirectTo="/sign-in">
         <Stack.Screen name="index" />
         <Stack.Screen name="update" />
+        <Stack.Screen
+          name="account"
+          options={{
+            presentation: "transparentModal",
+            animation: "slide_from_right",
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

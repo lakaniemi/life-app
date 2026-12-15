@@ -1,6 +1,7 @@
 {
-  "accountMenu": {
+  "account": {
     "open": "Account",
+    "close": "Close",
     "signOut": "Sign out"
   },
   "appUpdate": {

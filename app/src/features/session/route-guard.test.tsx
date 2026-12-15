@@ -1,4 +1,5 @@
 import { Text } from "react-native";
+import { router } from "expo-router";
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import type { ReactNode } from "react";
 
@@ -46,6 +47,7 @@ const renderApp = (initialUrl: string) =>
       _layout: RootLayout,
       index: () => <Text>Home</Text>,
       update: () => <Text>Update</Text>,
+      account: () => <Text>Account panel</Text>,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },
     { initialUrl },
@@ -93,5 +95,18 @@ describe("RootLayout's route guard", () => {
 
     expect(app.getPathname()).toBe("/sign-in");
     expect(screen.getByText("Sign-in screen")).toBeOnTheScreen();
+  });
+
+  test("removes the open account panel when the session ends", async () => {
+    mockSetStatus("signedIn");
+    const app = await renderApp("/");
+    await act(async () => router.navigate("/account"));
+    expect(app.getPathname()).toBe("/account");
+
+    await act(async () => mockSetStatus("signedOut"));
+
+    expect(app.getPathname()).toBe("/sign-in");
+    expect(screen.queryByText("Account panel")).toBeNull();
+    expect(router.canGoBack()).toBe(false);
   });
 });

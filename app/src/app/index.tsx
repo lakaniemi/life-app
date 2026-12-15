@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { HomeScreen } from "@/features/home/home-screen";
-import { AccountMenu } from "@/features/session/account-menu";
+import { AccountButton } from "@/features/session/account-button";
 
 const HomeRoute = () => {
   const { t } = useTranslation();
@@ -12,7 +12,7 @@ const HomeRoute = () => {
       <Stack.Screen
         options={{
           title: t("home.title"),
-          headerRight: () => <AccountMenu />,
+          headerRight: () => <AccountButton />,
         }}
       />
       <HomeScreen />
