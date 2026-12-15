@@ -8,6 +8,8 @@ import { useCurrentUser } from "@/features/session/api";
 import { useSession } from "@/features/session/session-provider";
 import { UserAvatar } from "@/features/session/user-avatar";
 
+const avatarSize = 48;
+
 // Fills a transparent modal route: a backdrop over the screen below, and the
 // card on top of it.
 export const AccountPanel = () => {
@@ -28,7 +30,7 @@ export const AccountPanel = () => {
       />
       <Surface elevation={3} style={styles.card}>
         <View style={styles.user}>
-          <UserAvatar name={name} size={48} />
+          <UserAvatar name={name} size={avatarSize} />
           <Text variant="titleMedium" style={styles.name}>
             {name}
           </Text>
@@ -37,7 +39,13 @@ export const AccountPanel = () => {
         {/* Signing out turns the route guard false, which removes the panel. */}
         <List.Item
           title={t("account.signOut")}
-          left={(props) => <List.Icon {...props} icon="logout" />}
+          left={({ color, style }) => (
+            <List.Icon
+              color={color}
+              style={[style, styles.rowIcon]}
+              icon="logout"
+            />
+          )}
           onPress={() => void signOut()}
           accessibilityRole="button"
         />
@@ -66,5 +74,9 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
+  },
+  // As wide as the avatar, so that the rows' text lines up with the name.
+  rowIcon: {
+    width: avatarSize,
   },
 });
