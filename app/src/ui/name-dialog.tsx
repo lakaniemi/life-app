@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { Button, Dialog, Portal, TextInput } from "react-native-paper";
 
 // The API's limit for names.
@@ -18,7 +19,13 @@ type NameDialogProps = {
 // current name.
 export const NameDialog = (props: NameDialogProps) => (
   <Portal>
-    <NameDialogContent {...props} />
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      {/* Paper positions the dialog absolutely, which ignores its parent's
+          padding, so it needs a view that the padding does shrink. */}
+      <View style={styles.fill}>
+        <NameDialogContent {...props} />
+      </View>
+    </KeyboardAvoidingView>
   </Portal>
 );
 
@@ -71,3 +78,9 @@ const NameDialogContent = ({
     </Dialog>
   );
 };
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+});
