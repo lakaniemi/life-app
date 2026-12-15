@@ -99,16 +99,15 @@ func NewService(logger *slog.Logger, pool *pgxpool.Pool) *Service {
 // user's role. If the user is already in a family with this ID, the call is
 // taken as a retry: it returns that family as it is now and changes nothing.
 // If they aren't, it returns ErrIDTaken.
-func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name string) (db.Family, string, error) {
-	var created db.Family
+func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name string) (db.GetFamilyForUserRow, error) {
 	err := s.withTx(ctx, func(txQueries *db.Queries) error {
-		var err error
-		created, err = txQueries.CreateFamily(ctx, db.CreateFamilyParams{ID: familyID, Name: name})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrIDTaken
-		}
+		inserted, err := txQueries.CreateFamily(ctx, db.CreateFamilyParams{ID: familyID, Name: name})
 		if err != nil {
 			return fmt.Errorf("create family: %w", err)
+		}
+		if inserted == 0 {
+			// The ID exists: a retry, or someone else's family.
+			return nil
 		}
 		err = txQueries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: familyID, UserID: userID, Role: RoleAdmin})
 		if err != nil {
@@ -116,34 +115,18 @@ func (s *Service) Create(ctx context.Context, familyID, userID uuid.UUID, name s
 		}
 		return nil
 	})
-	if errors.Is(err, ErrIDTaken) {
-		return s.createdEarlier(ctx, familyID, userID)
-	}
 	if err != nil {
-		return db.Family{}, "", err
+		return db.GetFamilyForUserRow{}, err
 	}
-	return created, RoleAdmin, nil
-}
 
-// createdEarlier returns the family and the user's role in it, or ErrIDTaken
-// if the user isn't a member.
-func (s *Service) createdEarlier(ctx context.Context, familyID, userID uuid.UUID) (db.Family, string, error) {
-	membership, err := s.Membership(ctx, familyID, userID)
-	if errors.Is(err, ErrFamilyNotFound) {
-		return db.Family{}, "", ErrIDTaken
-	}
-	if err != nil {
-		return db.Family{}, "", err
-	}
-	existing, err := s.queries.GetFamily(ctx, familyID)
+	familyRow, err := s.queries.GetFamilyForUser(ctx, db.GetFamilyForUserParams{FamilyID: familyID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Deleted since the membership was read.
-		return db.Family{}, "", ErrFamilyNotFound
+		return db.GetFamilyForUserRow{}, ErrIDTaken
 	}
 	if err != nil {
-		return db.Family{}, "", fmt.Errorf("get family: %w", err)
+		return db.GetFamilyForUserRow{}, fmt.Errorf("get created family: %w", err)
 	}
-	return existing, membership.Role, nil
+	return familyRow, nil
 }
 
 // Membership returns the user's membership in the family: the actor for the

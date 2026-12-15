@@ -46,11 +46,10 @@ func (q *Queries) AddFamilyMemberIfAbsent(ctx context.Context, arg AddFamilyMemb
 	return err
 }
 
-const createFamily = `-- name: CreateFamily :one
+const createFamily = `-- name: CreateFamily :execrows
 INSERT INTO families (id, name)
 VALUES ($1, $2)
 ON CONFLICT (id) DO NOTHING
-RETURNING id, name, created_at, updated_at
 `
 
 type CreateFamilyParams struct {
@@ -58,17 +57,13 @@ type CreateFamilyParams struct {
 	Name string
 }
 
-// Returns no row if the id is taken.
-func (q *Queries) CreateFamily(ctx context.Context, arg CreateFamilyParams) (Family, error) {
-	row := q.db.QueryRow(ctx, createFamily, arg.ID, arg.Name)
-	var i Family
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+// Inserts nothing if the id is taken.
+func (q *Queries) CreateFamily(ctx context.Context, arg CreateFamilyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createFamily, arg.ID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteFamily = `-- name: DeleteFamily :exec
@@ -110,6 +105,31 @@ func (q *Queries) GetFamily(ctx context.Context, id uuid.UUID) (Family, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
+	return i, err
+}
+
+const getFamilyForUser = `-- name: GetFamilyForUser :one
+SELECT f.id, f.name, fm.role
+FROM families f
+JOIN family_members fm ON fm.family_id = f.id
+WHERE fm.family_id = $1 AND fm.user_id = $2
+`
+
+type GetFamilyForUserParams struct {
+	FamilyID uuid.UUID
+	UserID   uuid.UUID
+}
+
+type GetFamilyForUserRow struct {
+	ID   uuid.UUID
+	Name string
+	Role string
+}
+
+func (q *Queries) GetFamilyForUser(ctx context.Context, arg GetFamilyForUserParams) (GetFamilyForUserRow, error) {
+	row := q.db.QueryRow(ctx, getFamilyForUser, arg.FamilyID, arg.UserID)
+	var i GetFamilyForUserRow
+	err := row.Scan(&i.ID, &i.Name, &i.Role)
 	return i, err
 }
 

@@ -31,7 +31,7 @@ func TestAdminActionsCheckTheCurrentRole(t *testing.T) {
 		return created
 	}
 	alice, bob, carol := seedUser("Alice"), seedUser("Bob"), seedUser("Carol")
-	smiths, _, err := familyService.Create(ctx, uuid.New(), alice.ID, "Smiths")
+	smiths, err := familyService.Create(ctx, uuid.New(), alice.ID, "Smiths")
 	if err != nil {
 		t.Fatalf("create family: %v", err)
 	}

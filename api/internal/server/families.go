@@ -57,12 +57,12 @@ func handleCreateFamily(familyService *family.Service) apiHandler {
 			familyID = *req.ID
 		}
 
-		created, role, err := familyService.Create(ctx, familyID, userID, req.Name)
+		created, err := familyService.Create(ctx, familyID, userID, req.Name)
 		if err != nil {
 			return err
 		}
 		return writeJSON(w, http.StatusCreated, familyEnvelope{
-			Family: familyResponse{ID: created.ID, Name: created.Name, Role: role},
+			Family: familyResponse{ID: created.ID, Name: created.Name, Role: created.Role},
 		})
 	}
 }
