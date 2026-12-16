@@ -1,3 +1,4 @@
+import { IsRestoringProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
@@ -100,6 +101,25 @@ describe("SessionProvider", () => {
 
     expect(screen.getByText("signedIn")).toBeOnTheScreen();
     expect(SplashScreen.hide).toHaveBeenCalled();
+  });
+
+  test("renders nothing until the cache is restored", async () => {
+    await setSessionToken("stored-token");
+    const renderRestoring = (isRestoring: boolean) => (
+      <IsRestoringProvider value={isRestoring}>
+        <SnackbarProvider>
+          <SessionProvider>
+            <Probe />
+          </SessionProvider>
+        </SnackbarProvider>
+      </IsRestoringProvider>
+    );
+
+    const { rerender } = await render(renderRestoring(true));
+    expect(screen.queryByText("signedIn")).toBeNull();
+
+    await rerender(renderRestoring(false));
+    expect(screen.getByText("signedIn")).toBeOnTheScreen();
   });
 
   test("signs in with a new token, after emptying the cache", async () => {
