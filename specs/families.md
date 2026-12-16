@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API and first run built, the rest of the app not)
+Status: in progress (API and family setup built, the rest of the app not)
 
 ## Why
 
@@ -45,7 +45,8 @@ API (covered by `api/internal/server/families_test.go` and `invites_test.go`):
 
 App (App families slice):
 
-- A user without a family sees the first run after signing in. A user with one never does, also when the app starts offline with cached data, or when they got the family on another phone.
+- A user without a family is asked to set one up after signing in. A user with one never is, also when the app starts offline with cached data, or when they got the family on another phone.
+- Family setup offers sign-out whatever state it's in: loading, offline, failed or ready.
 - The family name field starts as "‹first name›'s family", or empty if the user's name isn't available. What the user has typed is never replaced.
 - While a family is being created, the button shows progress and can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
 - The account panel shows the family's name, and tapping it opens the family screen. Going back from there leads to Home.
@@ -53,15 +54,15 @@ App (App families slice):
 - A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
 - Removing a member and giving up your own admin role ask for confirmation. Changing someone else's role doesn't.
 - The sole admin isn't offered a way to give up the role, and leaving tells them to make someone else an admin first.
-- Leaving or deleting shows progress in the dialog until the server confirms, then the first run. A failure stays in the dialog with a message.
-- A user removed by someone else sees "You're no longer in X", then the first run.
+- Leaving or deleting shows progress in the dialog until the server confirms, then family setup. A failure stays in the dialog with a message.
+- A user removed by someone else sees "You're no longer in X", then family setup.
 
 App, joining and inviting: written when the App invites slice is planned.
 
 ## UI
 
 - **Single family for now.** The app works in one active family (see [app-shell.md](app-shell.md)), which is the user's family. A user can't create or join a second family from the app yet. A family switcher can come later without API changes.
-- **First run:** a signed-in user with no family sees a welcome in place of Home's content: a short explanation, a "Family name" field with a suggestion already in it, and "Create family". The avatar stays in the top app bar, so a user who signed in with the wrong account can sign out. The App invites slice adds "Join with an invite" below.
+- **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. The App invites slice adds "Join with an invite" below.
 - **Family screen:** opened from the family's row in the account panel. It shows the name, and the members with their roles, with you marked. It can be pulled down to refresh.
   - Admins can rename the family in a dialog.
   - Admins get a ⋮ menu on each member: "Make admin" or "Remove admin role", and "Remove from family". On their own row it has only "Remove admin role", and only while another admin remains.
@@ -87,4 +88,4 @@ App, joining and inviting: written when the App invites slice is planned.
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: the first run (`first-run.tsx`), and the active family (`family-gate.tsx`), which Home's content is wrapped in. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), and the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).

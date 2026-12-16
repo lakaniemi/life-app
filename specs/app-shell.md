@@ -12,7 +12,7 @@ Features share one frame: how the app is navigated, where personal settings live
   - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the panel, and with it Sign out, always opens.
 - **Account panel:** a full-screen page that slides in from the side, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), and Sign out. The X in its top corner or going back closes it. (The family row comes later in the App families slice.)
   - The pencil next to the name opens a dialog to edit it. It's there once the name has loaded.
-  - Without a family, there's no family row.
+  - Without a family, the user is in family setup, which has its own Sign out instead of the panel.
   - Settings go there once their contents are decided (see Open questions), and so does switching family when multi-family support comes.
   - It's a full screen rather than a card over the current one, because it has to fit the family, settings and later the family switch. It isn't a side drawer either, which Material 3 no longer recommends on phones.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
@@ -23,7 +23,7 @@ Features share one frame: how the app is navigated, where personal settings live
   - The exception is a change that decides which screens the user can reach, such as creating or deleting a family. It waits for the server, with progress in the button that was pressed, because undoing it would throw the user from one screen to another.
 - **Data stays fresh** by reloading when a screen opens or the app returns from the background. Lists can also be pulled down to refresh.
 - **App updates.** Every app change is a new APK, released on GitHub. At launch, and when the app returns to the foreground (not more than about once an hour), the app checks for a newer release.
-  - If there is one, Home shows a banner at the top: "A new version is available. Update now?", with **Later** and **Install**. A quieter second row gives the versions: "Current: X.Y.Z · New: X.Y.Z". It stays until acted on. **Later** hides it until the next launch.
+  - If there is one, Home shows a banner at the top: "A new version is available. Update now?", with **Later** and **Install**. A quieter second row gives the versions: "Current: X.Y.Z · New: X.Y.Z". It stays until acted on. **Later** hides it until the next launch. Family setup ([families.md](families.md#ui)) shows it too, so that an update can be installed without a family.
   - **Install** opens an **Install update** screen, which downloads the APK with a progress bar and then opens Android's own installer. The app never installs on its own. If the user comes back from the installer without installing, the screen offers **Install** again.
   - If the download fails, the screen says so and offers **Retry** and a link to the APK on GitHub.
   - It's a banner, not a snackbar: a snackbar is feedback that goes away, while an available update stays true until it's installed.
@@ -75,7 +75,7 @@ Every screen uses the same states:
 
 - Technical design: [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
 - API: the minimum compatibility level is enforced by `api/internal/server/compat.go`.
-- App: most of this is built (the App baseline, App updates and App sign-in slices). The active family comes from `app/src/features/families/family-gate.tsx`. Not yet: the panel's family row (the App families slice), and settings.
+- App: most of this is built (the App baseline, App updates and App sign-in slices). The active family comes from `app/src/features/families/active-family.tsx`. Not yet: the panel's family row (the App families slice), and settings.
   - The account panel is `app/src/features/session/account-panel.tsx`, shown by the `account` route. Its name is edited in `app/src/ui/name-dialog.tsx` and saved by `useRenameCurrentUser` in `session/api.ts`. The avatar that opens it is `account-button.tsx`, set as Home's `headerRight` in `app/src/app/index.tsx`.
   - Releases: `.github/workflows/app-release.yml` publishes the signed APK as `life-app.apk` on a GitHub release whenever `app/version.json` is bumped on `main`, together with `latest.json` (`version` and `versionCode`), which the app reads to find a newer release. `.github/scripts/check-app-version.sh` checks the bump on pull requests. The signing is `app/plugins/with-release-signing.ts`, and how to release is in [`app/README.md`](../app/README.md#releasing).
   - The shared screen states are in `app/src/ui/` (`loading-state.tsx`, `empty-state.tsx`, `error-state.tsx`), and the snackbar host is `app/src/ui/snackbar.tsx` (#23).
