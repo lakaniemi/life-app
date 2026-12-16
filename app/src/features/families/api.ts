@@ -1,8 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery, // eslint-disable-line no-restricted-imports -- for the root layout, which has no focus to follow
+  useQueryClient,
+} from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { useAppWideQuery } from "@/api/use-api-query";
 
 const familySchema = z.object({
   id: z.string(),
@@ -25,7 +28,7 @@ export const familyKeys = {
 };
 
 export const useFamilies = ({ enabled = true } = {}) =>
-  useAppWideQuery({
+  useQuery({
     enabled,
     queryKey: familyKeys.list(),
     queryFn: ({ signal }) => apiFetch("/families", familiesSchema, { signal }),
