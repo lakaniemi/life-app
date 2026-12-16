@@ -197,6 +197,20 @@ describe("RootLayout's family guard", () => {
     expect(router.canGoBack()).toBe(false);
   });
 
+  test("closes the open account panel too when the family is gone", async () => {
+    mockSetStatus("signedIn");
+    cacheFamilies([nostromo]);
+    const app = await renderApp("/");
+    await act(async () => router.navigate("/account"));
+    expect(app.getPathname()).toBe("/account");
+
+    await act(async () => cacheFamilies([]));
+
+    expect(await screen.findByText("Family setup")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/family-setup");
+    expect(router.canGoBack()).toBe(false);
+  });
+
   test("never shows the previous user's family to the next one", async () => {
     mockSetStatus("signedIn");
     cacheFamilies([nostromo]);

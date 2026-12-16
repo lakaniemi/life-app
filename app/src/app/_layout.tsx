@@ -42,19 +42,21 @@ const RootStack = () => {
       <Stack.Protected guard={isSignedIn} redirectTo="/sign-in">
         <Stack.Protected guard={hasFamily} redirectTo="/family-setup">
           <Stack.Screen name="index" />
+          {/* Guarded because it opens on top of Home. Left open when Home is
+              removed, it would have nothing to close to. */}
+          <Stack.Screen
+            name="account"
+            options={{
+              presentation: "transparentModal",
+              animation: "slide_from_right",
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Screen name="update" />
-        <Stack.Screen
-          name="account"
-          options={{
-            presentation: "transparentModal",
-            animation: "slide_from_right",
-          }}
-        />
-      </Stack.Protected>
+</Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
