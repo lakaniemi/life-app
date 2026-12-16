@@ -13,11 +13,8 @@ jest.mock("expo-application", () => ({
   nativeBuildVersion: "5",
 }));
 
+const apiFetchMock = jest.mocked(apiFetch);
 const fetchMock = jest.fn();
-const healthMock = jest.fn();
-let families: { id: string; name: string; role: string }[];
-
-const healthy = { status: "ok", database: "ok", version: "0123456789abcdef" };
 
 beforeEach(() => {
   // The update banner's check. No release unless a test says otherwise.
@@ -27,41 +24,22 @@ beforeEach(() => {
     status: 404,
     text: () => Promise.resolve("Not Found"),
   });
-
-  families = [{ id: "f1", name: "Ripley's family", role: "admin" }];
-  healthMock.mockResolvedValue(healthy);
-  jest.mocked(apiFetch).mockImplementation((path) => {
-    switch (path) {
-      case "/families":
-        return Promise.resolve({ families });
-      case "/me":
-        return Promise.resolve({ user: { id: "u1", name: "Ellen Ripley" } });
-      case "/health":
-        return healthMock();
-      default:
-        return Promise.reject(new Error(`unexpected request to ${path}`));
-    }
-  });
 });
 
 afterEach(() => {
-  jest.mocked(apiFetch).mockReset();
-  healthMock.mockReset();
+  apiFetchMock.mockReset();
   fetchMock.mockReset();
   onlineManager.setOnline(true);
 });
 
 describe("HomeScreen", () => {
-  const offerUpdate = () =>
+  test("shows the update banner above whatever state Home is in", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,
       text: () => Promise.resolve('{"version":"0.0.6","versionCode":6}'),
     });
-
-  test("shows the update banner above whatever state Home is in", async () => {
-    offerUpdate();
-    healthMock.mockReturnValue(new Promise(() => {}));
+    apiFetchMock.mockReturnValue(new Promise(() => {}));
 
     await renderWithQueryClient(<HomeScreen />);
 
@@ -71,28 +49,39 @@ describe("HomeScreen", () => {
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
 
-  test("shows the first run, below the update banner, without a family", async () => {
-    offerUpdate();
-    families = [];
-
-    await renderWithQueryClient(<HomeScreen />);
-
-    expect(await screen.findByText("Welcome to Life App")).toBeOnTheScreen();
-    expect(
-      await screen.findByText(/A new version is available/),
-    ).toBeOnTheScreen();
-    expect(healthMock).not.toHaveBeenCalled();
-  });
-
   test("shows the API's health", async () => {
+    apiFetchMock.mockResolvedValue({
+      status: "ok",
+      database: "ok",
+      version: "0123456789abcdef",
+    });
+
     await renderWithQueryClient(<HomeScreen />);
 
     expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
     expect(screen.getByText("API version 0123456")).toBeOnTheScreen();
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/health",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  test("shows loading until the API answers", async () => {
+    apiFetchMock.mockReturnValue(new Promise(() => {}));
+
+    await renderWithQueryClient(<HomeScreen />);
+
+    expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
 
   test("shows the error with Retry, and Retry loads again", async () => {
-    healthMock.mockRejectedValueOnce(new NetworkError("no response"));
+    apiFetchMock.mockRejectedValueOnce(new NetworkError("no response"));
+    apiFetchMock.mockResolvedValueOnce({
+      status: "ok",
+      database: "ok",
+      version: "0123456",
+    });
 
     await renderWithQueryClient(<HomeScreen />);
 
@@ -108,6 +97,11 @@ describe("HomeScreen", () => {
   });
 
   test("says it's offline with nothing cached, and loads once back online", async () => {
+    apiFetchMock.mockResolvedValue({
+      status: "ok",
+      database: "ok",
+      version: "0123456",
+    });
     onlineManager.setOnline(false);
 
     await renderWithQueryClient(<HomeScreen />);
@@ -117,7 +111,7 @@ describe("HomeScreen", () => {
         "You're offline. This will load once you're back online.",
       ),
     ).toBeOnTheScreen();
-    expect(apiFetch).not.toHaveBeenCalled();
+    expect(apiFetchMock).not.toHaveBeenCalled();
 
     await act(() => onlineManager.setOnline(true));
 

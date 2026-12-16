@@ -18,3 +18,7 @@ export const useApiQuery = <
   const isFocused = useIsFocused();
   return useQuery({ ...options, subscribed: isFocused });
 };
+
+// For data the root layout depends on. It isn't a screen, so it has no focus
+// to follow.
+export const useAppWideQuery = useQuery;

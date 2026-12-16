@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { useApiQuery } from "@/api/use-api-query";
+import { useAppWideQuery } from "@/api/use-api-query";
 
 const familySchema = z.object({
   id: z.string(),
@@ -24,8 +24,9 @@ export const familyKeys = {
   list: () => ["families", "list"] as const,
 };
 
-export const useFamilies = () =>
-  useApiQuery({
+export const useFamilies = ({ enabled = true } = {}) =>
+  useAppWideQuery({
+    enabled,
     queryKey: familyKeys.list(),
     queryFn: ({ signal }) => apiFetch("/families", familiesSchema, { signal }),
     // The user may have got a family since, on another phone. A restored empty

@@ -6,8 +6,6 @@ import { Text } from "react-native-paper";
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
 import { UpdateBanner } from "@/features/app-update/update-banner";
-import { FamilyGate } from "@/features/families/family-gate";
-import { FirstRun } from "@/features/families/first-run";
 import { useHealth, type Health } from "@/features/home/api";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
@@ -19,14 +17,12 @@ const statusKeys: Record<Health["status"], ParseKeys> = {
   unknown: "home.apiStatus.unknown",
 };
 
-// The banner is outside the states below, so it shows whatever they are, also
-// without a family, and keeps its "Later" while they change.
+// The banner is outside the states below, so it shows whatever the health
+// query is doing, and keeps its "Later" while they change.
 export const HomeScreen = () => (
   <Screen>
     <UpdateBanner />
-    <FamilyGate fallback={<FirstRun />}>
-      <HealthStatus />
-    </FamilyGate>
+    <HealthStatus />
   </Screen>
 );
 
