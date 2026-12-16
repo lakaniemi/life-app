@@ -2,6 +2,15 @@ import { QueryClient, type Query } from "@tanstack/react-query";
 
 import { ApiError, NetworkError } from "@/api/errors";
 
+declare module "@tanstack/react-query" {
+  interface Register {
+    queryMeta: {
+      // Whether to keep the query's data on the device. True by default.
+      persist?: boolean | ((data: unknown) => boolean);
+    };
+  }
+}
+
 // Also the gcTime, or a restored query would be garbage collected before
 // anything uses it.
 export const cacheMaxAge = 7 * 24 * 60 * 60 * 1000;
@@ -29,8 +38,14 @@ export const shouldRetry = (failureCount: number, error: unknown): boolean => {
 // TanStack Query's default persists only status "success". A failed refresh
 // keeps its data but has status "error", so with the default it would delete
 // that data from storage, leaving nothing for the next cold start offline.
-export const shouldPersistQuery = (query: Query): boolean =>
-  query.meta?.persist !== false && query.state.data !== undefined;
+export const shouldPersistQuery = (query: Query): boolean => {
+  const { data } = query.state;
+  if (data === undefined) {
+    return false;
+  }
+  const persist = query.meta?.persist ?? true;
+  return typeof persist === "function" ? persist(data) : persist;
+};
 
 export const createQueryClient = () =>
   new QueryClient({

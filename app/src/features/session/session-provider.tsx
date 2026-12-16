@@ -28,8 +28,8 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-// Renders nothing until the stored token is read, under the splash screen, so
-// children never see "loading".
+// Renders nothing, under the splash screen, until the stored token is read and
+// the cache restored: the route guards decide by both.
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const { status } = useSessionState();
   const isRestoring = useIsRestoring();
@@ -60,7 +60,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const onRejected = useEffectEvent(() => void cleanup());
   useEffect(() => onSessionRejected(() => onRejected()), []);
 
-  if (status === "loading") {
+  if (status === "loading" || isRestoring) {
     return null;
   }
 

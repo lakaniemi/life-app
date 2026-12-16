@@ -32,6 +32,14 @@
     "offline": "You're offline. This will load once you're back online.",
     "refreshFailed": "Couldn't refresh. Showing cached data."
   },
+  "familySetup": {
+    "title": "Let's set up your family",
+    "description": "What you plan and track in Life App is shared with your family.",
+    "familyName": "Family name",
+    "suggestedName": "{{name}}'s family",
+    "create": "Create family",
+    "signedInAs": "Signed in as {{name}}"
+  },
   "home": {
     "title": "Life App",
     "apiStatus": {

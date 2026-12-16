@@ -7,7 +7,8 @@ import { Banner, Icon, Text, useTheme } from "react-native-paper";
 import { useNewerRelease } from "@/features/app-update/latest-release";
 import type { AppPaperTheme } from "@/ui/theme";
 
-// "Later" lives as long as Home does, so the banner is back at the next launch.
+// "Later" lives as long as the screen that shows the banner, so it's back at
+// the next launch.
 export const UpdateBanner = () => {
   const { t } = useTranslation();
   const { colors } = useTheme<AppPaperTheme>();
