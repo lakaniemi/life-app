@@ -6,8 +6,8 @@ name: dependabot-automerge
 # Auto-merge is turned on with the automerge GitHub App's token, not
 # GITHUB_TOKEN: a merge made with GITHUB_TOKEN doesn't trigger workflows, so
 # api.yml would never deploy it. A Dependabot PR's run only sees Dependabot
-# secrets, which is where the App's credentials live. Setup:
-# docs/DEPENDENCIES.md.
+# secrets, which is where the App's credentials live. See
+# docs/DEPENDENCIES.md, Outside the repo.
 
 on:
   # Only when opened: fetch-metadata refuses a PR with commits by anyone but

@@ -30,7 +30,7 @@ An app update lands on `main` only. Users get it with the next APK release.
 
 ## What stays manual
 
-- **Majors.** Their PR stays open for a human, and Claude can take one on. A security fix that needs a major also waits.
+- **Majors.** Their PR stays open for a human. A security fix that needs a major also waits.
 - **Expo SDK upgrades** (e.g. 58 → 59), with Expo's upgrade guide. Dependabot ignores `expo` majors.
 - **Versions Dependabot can't see.** These include the `golangci-lint` version in `api.yml`, Node in `app/.nvmrc`, Java in the build-apk action, `postgres` in `api.yml` and `compose.yaml`, and the `go` line in `api/go.mod`. That last one is the minimum language version, not the toolchain.
 - **A red PR.** If CI fails, the PR waits for a fix. Push the fix to its branch.
@@ -43,25 +43,15 @@ A package added with `npx expo install` goes into the `ignore` list too. If one 
 
 Once expo-align has pushed to a PR, Dependabot stops rebasing it. Auto-merge usually lands it the same day. If it goes stale, close it, and Dependabot opens a fresh one on its next run.
 
-## Setup
+## Outside the repo
 
-Done once, in GitHub's settings. Auto-merge depends on all of it.
+Auto-merge depends on these GitHub settings.
 
-1. **The automerge App.** A merge made with `GITHUB_TOKEN` doesn't trigger workflows, so `api.yml` wouldn't deploy it. The merge goes through an App instead.
-   - Create it under Settings → Developer settings → GitHub Apps → New GitHub App:
-     - Name: e.g. `life-app-automerge`. Homepage URL: the repo.
-     - Webhook: off.
-     - Repository permissions: Contents, Pull requests and Workflows read and write. Metadata read-only is selected automatically.
-     - "Only on this account".
-   - Install it on `lakaniemi/life-app` only.
-   - Generate a private key.
-2. **Dependabot secrets** (Settings → Secrets and variables → Dependabot). Dependabot's runs see only these, not the Actions secrets.
-   - `AUTOMERGE_APP_CLIENT_ID`: the App's Client ID.
-   - `AUTOMERGE_APP_PRIVATE_KEY`: the private key file's contents.
-3. **Repository settings:**
-   - General → Pull Requests: "Allow auto-merge".
-   - Advanced Security: Dependabot alerts, Dependabot security updates and grouped security updates.
-4. **A ruleset on `main`** (Settings → Rules → Rulesets). Without required checks, auto-merge merges at once, before CI.
-   - Require a pull request before merging, with 0 required approvals. The App can't approve, and you can't approve your own PRs.
-   - Require status checks to pass: `api`, `app` and `app-build`. They always report, skipped when a PR doesn't touch their part.
-   - Block force pushes and restrict deletions.
+- **The automerge App.** It merges and pushes in place of `GITHUB_TOKEN`, whose merges don't trigger workflows, so `api.yml` wouldn't deploy them.
+  - It's a private App on the owner's account, installed on this repo only, with Contents, Pull requests and Workflows write. Workflows is needed to merge Actions bumps, which change workflow files.
+  - Its credentials are the Dependabot secrets `AUTOMERGE_APP_CLIENT_ID` and `AUTOMERGE_APP_PRIVATE_KEY`. Dependabot's runs see only Dependabot secrets.
+  - To rotate the key, generate a new one on the App's page, replace the secret, then delete the old key.
+- **"Allow auto-merge"** in the repo settings, with Dependabot alerts, security updates and grouped security updates turned on.
+- **The `main` ruleset:**
+  - Requires a PR with 0 approvals, since nobody approves the bot's PRs.
+  - Requires the checks `api`, `app` and `app-build`. Without required checks, auto-merge merges before CI. Renaming one of those jobs blocks every merge until the ruleset is updated to match.
