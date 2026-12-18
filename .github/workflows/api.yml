@@ -51,6 +51,10 @@ jobs:
     defaults:
       run:
         working-directory: api
+    # As in the golang image: fail when go.mod asks for a newer Go than the
+    # Dockerfile's, rather than download one that the image build won't have.
+    env:
+      GOTOOLCHAIN: local
     permissions:
       contents: read
       # For finding main's coverage artifact to compare against.
