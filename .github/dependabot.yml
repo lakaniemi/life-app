@@ -84,10 +84,12 @@ updates:
       default-days: 7
     # The Expo SDK decides these packages' versions
     # (expo/bundledNativeModules.json), and `npx expo install --check` in CI
-    # fails on any other. They move with expo itself. A package added with
-    # `npx expo install` belongs here too.
+    # fails on any other. They move with expo itself, through expo-align.yml.
+    # A package added with `npx expo install` belongs here too.
     ignore:
+      # A major is an SDK upgrade, done by hand.
       - dependency-name: expo
+        update-types: [version-update:semver-major]
       - dependency-name: 'expo-*'
       - dependency-name: '@expo/*'
       - dependency-name: eslint-config-expo
@@ -111,6 +113,10 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ['*']
+      # A PR of its own, so a red SDK patch doesn't hold up everything else.
+      expo:
+        patterns: [expo]
+        update-types: [minor, patch]
       npm:
         patterns: ['*']
         update-types: [minor, patch]

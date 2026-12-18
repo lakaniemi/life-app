@@ -12,6 +12,7 @@ Config: [`.github/dependabot.yml`](../.github/dependabot.yml).
 | Docker | `api/Dockerfile`'s `golang` image, which is the Go toolchain that ships | weekly, no cooldown |
 | GitHub Actions | workflows and `.github/actions/*`, pinned to commit SHAs | weekly |
 | npm | `app/`, except the packages the Expo SDK decides | weekly |
+| Expo SDK | `expo`, with every SDK-managed package aligned to it | weekly |
 
 Each ecosystem gets one PR a week (Mondays 07:00 Helsinki time) for its patch and minor updates, and one for its majors. Security updates come as soon as an advisory is published, grouped per ecosystem.
 
@@ -30,15 +31,17 @@ An app update lands on `main` only. Users get it with the next APK release.
 ## What stays manual
 
 - **Majors.** Their PR stays open for a human, and Claude can take one on. A security fix that needs a major also waits.
-- **Expo SDK upgrades** (e.g. 58 → 59), with Expo's upgrade guide.
+- **Expo SDK upgrades** (e.g. 58 → 59), with Expo's upgrade guide. Dependabot ignores `expo` majors.
 - **Versions Dependabot can't see.** These include the `golangci-lint` version in `api.yml`, Node in `app/.nvmrc`, Java in the build-apk action, `postgres` in `api.yml` and `compose.yaml`, and the `go` line in `api/go.mod`. That last one is the minimum language version, not the toolchain.
 - **A red PR.** If CI fails, the PR waits for a fix. Push the fix to its branch.
 
 ## Expo
 
-Most of the app's native packages have one version per Expo SDK (`expo/bundledNativeModules.json`), and CI rejects any other. So Dependabot ignores them, along with `expo` itself (the `ignore` list in `dependabot.yml`), and they're updated by hand with `npx expo install --fix`.
+Most of the app's native packages have one version per Expo SDK (`expo/bundledNativeModules.json`), and CI rejects any other. So Dependabot ignores them (the `ignore` list in `dependabot.yml`) and updates only `expo` itself. [`expo-align.yml`](../.github/workflows/expo-align.yml) then runs `npx expo install --fix` on that PR and pushes the result with the App's token, which brings every SDK-managed package to the versions the new `expo` expects.
 
-A package added with `npx expo install` goes into the `ignore` list too. If one is missing, the weekly npm PR fails `expo install --check`, which is how you'll notice.
+A package added with `npx expo install` goes into the `ignore` list too. If one is missing, Dependabot bumps it in the weekly npm PR, and expo-align pulls it back in line in a commit of its own, which is how you'll notice.
+
+Once expo-align has pushed to a PR, Dependabot stops rebasing it. Auto-merge usually lands it the same day. If it goes stale, close it, and Dependabot opens a fresh one on its next run.
 
 ## Setup
 
