@@ -72,6 +72,9 @@ const config: ExpoConfig = {
     // Keeps secure-store values out of Android's backups: their Keystore key
     // never leaves this phone, so a restored copy couldn't be decrypted.
     "expo-secure-store",
+    // Does nothing without options, but `expo install` fails until it's
+    // listed.
+    "expo-status-bar",
     [
       "expo-splash-screen",
       {
