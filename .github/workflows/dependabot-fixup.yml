@@ -1,0 +1,167 @@
+name: dependabot-fixup
+
+# Finishes Dependabot updates that need a command run after the version bump,
+# and pushes the result to the PR:
+#
+# - app: Dependabot leaves the SDK-managed packages alone and bumps only expo
+#   (dependabot.yml). `npx expo install --fix` brings the rest to the versions
+#   the new expo expects. On other app PRs it changes nothing, unless the PR
+#   bumped a package missing from dependabot.yml's ignore list.
+# - api: the sqlc-generated code embeds sqlc's version, so a bump fails
+#   `sqlc diff` until it's regenerated. Regenerating is pushed only when the
+#   version comment is all that changed. Any other change to the generated
+#   code waits for a human to review it.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - 'app/package.json'
+      - 'app/package-lock.json'
+      - 'api/go.mod'
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs the updated packages' code (expo's CLI, sqlc), so it holds no token
+  # that can write. Its patch is checked before the push job applies it.
+  fix:
+    # Not on the push job's own commit, nor on anyone else's.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      message: ${{ steps.diff.outputs.message }}
+      update-type: ${{ steps.metadata.outputs.update-type }}
+    steps:
+      # Read now: once the push job has committed, fetch-metadata refuses the
+      # PR.
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch's own commit, not the merge commit, so the patch
+          # applies to the branch.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - if: steps.metadata.outputs.package-ecosystem == 'npm_and_yarn'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      # Install scripts are off, but `expo install` still runs the new expo
+      # package's own CLI.
+      - name: Align SDK-managed packages with expo
+        if: steps.metadata.outputs.package-ecosystem == 'npm_and_yarn'
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npx expo install --fix
+        env:
+          CI: 1
+          # As in app.yml's check: against the installed expo's
+          # bundledNativeModules.json, not Expo's newest patches.
+          EXPO_OFFLINE: 1
+          npm_config_ignore_scripts: true
+
+      - name: Read the Go version from the Dockerfile
+        id: go
+        if: steps.metadata.outputs.package-ecosystem == 'go_modules'
+        working-directory: api
+        run: echo "version=$(sed -n 's/^FROM golang:\([0-9.]*\) .*/\1/p' Dockerfile)" >> "$GITHUB_OUTPUT"
+      - if: steps.metadata.outputs.package-ecosystem == 'go_modules'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache-dependency-path: api/go.sum
+      - name: Regenerate sqlc code
+        if: steps.metadata.outputs.package-ecosystem == 'go_modules'
+        working-directory: api
+        run: |
+          go tool sqlc generate
+          changes=$(git diff -U0 -- internal/db | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | grep -vxE '[+-]// +sqlc v[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [[ -n "$changes" ]]; then
+            echo "::error::The new sqlc changes the generated code, not just its version comment. Review it by hand: make generate on this branch."
+            exit 1
+          fi
+        env:
+          GOTOOLCHAIN: local
+
+      - id: diff
+        run: |
+          git diff > "$RUNNER_TEMP/fixup.patch"
+          if [[ ! -s "$RUNNER_TEMP/fixup.patch" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          if [[ "$ECOSYSTEM" == npm_and_yarn ]]; then
+            echo "message=Align SDK-managed packages with expo" >> "$GITHUB_OUTPUT"
+          else
+            echo "message=Regenerate the sqlc code" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixup-patch
+          path: ${{ runner.temp }}/fixup.patch
+
+  # Pushes with the automerge App's token, not GITHUB_TOKEN, so that the push
+  # runs CI and the required checks report on the new commit.
+  push:
+    needs: fix
+    if: needs.fix.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ steps.token.outputs.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixup-patch
+          path: ${{ runner.temp }}
+      - name: Commit and push
+        run: |
+          bot="${APP_SLUG}[bot]"
+          bot_id=$(gh api "/users/${bot}" --jq .id)
+          git config user.name "$bot"
+          git config user.email "${bot_id}+${bot}@users.noreply.github.com"
+          # The patch comes from a job that ran the updated packages' code, so
+          # it may touch only the files the fixes are meant to change.
+          unexpected=$(git apply --numstat "$RUNNER_TEMP/fixup.patch" | cut -f3 | grep -vxE 'app/package(-lock)?\.json|api/internal/db/[^/]+\.go' || true)
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::The patch changes files it shouldn't: $unexpected"
+            exit 1
+          fi
+          git apply "$RUNNER_TEMP/fixup.patch"
+          git commit --all --message "$MESSAGE"
+          git push
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          MESSAGE: ${{ needs.fix.outputs.message }}
+      # dependabot-automerge.yml may not have run yet, and once this commit
+      # is on the PR it can't: fetch-metadata refuses a PR with commits by
+      # anyone but Dependabot. So auto-merge is turned on here too.
+      - name: Turn on auto-merge
+        if: needs.fix.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}

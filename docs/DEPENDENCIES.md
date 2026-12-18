@@ -9,7 +9,7 @@ Config: [`.github/dependabot.yml`](../.github/dependabot.yml).
 | Ecosystem | What | PRs |
 | --------- | ---- | --- |
 | Go modules | `api/go.mod`, including the `go tool` dependencies | weekly |
-| Docker | `api/Dockerfile`'s `golang` image, which is the Go toolchain that ships | weekly, no cooldown |
+| Docker | `api/Dockerfile`'s `golang` image, which is the Go toolchain that ships. Point releases only. | weekly, no cooldown |
 | GitHub Actions | workflows and `.github/actions/*`, pinned to commit SHAs | weekly |
 | npm | `app/`, except the packages the Expo SDK decides | weekly |
 | Expo SDK | `expo`, with every SDK-managed package aligned to it | weekly |
@@ -32,16 +32,26 @@ An app update lands on `main` only. Users get it with the next APK release.
 
 - **Majors.** Their PR stays open for a human. A security fix that needs a major also waits.
 - **Expo SDK upgrades** (e.g. 58 → 59), with Expo's upgrade guide. Dependabot ignores `expo` majors.
+- **New Go versions** (e.g. 1.27 → 1.28), about twice a year: bump the Dockerfile's `golang` tag. Dependabot only takes point releases, so a `.0` release never deploys unreviewed. A Go module that needs the newer Go fails CI until then, because CI doesn't download toolchains (`GOTOOLCHAIN=local`, as in the image).
+- **sqlc releases that change the generated code.** See below.
 - **Versions Dependabot can't see.** These include the `golangci-lint` version in `api.yml`, Node in `app/.nvmrc`, Java in the build-apk action, `postgres` in `api.yml` and `compose.yaml`, and the `go` line in `api/go.mod`. That last one is the minimum language version, not the toolchain.
 - **A red PR.** If CI fails, the PR waits for a fix. Push the fix to its branch.
 
 ## Expo
 
-Most of the app's native packages have one version per Expo SDK (`expo/bundledNativeModules.json`), and CI rejects any other. So Dependabot ignores them (the `ignore` list in `dependabot.yml`) and updates only `expo` itself. [`expo-align.yml`](../.github/workflows/expo-align.yml) then runs `npx expo install --fix` on that PR and pushes the result with the App's token, which brings every SDK-managed package to the versions the new `expo` expects.
+Most of the app's native packages have one version per Expo SDK (`expo/bundledNativeModules.json`), and CI rejects any other. So Dependabot ignores them (the `ignore` list in `dependabot.yml`) and updates only `expo` itself. [`dependabot-fixup.yml`](../.github/workflows/dependabot-fixup.yml) then runs `npx expo install --fix` on that PR and pushes the result with the App's token, which brings every SDK-managed package to the versions the new `expo` expects.
 
-A package added with `npx expo install` goes into the `ignore` list too. If one is missing, Dependabot bumps it in the weekly npm PR, and expo-align pulls it back in line in a commit of its own, which is how you'll notice.
+A package added with `npx expo install` goes into the `ignore` list too. If one is missing, Dependabot bumps it in the weekly npm PR, and the fixup pulls it back in line in a commit of its own, which is how you'll notice.
 
-Once expo-align has pushed to a PR, Dependabot stops rebasing it. Auto-merge usually lands it the same day. If it goes stale, close it, and Dependabot opens a fresh one on its next run.
+## sqlc
+
+The generated code in `api/internal/db/` embeds sqlc's version, so a sqlc bump fails `sqlc diff` until the code is regenerated. On Go PRs, `dependabot-fixup.yml` runs `go tool sqlc generate` and pushes the result only if the version comment is the only change. A new sqlc that changes the generated code fails the fixup run. The PR stays red until someone runs `make generate` on its branch and reviews the generated diff.
+
+## Fixup commits
+
+The fixup's push job turns on auto-merge itself. Once a commit by anyone but Dependabot is on a PR, `dependabot-automerge.yml` can't read its metadata. The job that runs the updated packages' code (expo's CLI, sqlc) holds no token that can write, and the push job applies its patch only if it touches the package files or the generated sqlc files.
+
+Once the fixup has pushed to a PR, Dependabot stops rebasing it. Auto-merge usually lands it the same day. If it goes stale, close it, and Dependabot opens a fresh one on its next run.
 
 ## Outside the repo
 

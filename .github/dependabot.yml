@@ -43,13 +43,15 @@ updates:
       # Go point releases are mostly security fixes, and the Go standard
       # library has no Dependabot advisories to trigger a security update.
       exclude: [golang]
+    # A new Go version (1.27 -> 1.28) is upgraded by hand, so a .0 release
+    # never deploys unreviewed on release day. Point releases still come
+    # weekly.
+    ignore:
+      - dependency-name: golang
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       docker:
         patterns: ['*']
-        update-types: [minor, patch]
-      docker-major:
-        patterns: ['*']
-        update-types: [major]
 
   - package-ecosystem: github-actions
     directories:
@@ -84,7 +86,7 @@ updates:
       default-days: 7
     # The Expo SDK decides these packages' versions
     # (expo/bundledNativeModules.json), and `npx expo install --check` in CI
-    # fails on any other. They move with expo itself, through expo-align.yml.
+    # fails on any other. They move with expo itself, through dependabot-fixup.yml.
     # A package added with `npx expo install` belongs here too.
     ignore:
       # A major is an SDK upgrade, done by hand.

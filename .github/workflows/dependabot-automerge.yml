@@ -11,7 +11,8 @@ name: dependabot-automerge
 
 on:
   # Only when opened: fetch-metadata refuses a PR with commits by anyone but
-  # Dependabot, such as expo-align's. Auto-merge stays on through new pushes.
+  # Dependabot, such as dependabot-fixup's, which turns on auto-merge itself.
+  # Auto-merge stays on through new pushes.
   pull_request:
     types: [opened, reopened]
 
