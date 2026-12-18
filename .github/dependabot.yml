@@ -1,0 +1,119 @@
+# How updates flow and what merges on its own: docs/DEPENDENCIES.md.
+#
+# Each ecosystem gets one weekly PR for its patch and minor updates, which
+# auto-merges on green CI (dependabot-automerge.yml), one for majors, which
+# waits for a human, and one for security updates as soon as an advisory
+# appears.
+
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /api
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Helsinki
+    # Gives a hijacked release time to be noticed and yanked before
+    # auto-merge takes it. Security updates aren't delayed.
+    cooldown:
+      default-days: 7
+    groups:
+      go-security:
+        applies-to: security-updates
+        patterns: ['*']
+      go:
+        patterns: ['*']
+        update-types: [minor, patch]
+      go-major:
+        patterns: ['*']
+        update-types: [major]
+
+  # The golang image in api/Dockerfile is the Go toolchain that ships.
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Helsinki
+    cooldown:
+      default-days: 7
+      # Go point releases are mostly security fixes, and the Go standard
+      # library has no Dependabot advisories to trigger a security update.
+      exclude: [golang]
+    groups:
+      docker:
+        patterns: ['*']
+        update-types: [minor, patch]
+      docker-major:
+        patterns: ['*']
+        update-types: [major]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Helsinki
+    cooldown:
+      default-days: 7
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ['*']
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]
+      actions-major:
+        patterns: ['*']
+        update-types: [major]
+
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Helsinki
+    cooldown:
+      default-days: 7
+    # The Expo SDK decides these packages' versions
+    # (expo/bundledNativeModules.json), and `npx expo install --check` in CI
+    # fails on any other. They move with expo itself. A package added with
+    # `npx expo install` belongs here too.
+    ignore:
+      - dependency-name: expo
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: eslint-config-expo
+      - dependency-name: jest-expo
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: '@react-native-async-storage/async-storage'
+      - dependency-name: react-native-gesture-handler
+      - dependency-name: react-native-reanimated
+      - dependency-name: react-native-safe-area-context
+      - dependency-name: react-native-screens
+      - dependency-name: react-native-worklets
+      # Not checked by the SDK, but they follow react and react-native's
+      # versions, which the SDK does decide.
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@react-native/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
+      npm-major:
+        patterns: ['*']
+        update-types: [major]
