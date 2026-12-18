@@ -1,0 +1,64 @@
+name: Build the APK
+description: >-
+  Builds the production variant's release APK from a checked-out repo, to
+  app/android/app/build/outputs/apk/release/app-release.apk. Without the
+  signing inputs, Gradle signs it with the debug key.
+
+inputs:
+  upload-store-file:
+    description: Path to the release keystore.
+    required: false
+    default: ''
+  upload-store-password:
+    description: The keystore's password.
+    required: false
+    default: ''
+  upload-key-alias:
+    description: The signing key's alias in the keystore.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: app/.nvmrc
+        cache: npm
+        cache-dependency-path: app/package-lock.json
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 17
+    # Caches Gradle's downloads (the Gradle distribution, Maven
+    # dependencies) between runs. The native compile output lives in the
+    # project, which prebuild --clean regenerates, so it isn't cached.
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+    - name: Install dependencies
+      shell: bash
+      working-directory: app
+      run: npm ci
+    # APP_VARIANT goes on the Gradle step as well as prebuild: the Gradle
+    # build evaluates app.config.ts again, for the JS bundle and the config
+    # embedded in the APK, and without APP_VARIANT it gets the development
+    # variant's.
+    - name: Generate the native project
+      shell: bash
+      working-directory: app
+      run: npx expo prebuild --platform android --clean
+      env:
+        CI: 1
+        APP_VARIANT: production
+        EXPO_NO_GIT_STATUS: 1
+    # Both phones are 64-bit ARM. Leaving out armeabi-v7a, x86 and x86_64
+    # cuts the native compile, the longest part of the build, to a quarter.
+    - name: Build the release APK
+      shell: bash
+      working-directory: app/android
+      run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+      env:
+        APP_VARIANT: production
+        EXPO_NO_GIT_STATUS: 1
+        ORG_GRADLE_PROJECT_lifeAppUploadStoreFile: ${{ inputs.upload-store-file }}
+        ORG_GRADLE_PROJECT_lifeAppUploadStorePassword: ${{ inputs.upload-store-password }}
+        ORG_GRADLE_PROJECT_lifeAppUploadKeyAlias: ${{ inputs.upload-key-alias }}

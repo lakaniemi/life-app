@@ -24,11 +24,13 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.diff.outputs.app }}
+      apk: ${{ steps.diff.outputs.apk }}
     steps:
       - id: diff
         run: |
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "apk=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only)
@@ -36,6 +38,11 @@ jobs:
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qE '^(app/package(-lock)?\.json$|\.github/actions/build-apk/)' <<< "$files"; then
+            echo "apk=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apk=false" >> "$GITHUB_OUTPUT"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,3 +83,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
+
+  # The checks above never compile native code, so a dependency bump that
+  # breaks the Android build would otherwise go unnoticed until the next
+  # release. Debug-signed and thrown away.
+  build:
+    name: app-build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.apk != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/build-apk
