@@ -1,13 +1,13 @@
 name: api
 
+# Pull requests aren't filtered by path: `api` is a required check, and a
+# workflow skipped by a path filter would leave it pending forever. The
+# changes job skips the check instead, which counts as passing.
 on:
   pull_request:
-    paths:
-      - 'api/**'
-      - '.github/workflows/api.yml'
-      - '.github/scripts/deploy-api.sh'
   push:
     branches: [main]
+    # Keep in step with the pattern in the changes job.
     paths:
       - 'api/**'
       - '.github/workflows/api.yml'
@@ -16,13 +16,52 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: api
+# A new push to a PR cancels its older runs. Every other run gets a group of
+# its own, so a deploy on main is never cancelled or dropped from the queue.
+# The publish job serializes deploys with its own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+    steps:
+      - id: diff
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only)
+          if grep -qE '^(api/|\.github/workflows/api\.yml$|\.github/scripts/deploy-api\.sh$)' <<< "$files"; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+  check:
+    name: api
+    needs: changes
+    # Skips only on an explicit "false": if the changes job fails, the check
+    # runs rather than passing unchecked.
+    if: ${{ !cancelled() && needs.changes.outputs.api != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    # As in the golang image: fail when go.mod asks for a newer Go than the
+    # Dockerfile's, rather than download one that the image build won't have.
+    env:
+      GOTOOLCHAIN: local
     permissions:
       contents: read
       # For finding main's coverage artifact to compare against.
@@ -45,12 +84,23 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Dockerfile's golang tag is the Go that ships, and the one
+      # Dependabot bumps, so CI tests on the same version.
+      - name: Read the Go version from the Dockerfile
+        id: go
+        run: |
+          version=$(sed -n 's/^FROM golang:\([0-9.]*\) .*/\1/p' Dockerfile)
+          if [[ -z "$version" ]]; then
+            echo "::error::No 'FROM golang:<version>' line in api/Dockerfile."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: api/go.mod
+          go-version: ${{ steps.go.outputs.version }}
           cache-dependency-path: api/go.sum
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.14
           working-directory: api
@@ -63,15 +113,15 @@ jobs:
           TEST_DATABASE_URL: postgres://lifeapp:lifeapp@localhost:5432/lifeapp?sslmode=disable
       # Runs on main too: the report on PRs compares against this artifact
       # from the PR's base commit.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: code-coverage
           path: api/coverage.out
       # Comments on the PR with only the packages it impacts, and the change
-      # versus main.
+      # versus main. Not on Dependabot's PRs, whose token can't comment.
       - name: Comment coverage on PR
-        if: github.event_name == 'pull_request'
-        uses: fgrosse/go-coverage-report@v1.5.0
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+        uses: fgrosse/go-coverage-report@c4bf7e78d1379325814b4dd42d80e526082e788b # v1.5.0
         with:
           coverage-file-name: coverage.out
           trim: github.com/lakaniemi/life-app/api
@@ -92,14 +142,14 @@ jobs:
     concurrency:
       group: api-publish
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: api
           push: true

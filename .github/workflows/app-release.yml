@@ -31,7 +31,7 @@ jobs:
     outputs:
       release: ${{ steps.check.outputs.release }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - id: check
@@ -46,50 +46,21 @@ jobs:
     permissions:
       contents: write
     env:
+      # Where the build-apk action leaves it.
       APK: app/android/app/build/outputs/apk/release/app-release.apk
-      # On the job, not on prebuild alone: the Gradle build evaluates
-      # app.config.ts again, for the JS bundle and the config embedded in the
-      # APK, and without APP_VARIANT it gets the development variant's.
-      APP_VARIANT: production
-      EXPO_NO_GIT_STATUS: 1
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: app/.nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-      # Caches Gradle's downloads (the Gradle distribution, Maven
-      # dependencies) between runs. The native compile output lives in the
-      # project, which prebuild --clean regenerates, so it isn't cached.
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # A secret can only hold text, but a keystore is a binary file, so it's
       # stored base64-encoded and decoded back to the file here.
       - name: Decode the keystore
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/life-app-release.jks"
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      - name: Generate the native project
-        working-directory: app
-        run: npx expo prebuild --platform android --clean
-        env:
-          CI: 1
-      # Both phones are 64-bit ARM. Leaving out armeabi-v7a, x86 and x86_64
-      # cuts the native compile, the longest part of the build, to a quarter.
-      - name: Build the release APK
-        working-directory: app/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
-        env:
-          ORG_GRADLE_PROJECT_lifeAppUploadStoreFile: ${{ runner.temp }}/life-app-release.jks
-          ORG_GRADLE_PROJECT_lifeAppUploadStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_lifeAppUploadKeyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+      - uses: ./.github/actions/build-apk
+        with:
+          upload-store-file: ${{ runner.temp }}/life-app-release.jks
+          upload-store-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          upload-key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
       # Without the keystore properties Gradle falls back to the debug key, which
       # still produces a valid APK. This is what stops one from being published.
       - name: Check the APK is signed with the release key

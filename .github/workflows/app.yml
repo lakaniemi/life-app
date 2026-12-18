@@ -1,13 +1,13 @@
 name: app
 
+# Pull requests aren't filtered by path: `app` is a required check, and a
+# workflow skipped by a path filter would leave it pending forever. The
+# changes job skips the check instead, which counts as passing.
 on:
   pull_request:
-    paths:
-      - 'app/**'
-      - '.github/workflows/app.yml'
-      - '.github/scripts/check-app-version.sh'
   push:
     branches: [main]
+    # Keep in step with the pattern in the changes job.
     paths:
       - 'app/**'
       - '.github/workflows/app.yml'
@@ -16,22 +16,63 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: app
+# A new push to a PR cancels its older runs. Every other run gets a group of
+# its own, so nothing on main is ever cancelled or dropped from the queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      apk: ${{ steps.diff.outputs.apk }}
     steps:
-      - uses: actions/checkout@v7
+      - id: diff
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "apk=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only)
+          if grep -qE '^(app/|\.github/workflows/app\.yml$|\.github/scripts/check-app-version\.sh$)' <<< "$files"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qE '^(app/package(-lock)?\.json$|\.github/actions/build-apk/)' <<< "$files"; then
+            echo "apk=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apk=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+  check:
+    name: app
+    needs: changes
+    # Skips only on an explicit "false": if the changes job fails, the check
+    # runs rather than passing unchecked.
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The version check compares app/version.json with the release tags.
           fetch-depth: 0
       # A bad version bump fails here, on the pull request, not after the merge
       # when the release workflow would trip over it.
       - run: ../.github/scripts/check-app-version.sh
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: app/.nvmrc
           cache: npm
@@ -48,3 +89,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
+
+  # The checks above never compile native code, so a dependency bump that
+  # breaks the Android build would otherwise go unnoticed until the next
+  # release. Debug-signed and thrown away.
+  build:
+    name: app-build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.apk != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/build-apk

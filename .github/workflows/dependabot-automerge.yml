@@ -1,0 +1,50 @@
+name: dependabot-automerge
+
+# Turns on auto-merge for Dependabot's PRs, except majors, which wait for a
+# human. GitHub then merges once the required checks pass.
+#
+# Auto-merge is turned on with the automerge GitHub App's token, not
+# GITHUB_TOKEN: a merge made with GITHUB_TOKEN doesn't trigger workflows, so
+# api.yml would never deploy it. A Dependabot PR's run only sees Dependabot
+# secrets, which is where the App's credentials live. See
+# docs/DEPENDENCIES.md, Outside the repo.
+
+on:
+  # Only when opened: fetch-metadata refuses a PR with commits by anyone but
+  # Dependabot, such as dependabot-fixup's, which turns on auto-merge itself.
+  # Auto-merge stays on through new pushes.
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # update-type is the largest update in the PR, so a group with one
+      # major counts as major.
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - id: token
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Needed to merge a PR that changes workflow files, such as an
+          # actions bump.
+          permission-workflows: write
+      - name: Turn on auto-merge
+        if: steps.token.outcome == 'success'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}

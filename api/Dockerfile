@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.27 AS build
+# The Go version that ships, and the one CI tests with (api.yml reads it from
+# here). A full patch version, so Dependabot can bump it.
+FROM golang:1.27.5 AS build
 WORKDIR /src
 
 COPY go.mod go.sum ./
