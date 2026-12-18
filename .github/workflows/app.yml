@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels its older runs. Every other run gets a group of
+# its own, so nothing on main is ever cancelled or dropped from the queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     runs-on: ubuntu-latest
