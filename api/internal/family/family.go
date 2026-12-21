@@ -155,21 +155,17 @@ func (s *Service) ListForUser(ctx context.Context, userID uuid.UUID) ([]db.ListF
 	return families, nil
 }
 
-// Get returns the actor's family and its members.
-func (s *Service) Get(ctx context.Context, actor db.FamilyMember) (db.Family, []db.ListFamilyMembersRow, error) {
+// Get returns the actor's family.
+func (s *Service) Get(ctx context.Context, actor db.FamilyMember) (db.Family, error) {
 	familyRow, err := s.queries.GetFamily(ctx, actor.FamilyID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Deleted since the actor's membership was read.
-		return db.Family{}, nil, ErrFamilyNotFound
+		return db.Family{}, ErrFamilyNotFound
 	}
 	if err != nil {
-		return db.Family{}, nil, fmt.Errorf("get family: %w", err)
+		return db.Family{}, fmt.Errorf("get family: %w", err)
 	}
-	members, err := s.queries.ListFamilyMembers(ctx, actor.FamilyID)
-	if err != nil {
-		return db.Family{}, nil, fmt.Errorf("list members: %w", err)
-	}
-	return familyRow, members, nil
+	return familyRow, nil
 }
 
 // ListMembers returns the actor's family's members, in the order they joined.

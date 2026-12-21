@@ -284,11 +284,10 @@ func TestGetFamily(t *testing.T) {
 	rec := fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	got := decode[getFamilyResponse](t, rec)
-	wantFamily := familyResponse{ID: fixture.family.ID, Name: "Smiths", Role: family.RoleMember}
-	checkDiff(t, "family", wantFamily, got.Family)
-	wantRoles := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}
-	checkDiff(t, "members", wantRoles, rolesByName(got.Members))
+	want := map[string]any{"family": map[string]any{
+		"id": fixture.family.ID.String(), "name": "Smiths", "role": family.RoleMember,
+	}}
+	checkDiff(t, "body", want, decode[map[string]any](t, rec))
 }
 
 func TestListFamilyMembers(t *testing.T) {
@@ -324,7 +323,7 @@ func TestPatchFamily(t *testing.T) {
 		want := familyEnvelope{Family: familyResponse{ID: fixture.family.ID, Name: "Smithsons", Role: family.RoleAdmin}}
 		checkDiff(t, "body", want, decode[familyEnvelope](t, rec))
 		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
-		if got := decode[getFamilyResponse](t, rec).Family.Name; got != "Smithsons" {
+		if got := decode[familyEnvelope](t, rec).Family.Name; got != "Smithsons" {
 			t.Errorf("GET name = %q, want %q", got, "Smithsons")
 		}
 	})

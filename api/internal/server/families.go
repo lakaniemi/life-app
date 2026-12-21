@@ -84,23 +84,17 @@ func handleListFamilies(familyService *family.Service) apiHandler {
 	}
 }
 
-type getFamilyResponse struct {
-	Family  familyResponse   `json:"family"`
-	Members []memberResponse `json:"members"`
-}
-
 func handleGetFamily(familyService *family.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		actor := familyMembershipFrom(ctx)
 
-		familyRow, members, err := familyService.Get(ctx, actor)
+		familyRow, err := familyService.Get(ctx, actor)
 		if err != nil {
 			return err
 		}
-		return writeJSON(w, http.StatusOK, getFamilyResponse{
-			Family:  familyResponse{ID: familyRow.ID, Name: familyRow.Name, Role: actor.Role},
-			Members: mapSlice(members, newMemberResponse),
+		return writeJSON(w, http.StatusOK, familyEnvelope{
+			Family: familyResponse{ID: familyRow.ID, Name: familyRow.Name, Role: actor.Role},
 		})
 	}
 }
