@@ -51,7 +51,13 @@ const RootStack = () => {
               animation: "slide_from_right",
             }}
           />
-          <Stack.Screen name="family" />
+          {/* Opened from the account panel. Without a presentation of its own,
+              it would inherit the panel's modal one. It slides in like the
+              panel did. */}
+          <Stack.Screen
+            name="family"
+            options={{ presentation: "card", animation: "slide_from_right" }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
