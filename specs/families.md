@@ -30,7 +30,8 @@ Most app data belongs to a family, such as meal plans and shopping lists. A fami
 API (covered by `api/internal/server/families_test.go` and `invites_test.go`):
 
 - Creating a family makes the caller its admin. The name is trimmed, required and at most 100 characters.
-- Listing families returns the caller's families with the caller's role in each, or an empty list. `GET /me` includes the same families.
+- Listing families returns the caller's families with the caller's role in each, or an empty list.
+- A member can list the family's members, with each one's role, in the order they joined.
 - A non-member gets 404 on every `/families/{familyID}/…` route.
 - A member gets 403 for admin actions: renaming, deleting, changing roles, removing someone else and creating invites.
 - An admin can demote themselves while another admin remains. The sole admin can't: 409 `sole_admin`.
