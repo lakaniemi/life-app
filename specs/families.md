@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API and family setup built, the rest of the app not)
+Status: in progress (API, family setup and the family screen with members and rename built; roles, removing, leaving, deleting and invites in the app not)
 
 ## Why
 
@@ -50,7 +50,7 @@ App (App families slice):
 - Family setup offers sign-out whatever state it's in: loading, offline, failed or ready.
 - The family name field starts as "‹first name›'s family", or empty if the user's name isn't available. What the user has typed is never replaced.
 - While a family is being created, the button shows progress and can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
-- The account panel shows the family's name, and tapping it opens the family screen. Going back from there leads to Home.
+- The account panel shows the family's name, and tapping it opens the family screen. Going back from there returns to the panel.
 - A member sees no way to rename the family, change roles, remove anyone or delete the family.
 - A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
 - Removing a member and giving up your own admin role ask for confirmation. Changing someone else's role doesn't.
@@ -89,4 +89,4 @@ App, joining and inviting: written when the App invites slice is planned.
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), and the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).

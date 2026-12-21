@@ -22,7 +22,7 @@ Most of it was set up by the **App baseline** slice, now done; what remains is o
 ## 2. App shell and navigation
 
 - **Two data scopes, mirroring the API:** family (`/families/{familyID}/…`) and me (`/me`).
-- **Active family.** One family at a time is active. Every family-scoped screen reads it with `useActiveFamily()`, never from route params or from the families list. For now it's the first family in the list, and no choice is stored: with a single family, a stored id could never differ from it. A Google-style switcher can later add a stored choice behind the same hook, without changing any screen.
+- **Active family.** One family at a time is active. Every family-scoped screen reads it with `useActiveFamily()`, never from route params or from the families list. It's the only source of the family's own fields (its name, your role): TanStack Query caches responses, not entities, so a field in two queries could disagree. Family-scoped queries fetch what the list lacks, such as the members, and a change to the family's fields is made in the list. For now it's the first family in the list, and no choice is stored: with a single family, a stored id could never differ from it. A Google-style switcher can later add a stored choice behind the same hook, without changing any screen.
 - **A route guard keeps family-scoped screens for users with a family**, like the session's guard. Having a family decides which screens exist, so it's decided once in the root layout, and losing the family closes its screens and clears them from history. `ActiveFamilyProvider` sits above the navigator, so the guard and `useActiveFamily()` can't disagree.
   - **The guard asks whether the app knows of a family**, which the cache can always answer. While it doesn't, the user is on the family setup screen, which has a state for each reason: loading, offline, a failed request, or no family, where they create one. It has no app bar, so it offers sign-out itself, in every state.
   - Screens that must open without a family, such as installing an update or joining with an invite, stay outside the guard. So would a personal screen that should work without one.
@@ -90,7 +90,7 @@ src/
     home/           # the dashboard, composing features' cards
     shopping/       # api.ts, screens, dashboard-card.tsx
   api/              # fetch wrapper, ApiError, QueryClient setup and persistence
-  ui/               # Paper theme, shared components (Screen, EmptyState, ErrorState, snackbar host)
+  ui/               # Paper theme, shared components (Screen, EmptyState, ErrorState, UserAvatar, snackbar host)
   i18n/             # i18next setup and the copy (en.json)
   lib/              # dependency-free utilities and the app's config; imports nothing from the app
 modules/            # our own native modules, outside src/ (imported as @/modules/…)
