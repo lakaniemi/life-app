@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lakaniemi/life-app/api/internal/db"
-	"github.com/lakaniemi/life-app/api/internal/family"
 	"github.com/lakaniemi/life-app/api/internal/user"
 )
 
@@ -21,12 +20,12 @@ func newUserResponse(userRow db.User) userResponse {
 	return userResponse{ID: userRow.ID, Name: userRow.Name}
 }
 
-type meResponse struct {
-	User     userResponse     `json:"user"`
-	Families []familyResponse `json:"families"`
+// userEnvelope is the body of responses that return the current user.
+type userEnvelope struct {
+	User userResponse `json:"user"`
 }
 
-func handleGetMe(userService *user.Service, familyService *family.Service) apiHandler {
+func handleGetMe(userService *user.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		userID := sessionFrom(ctx).UserID
@@ -35,23 +34,12 @@ func handleGetMe(userService *user.Service, familyService *family.Service) apiHa
 		if err != nil {
 			return err
 		}
-		families, err := familyService.ListForUser(ctx, userID)
-		if err != nil {
-			return err
-		}
-		return writeJSON(w, http.StatusOK, meResponse{
-			User:     newUserResponse(currentUser),
-			Families: mapSlice(families, newFamilyResponse),
-		})
+		return writeJSON(w, http.StatusOK, userEnvelope{User: newUserResponse(currentUser)})
 	}
 }
 
 type patchMeRequest struct {
 	Name string `json:"name" mod:"trim" validate:"required,max=100"`
-}
-
-type patchMeResponse struct {
-	User userResponse `json:"user"`
 }
 
 func handlePatchMe(userService *user.Service) apiHandler {
@@ -67,6 +55,6 @@ func handlePatchMe(userService *user.Service) apiHandler {
 		if err != nil {
 			return err
 		}
-		return writeJSON(w, http.StatusOK, patchMeResponse{User: newUserResponse(renamed)})
+		return writeJSON(w, http.StatusOK, userEnvelope{User: newUserResponse(renamed)})
 	}
 }

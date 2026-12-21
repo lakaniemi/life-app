@@ -29,7 +29,7 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth)(handleLogout(authService)))
 
 	mux.Handle("GET /me",
-		withMiddlewares(requireAuth)(handleGetMe(userService, familyService)))
+		withMiddlewares(requireAuth)(handleGetMe(userService)))
 	mux.Handle("PATCH /me",
 		withMiddlewares(requireAuth)(handlePatchMe(userService)))
 
@@ -43,6 +43,8 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth, requireFamilyMembership)(handlePatchFamily(familyService)))
 	mux.Handle("DELETE /families/{familyID}",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleDeleteFamily(familyService)))
+	mux.Handle("GET /families/{familyID}/members",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handleListFamilyMembers(familyService)))
 	mux.Handle("PATCH /families/{familyID}/members/{userID}",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handlePatchFamilyMember(familyService)))
 	mux.Handle("DELETE /families/{familyID}/members/{userID}",

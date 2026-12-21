@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-
-	"github.com/lakaniemi/life-app/api/internal/family"
 )
 
 func TestGetMe(t *testing.T) {
@@ -21,24 +19,9 @@ func TestGetMe(t *testing.T) {
 	checkStatus(t, rec, http.StatusOK)
 	got := decode[map[string]any](t, rec)
 	want := map[string]any{
-		"user":     map[string]any{"id": user.ID.String(), "name": "Alice"},
-		"families": []any{},
+		"user": map[string]any{"id": user.ID.String(), "name": "Alice"},
 	}
 	checkDiff(t, "body", want, got)
-}
-
-func TestGetMeListsFamilies(t *testing.T) {
-	t.Parallel()
-	server := newTestServer(t)
-	user, _, token := server.seedUser(t, "Alice")
-	smiths := server.seedFamily(t, "Smiths")
-	server.seedMember(t, smiths.ID, user, family.RoleMember)
-
-	rec := server.do(t, http.MethodGet, "/me", token, nil)
-
-	checkStatus(t, rec, http.StatusOK)
-	want := []familyResponse{{ID: smiths.ID, Name: "Smiths", Role: family.RoleMember}}
-	checkDiff(t, "families", want, decode[meResponse](t, rec).Families)
 }
 
 func TestPatchMe(t *testing.T) {
@@ -52,9 +35,9 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": "  Alicia  "})
 
 		checkStatus(t, rec, http.StatusOK)
-		want := patchMeResponse{User: userResponse{ID: user.ID, Name: "Alicia"}}
-		checkDiff(t, "body", want, decode[patchMeResponse](t, rec))
-		me := decode[meResponse](t, server.do(t, http.MethodGet, "/me", token, nil))
+		want := userEnvelope{User: userResponse{ID: user.ID, Name: "Alicia"}}
+		checkDiff(t, "body", want, decode[userEnvelope](t, rec))
+		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", token, nil))
 		if me.User.Name != "Alicia" {
 			t.Errorf("GET /me name = %q, want %q", me.User.Name, "Alicia")
 		}
