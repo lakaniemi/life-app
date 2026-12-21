@@ -5,6 +5,7 @@
     "editName": "Edit name",
     "name": "Name",
     "renameFailed": "Couldn't save your name.",
+    "family": "Family",
     "signOut": "Sign out"
   },
   "appUpdate": {
