@@ -5,7 +5,7 @@ import { IconButton, List, Text, useTheme } from "react-native-paper";
 
 import { useCurrentUser, useRenameCurrentUser } from "@/features/session/api";
 import { useSession } from "@/features/session/session-provider";
-import { UserAvatar } from "@/features/session/user-avatar";
+import { UserAvatar } from "@/ui/user-avatar";
 import { NameDialog } from "@/ui/name-dialog";
 import { Screen } from "@/ui/screen";
 
@@ -35,9 +35,7 @@ export const AccountPanel = () => {
           </View>
         )}
       </View>
-      <View
-        style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}
-      >
+      <View style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}>
         <List.Item
           title={t("account.signOut")}
           left={(props) => <List.Icon {...props} icon="logout" />}
