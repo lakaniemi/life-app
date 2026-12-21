@@ -10,7 +10,12 @@ import type { ReactNode } from "react";
 import { apiFetch } from "@/api/client";
 import { shouldPersistQuery } from "@/api/query-client";
 import { createTestQueryClient } from "@/api/test-utils";
-import { familiesSchema, familyKeys, useFamilies } from "@/features/families/api";
+import {
+  familiesSchema,
+  familyKeys,
+  membersSchema,
+  useFamilies,
+} from "@/features/families/api";
 
 jest.mock("@/api/client");
 
@@ -27,6 +32,21 @@ describe("familiesSchema", () => {
     expect(
       familiesSchema.parse({ families: [{ ...family, role: "viewer" }] }),
     ).toEqual({ families: [{ ...family, role: "unknown" }] });
+  });
+});
+
+describe("membersSchema", () => {
+  test("parses a role the app doesn't know yet as unknown", () => {
+    const member = {
+      id: "u1",
+      name: "Ellen",
+      role: "viewer",
+      joinedAt: "2026-12-01T10:00:00Z",
+    };
+
+    expect(membersSchema.parse({ members: [member] })).toEqual({
+      members: [{ ...member, role: "unknown" }],
+    });
   });
 });
 

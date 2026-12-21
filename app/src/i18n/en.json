@@ -32,6 +32,14 @@
     "offline": "You're offline. This will load once you're back online.",
     "refreshFailed": "Couldn't refresh. Showing cached data."
   },
+  "family": {
+    "title": "Family",
+    "rename": "Rename family",
+    "name": "Family name",
+    "renameFailed": "Couldn't rename the family.",
+    "you": "{{name}} (you)",
+    "admin": "Admin"
+  },
   "familySetup": {
     "title": "Let's set up your family",
     "description": "What you plan and track in Life App is shared with your family.",
