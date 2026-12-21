@@ -51,12 +51,13 @@ const RootStack = () => {
               animation: "slide_from_right",
             }}
           />
+          <Stack.Screen name="family" />
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Screen name="update" />
-</Stack.Protected>
+      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>

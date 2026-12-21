@@ -37,8 +37,12 @@
     "rename": "Rename family",
     "name": "Family name",
     "renameFailed": "Couldn't rename the family.",
+    "members": "Members",
     "you": "{{name}} (you)",
-    "admin": "Admin"
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    }
   },
   "familySetup": {
     "title": "Let's set up your family",

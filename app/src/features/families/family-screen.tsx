@@ -1,0 +1,174 @@
+import type { ParseKeys } from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { FlatList, StyleSheet, View } from "react-native";
+import { Divider, IconButton, List, Text, useTheme } from "react-native-paper";
+
+import { errorMessage } from "@/api/error-message";
+import { isWaitingForConnection } from "@/api/query-state";
+import { useActiveFamily } from "@/features/families/active-family";
+import {
+  useFamilyMembers,
+  useRefreshFamily,
+  useRenameFamily,
+  type Member,
+} from "@/features/families/api";
+import { useCurrentUser } from "@/features/session/api";
+import { ErrorState } from "@/ui/error-state";
+import { LoadingState } from "@/ui/loading-state";
+import { NameDialog } from "@/ui/name-dialog";
+import { Screen } from "@/ui/screen";
+import { UserAvatar } from "@/ui/user-avatar";
+
+const roleKeys: Record<Member["role"], ParseKeys | undefined> = {
+  admin: "family.roles.admin",
+  member: "family.roles.member",
+  unknown: undefined,
+};
+
+// The name comes from the active family, so it shows whatever the members
+// query is doing.
+export const FamilyScreen = () => {
+  const { t } = useTranslation();
+
+  return (
+    <Screen>
+      <FamilyName />
+      <List.Subheader>{t("family.members")}</List.Subheader>
+      <Members />
+    </Screen>
+  );
+};
+
+const FamilyName = () => {
+  const { t } = useTranslation();
+  const family = useActiveFamily();
+  const rename = useRenameFamily();
+  const [isRenaming, setIsRenaming] = useState(false);
+
+  return (
+    <View style={styles.nameRow}>
+      <Text variant="headlineSmall" style={styles.name}>
+        {family.name}
+      </Text>
+      {family.role === "admin" && (
+        <IconButton
+          icon="pencil-outline"
+          onPress={() => setIsRenaming(true)}
+          accessibilityLabel={t("family.rename")}
+        />
+      )}
+      {isRenaming && (
+        <NameDialog
+          title={t("family.rename")}
+          label={t("family.name")}
+          initialName={family.name}
+          onSave={(name) => rename.mutate({ familyId: family.id, name })}
+          onClose={() => setIsRenaming(false)}
+        />
+      )}
+    </View>
+  );
+};
+
+const Members = () => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { id: familyId } = useActiveFamily();
+  const members = useFamilyMembers(familyId);
+  const refreshFamily = useRefreshFamily(familyId);
+  const currentUserId = useCurrentUser().data?.user.id;
+  // Not the query's isRefetching, which is also true for silent background
+  // refetches.
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const refresh = async () => {
+    setIsRefreshing(true);
+    await refreshFamily();
+    setIsRefreshing(false);
+  };
+
+  if (isWaitingForConnection(members)) {
+    return <ErrorState message={t("errors.offline")} />;
+  }
+
+  if (members.isPending) {
+    return <LoadingState />;
+  }
+
+  if (members.isLoadingError) {
+    return (
+      <ErrorState
+        message={errorMessage(members.error)}
+        onRetry={() => void members.refetch()}
+      />
+    );
+  }
+
+  return (
+    <FlatList
+      data={members.data.members}
+      keyExtractor={({ id }) => id}
+      renderItem={({ item }) => (
+        <MemberRow member={item} isCurrentUser={item.id === currentUserId} />
+      )}
+      ItemSeparatorComponent={MemberDivider}
+      // Grouped like the account panel's rows.
+      contentContainerStyle={[
+        styles.members,
+        { backgroundColor: colors.elevation.level2 },
+      ]}
+      testID="members"
+      refreshing={isRefreshing}
+      onRefresh={() => void refresh()}
+    />
+  );
+};
+
+type MemberRowProps = {
+  member: Member;
+  isCurrentUser: boolean;
+};
+
+const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
+  const { t } = useTranslation();
+  const roleKey = roleKeys[member.role];
+
+  return (
+    <List.Item
+      title={
+        isCurrentUser ? t("family.you", { name: member.name }) : member.name
+      }
+      left={({ style }) => (
+        <View style={style}>
+          <UserAvatar name={member.name} size={40} />
+        </View>
+      )}
+      description={roleKey && t(roleKey)}
+    />
+  );
+};
+
+// Starts where the names do, after the avatar.
+const MemberDivider = () => <Divider style={styles.divider} />;
+
+const styles = StyleSheet.create({
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingStart: 16,
+    paddingEnd: 4,
+    minHeight: 64,
+  },
+  name: {
+    flex: 1,
+  },
+  members: {
+    marginHorizontal: 16,
+    borderRadius: 24,
+    overflow: "hidden",
+  },
+  divider: {
+    marginStart: 72,
+  },
+});
