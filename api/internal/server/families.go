@@ -105,6 +105,23 @@ func handleGetFamily(familyService *family.Service) apiHandler {
 	}
 }
 
+type listMembersResponse struct {
+	Members []memberResponse `json:"members"`
+}
+
+func handleListFamilyMembers(familyService *family.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+
+		members, err := familyService.ListMembers(ctx, actor)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusOK, listMembersResponse{Members: mapSlice(members, newMemberResponse)})
+	}
+}
+
 type patchFamilyRequest struct {
 	Name string `json:"name" mod:"trim" validate:"required,max=100"`
 }

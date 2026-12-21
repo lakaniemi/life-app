@@ -172,6 +172,20 @@ func (s *Service) Get(ctx context.Context, actor db.FamilyMember) (db.Family, []
 	return familyRow, members, nil
 }
 
+// ListMembers returns the actor's family's members, in the order they joined.
+func (s *Service) ListMembers(ctx context.Context, actor db.FamilyMember) ([]db.ListFamilyMembersRow, error) {
+	members, err := s.queries.ListFamilyMembers(ctx, actor.FamilyID)
+	if err != nil {
+		return nil, fmt.Errorf("list members: %w", err)
+	}
+	// A family always has a member, so none means it was deleted since the
+	// actor's membership was read.
+	if len(members) == 0 {
+		return nil, ErrFamilyNotFound
+	}
+	return members, nil
+}
+
 // Rename renames the actor's family. Only an admin may.
 func (s *Service) Rename(ctx context.Context, actor db.FamilyMember, name string) (db.Family, error) {
 	var renamed db.Family
