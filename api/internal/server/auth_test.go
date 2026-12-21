@@ -57,7 +57,7 @@ func TestGoogleLogin(t *testing.T) {
 		if got.Token == "" || got.User.Name != "Alice" {
 			t.Fatalf("response = %+v, want a token and user Alice", got)
 		}
-		me := decode[meResponse](t, server.do(t, http.MethodGet, "/me", got.Token, nil))
+		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", got.Token, nil))
 		if me.User != got.User {
 			t.Errorf("GET /me user = %+v, want %+v", me.User, got.User)
 		}

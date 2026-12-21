@@ -29,7 +29,7 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth)(handleLogout(authService)))
 
 	mux.Handle("GET /me",
-		withMiddlewares(requireAuth)(handleGetMe(userService, familyService)))
+		withMiddlewares(requireAuth)(handleGetMe(userService)))
 	mux.Handle("PATCH /me",
 		withMiddlewares(requireAuth)(handlePatchMe(userService)))
 
