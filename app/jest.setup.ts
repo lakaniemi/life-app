@@ -1,5 +1,6 @@
 import { notifyManager } from "@tanstack/react-query";
 import { configure } from "@testing-library/react-native";
+import { NativeModules } from "react-native";
 
 // Initializes i18next once, as the root layout does in the app.
 import "@/i18n/i18n";
@@ -8,6 +9,25 @@ import "@/i18n/i18n";
 // wait for: the update would land whenever the timer fires, often outside act.
 // A microtask is within what act waits for.
 notifyManager.setScheduler(queueMicrotask);
+
+type AnimationEndCallback = (result: { finished: boolean }) => void;
+
+// The preset ends native-driven animations 16 ms later, on a real timer. Paper's
+// Menu starts a hide animation when it mounts, and its end stops rendering the
+// menu: a press that came in between opened a menu that then vanished for good.
+// Ending at once leaves no in-between.
+jest
+  .mocked(NativeModules.NativeAnimatedModule.startAnimatingNode)
+  .mockImplementation(
+    (
+      _animationId: number,
+      _nodeTag: number,
+      _config: unknown,
+      endCallback: AnimationEndCallback,
+    ) => {
+      endCallback({ finished: true });
+    },
+  );
 
 // The preset loads modules on first use, so a file's first render also
 // compiles what it shows. On CI's cold cache that can outlast the default 1 s
