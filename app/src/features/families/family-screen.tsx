@@ -123,7 +123,9 @@ const Members = () => {
           <MemberRow
             member={member}
             isCurrentUser={member.id === currentUserId}
-            canManage={role === "admin"}
+            // Until the current user is known, your own row can't be told
+            // apart, and removing yourself would be leaving.
+            canManage={role === "admin" && currentUserId !== undefined}
           />
         </Fragment>
       ))}

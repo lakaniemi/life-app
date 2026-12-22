@@ -319,6 +319,19 @@ describe("the member menu", () => {
     expect(screen.queryByText("Make admin")).toBeNull();
   });
 
+  test("isn't offered until you're known, as your own row can't be told apart", async () => {
+    const me = jest.fn(() => new Promise(() => {}));
+    const fetchApi = apiFetchMock.getMockImplementation();
+    apiFetchMock.mockImplementation((path, schema, options) =>
+      path === "/me" ? me() : fetchApi!(path, schema, options),
+    );
+    await renderScreen();
+    await screen.findByText("Dallas");
+
+    expect(me).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Options for/ })).toBeNull();
+  });
+
   test("isn't on your own row, also with another admin", async () => {
     members = [ellen, kane];
     await renderScreen();
