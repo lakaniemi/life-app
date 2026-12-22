@@ -87,6 +87,46 @@ export const useCreateFamily = () => {
   });
 };
 
+// For a repeated delete: a 404 means an earlier attempt succeeded and only its
+// answer was lost.
+const deleteIgnoringNotFound = async (path: string) => {
+  try {
+    await apiFetch(path, z.void(), { method: "DELETE" });
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) {
+      throw error;
+    }
+  }
+};
+
+// Not optimistic, like creating: it decides which screens the user can reach.
+// Taking the family out of the list lets the route guard open family setup.
+const useLeaveOrDeleteFamily = (path: (familyId: string) => string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (familyId: string) => deleteIgnoringNotFound(path(familyId)),
+    onSuccess: async (_, familyId) => {
+      await queryClient.cancelQueries({ queryKey: familyKeys.list() });
+      queryClient.setQueryData<Families>(
+        familyKeys.list(),
+        (current) =>
+          current && {
+            families: current.families.filter(({ id }) => id !== familyId),
+          },
+      );
+    },
+  });
+};
+
+export const useLeaveFamily = (currentUserId: string) =>
+  useLeaveOrDeleteFamily(
+    (familyId) => `/families/${familyId}/members/${currentUserId}`,
+  );
+
+export const useDeleteFamily = () =>
+  useLeaveOrDeleteFamily((familyId) => `/families/${familyId}`);
+
 export const useFamilyMembers = (familyId: string) =>
   useApiQuery({
     queryKey: familyKeys.members(familyId),
@@ -143,18 +183,8 @@ export const useRemoveMember = (familyId: string) => {
 
   return useOptimisticMutation({
     queryKey: familyKeys.members(familyId),
-    mutationFn: async ({ memberId }: { memberId: string }) => {
-      try {
-        await apiFetch(`/families/${familyId}/members/${memberId}`, z.void(), {
-          method: "DELETE",
-        });
-      } catch (error) {
-        // A retry after the first attempt's answer was lost.
-        if (!(error instanceof ApiError && error.status === 404)) {
-          throw error;
-        }
-      }
-    },
+    mutationFn: ({ memberId }: { memberId: string }) =>
+      deleteIgnoringNotFound(`/families/${familyId}/members/${memberId}`),
     applyChange: (current: Members, { memberId }) => ({
       members: current.members.filter((member) => member.id !== memberId),
     }),

@@ -6,6 +6,7 @@ import { Divider, IconButton, List, Text, useTheme } from "react-native-paper";
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamily } from "@/features/families/active-family";
+import { FamilyActions } from "@/features/families/family-actions";
 import {
   useFamilyMembers,
   useRefreshFamily,
@@ -51,6 +52,7 @@ export const FamilyScreen = () => {
         <FamilyName />
         <List.Subheader>{t("family.members")}</List.Subheader>
         <Members />
+        <FamilyActions />
       </ScrollView>
     </Screen>
   );

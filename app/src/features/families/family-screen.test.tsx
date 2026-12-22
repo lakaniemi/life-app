@@ -62,6 +62,8 @@ let members: (typeof ellen)[];
 let listMembers: jest.Mock;
 let patches: { name: string; succeed: () => void; fail: () => void }[];
 let memberRequests: MemberRequest[];
+let familyDeletes: { succeed: () => void; fail: (error: Error) => void }[];
+let isDeleted: boolean;
 
 const answerMemberRequest = (
   memberId: string,
@@ -99,14 +101,28 @@ beforeEach(() => {
   members = [ellen, dallas];
   patches = [];
   memberRequests = [];
+  familyDeletes = [];
+  isDeleted = false;
   listMembers = jest.fn(() => Promise.resolve({ members }));
   apiFetchMock.mockImplementation((path, _schema, options) => {
     if (path === "/me") {
       return Promise.resolve({ user: { id: "u1", name: "Ellen" } });
     }
     if (path === "/families") {
+      const isMember = !isDeleted && members.some(({ id }) => id === "u1");
       return Promise.resolve({
-        families: [{ id: "f1", name: savedName, role }],
+        families: isMember ? [{ id: "f1", name: savedName, role }] : [],
+      });
+    }
+    if (path === "/families/f1" && options?.method === "DELETE") {
+      return new Promise((resolve, reject) => {
+        familyDeletes.push({
+          succeed: () => {
+            isDeleted = true;
+            resolve(undefined);
+          },
+          fail: reject,
+        });
       });
     }
     if (path === "/families/f1/members") {
@@ -414,5 +430,184 @@ describe("removing a member", () => {
 
     expect(screen.queryByText("Dallas")).toBeNull();
     expect(screen.queryByText("Couldn't remove the member.")).toBeNull();
+  });
+});
+
+const cachedFamilies = (queryClient: ReturnType<typeof createTestQueryClient>) =>
+  queryClient.getQueryData<{ families: unknown[] }>(familyKeys.list())
+    ?.families;
+
+describe("leaving the family", () => {
+  test("isn't offered to the sole member, who can delete it instead", async () => {
+    members = [ellen];
+    await renderScreen();
+    await screen.findByText("Ellen (you)");
+
+    expect(screen.queryByText("Leave family")).toBeNull();
+    expect(screen.getByText("Delete family")).toBeOnTheScreen();
+  });
+
+  test("isn't offered until the members load", async () => {
+    listMembers.mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+
+    expect(await screen.findByText("Delete family")).toBeOnTheScreen();
+    expect(screen.queryByText("Leave family")).toBeNull();
+  });
+
+  test("tells the sole admin to make someone else an admin first", async () => {
+    await renderScreen();
+    await screen.findByText("Dallas");
+
+    await choose("Leave family");
+
+    expect(
+      await screen.findByText("Make someone else an admin first"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Leave" })).toBeNull();
+
+    await press("OK");
+
+    await waitFor(() =>
+      expect(screen.queryByText("Make someone else an admin first")).toBeNull(),
+    );
+    expect(memberRequests).toHaveLength(0);
+  });
+
+  test("asks first, waits for the server, then closes the family", async () => {
+    members = [ellen, kane];
+    const queryClient = createTestQueryClient();
+    await renderScreen(queryClient);
+    await screen.findByText("Kane");
+
+    await choose("Leave family");
+    expect(
+      await screen.findByText("Leave Ripley's family?"),
+    ).toBeOnTheScreen();
+
+    await press("Leave");
+
+    expect(memberRequests).toMatchObject([
+      { method: "DELETE", memberId: "u1" },
+    ]);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
+    );
+    expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
+
+    await act(async () => memberRequests[0].succeed());
+
+    await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
+    expect(cachedFamilies(queryClient)).toEqual([]);
+  });
+
+  test("keeps the dialog open with a message when leaving fails", async () => {
+    members = [ellen, kane];
+    await renderScreen();
+    await screen.findByText("Kane");
+    await choose("Leave family");
+    await press("Leave");
+
+    await act(async () =>
+      memberRequests[0].fail(
+        new ApiError(409, "sole_admin", "A family must keep an admin"),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        "You're now the family's only admin. Make someone else an admin first.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Leave Ripley's family?")).toBeOnTheScreen();
+    expect(screen.getByText("Kane")).toBeOnTheScreen();
+  });
+
+  test("counts a 404 as done, as an earlier attempt left", async () => {
+    members = [ellen, kane];
+    const queryClient = createTestQueryClient();
+    await renderScreen(queryClient);
+    await screen.findByText("Kane");
+    await choose("Leave family");
+    await press("Leave");
+
+    await act(async () =>
+      memberRequests[0].fail(new ApiError(404, "not_found", "Not found")),
+    );
+
+    await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
+    expect(cachedFamilies(queryClient)).toEqual([]);
+  });
+});
+
+describe("deleting the family", () => {
+  test("isn't offered to a member", async () => {
+    role = "member";
+    await renderScreen();
+
+    expect(await screen.findByText("Leave family")).toBeOnTheScreen();
+    expect(screen.queryByText("Delete family")).toBeNull();
+  });
+
+  test("asks first, naming the family, then closes it once deleted", async () => {
+    const queryClient = createTestQueryClient();
+    await renderScreen(queryClient);
+    await screen.findByText("Dallas");
+
+    await choose("Delete family");
+    expect(
+      await screen.findByText("Delete Ripley's family?"),
+    ).toBeOnTheScreen();
+    expect(familyDeletes).toHaveLength(0);
+
+    await press("Delete");
+
+    expect(familyDeletes).toHaveLength(1);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
+    );
+
+    await act(async () => familyDeletes[0].succeed());
+
+    await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
+    expect(cachedFamilies(queryClient)).toEqual([]);
+  });
+
+  test("counts a 404 as done, as an earlier attempt deleted it", async () => {
+    await renderScreen();
+    await screen.findByText("Dallas");
+    await choose("Delete family");
+    await press("Delete");
+
+    await act(async () =>
+      familyDeletes[0].fail(new ApiError(404, "not_found", "Not found")),
+    );
+
+    await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
+  });
+
+  test("shows a failure in the dialog, and forgets it once closed", async () => {
+    await renderScreen();
+    await screen.findByText("Dallas");
+    await choose("Delete family");
+    await press("Delete");
+
+    await act(async () =>
+      familyDeletes[0].fail(new NetworkError("no response")),
+    );
+
+    expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
+    expect(screen.getByText("Delete Ripley's family?")).toBeOnTheScreen();
+
+    await press("Cancel");
+    await waitFor(() =>
+      expect(screen.queryByText("Delete Ripley's family?")).toBeNull(),
+    );
+    await choose("Delete family");
+
+    expect(
+      await screen.findByText("Delete Ripley's family?"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Couldn't connect/)).toBeNull();
   });
 });
