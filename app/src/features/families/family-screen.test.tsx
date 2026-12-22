@@ -176,7 +176,13 @@ describe("FamilyScreen", () => {
     savedName = "Nostromo";
     listMembers.mockResolvedValue({ members: [ellen] });
 
-    await fireEvent(screen.getByTestId("members"), "refresh");
+    // The scroll view's first child is the refresh control, whose test mock
+    // drops a testID.
+    const [refreshControl] = screen.getByTestId("family").children;
+    if (typeof refreshControl === "string") {
+      throw new Error("Expected the refresh control");
+    }
+    await fireEvent(refreshControl, "refresh");
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
     expect(screen.queryByText("Dallas")).toBeNull();

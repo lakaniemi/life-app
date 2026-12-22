@@ -1,7 +1,7 @@
 import type { ParseKeys } from "i18next";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Divider, IconButton, List, Text, useTheme } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
@@ -27,15 +27,37 @@ const roleKeys: Record<Member["role"], ParseKeys | undefined> = {
 };
 
 // The name comes from the active family, so it shows whatever the members
-// query is doing.
+// query is doing. Pulling down anywhere refreshes both.
 export const FamilyScreen = () => {
   const { t } = useTranslation();
+  const { id: familyId } = useActiveFamily();
+  const refreshFamily = useRefreshFamily(familyId);
+  // Not the queries' isRefetching, which is also true for silent background
+  // refetches.
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const refresh = async () => {
+    setIsRefreshing(true);
+    await refreshFamily();
+    setIsRefreshing(false);
+  };
 
   return (
     <Screen>
-      <FamilyName />
-      <List.Subheader>{t("family.members")}</List.Subheader>
-      <Members />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        testID="family"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void refresh()}
+          />
+        }
+      >
+        <FamilyName />
+        <List.Subheader>{t("family.members")}</List.Subheader>
+        <Members />
+      </ScrollView>
     </Screen>
   );
 };
@@ -76,17 +98,7 @@ const Members = () => {
   const { colors } = useTheme();
   const { id: familyId } = useActiveFamily();
   const members = useFamilyMembers(familyId);
-  const refreshFamily = useRefreshFamily(familyId);
   const currentUserId = useCurrentUser().data?.user.id;
-  // Not the query's isRefetching, which is also true for silent background
-  // refetches.
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const refresh = async () => {
-    setIsRefreshing(true);
-    await refreshFamily();
-    setIsRefreshing(false);
-  };
 
   if (isWaitingForConnection(members)) {
     return <ErrorState message={t("errors.offline")} />;
@@ -105,23 +117,22 @@ const Members = () => {
     );
   }
 
+  // Grouped like the account panel's rows. A family is short enough not to
+  // need a virtualized list.
   return (
-    <FlatList
-      data={members.data.members}
-      keyExtractor={({ id }) => id}
-      renderItem={({ item }) => (
-        <MemberRow member={item} isCurrentUser={item.id === currentUserId} />
-      )}
-      ItemSeparatorComponent={MemberDivider}
-      // Grouped like the account panel's rows.
-      contentContainerStyle={[
-        styles.members,
-        { backgroundColor: colors.elevation.level2 },
-      ]}
-      testID="members"
-      refreshing={isRefreshing}
-      onRefresh={() => void refresh()}
-    />
+    <View
+      style={[styles.members, { backgroundColor: colors.elevation.level2 }]}
+    >
+      {members.data.members.map((member, index) => (
+        <Fragment key={member.id}>
+          {index > 0 && <MemberDivider />}
+          <MemberRow
+            member={member}
+            isCurrentUser={member.id === currentUserId}
+          />
+        </Fragment>
+      ))}
+    </View>
   );
 };
 
@@ -153,6 +164,10 @@ const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
 const MemberDivider = () => <Divider style={styles.divider} />;
 
 const styles = StyleSheet.create({
+  // Lets the loading and error states fill the space below the name.
+  content: {
+    flexGrow: 1,
+  },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
