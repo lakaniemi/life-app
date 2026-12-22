@@ -10,11 +10,11 @@ import {
   screen,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { PaperProvider } from "react-native-paper";
 
 import { NetworkError } from "@/api/errors";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 import { SnackbarProvider } from "@/ui/snackbar";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 type Items = Record<string, string>;
 type Change = { id: string; value: string };
@@ -62,13 +62,13 @@ const renderItems = async () => {
     }),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <PaperProvider>
+        <TestPaperProvider>
           <SnackbarProvider>
             <QueryClientProvider client={queryClient}>
               {children}
             </QueryClientProvider>
           </SnackbarProvider>
-        </PaperProvider>
+        </TestPaperProvider>
       ),
     },
   );

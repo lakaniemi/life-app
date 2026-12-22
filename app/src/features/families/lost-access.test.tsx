@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react-native";
-import { PaperProvider } from "react-native-paper";
 
 import { apiFetch, onForbiddenOrNotFound } from "@/api/client";
 import { createTestQueryClient, renderWithQueryClient } from "@/api/test-utils";
@@ -8,6 +7,7 @@ import { familyKeys, useFamilies } from "@/features/families/api";
 import { useNoticeLostAccess } from "@/features/families/lost-access";
 import { createExternalStore, useExternalStore } from "@/lib/external-store";
 import { SnackbarProvider } from "@/ui/snackbar";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 
@@ -31,11 +31,11 @@ const renderListener = async (cached: (typeof ours)[]) => {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(familyKeys.list(), { families: cached });
   await renderWithQueryClient(
-    <PaperProvider>
+    <TestPaperProvider>
       <SnackbarProvider>
         <Listener />
       </SnackbarProvider>
-    </PaperProvider>,
+    </TestPaperProvider>,
     queryClient,
   );
   return queryClient;

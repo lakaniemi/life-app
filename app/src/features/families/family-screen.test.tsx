@@ -6,7 +6,6 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { PaperProvider } from "react-native-paper";
 
 import { apiFetch } from "@/api/client";
 import { ApiError, NetworkError } from "@/api/errors";
@@ -19,6 +18,7 @@ import { familyKeys } from "@/features/families/api";
 import { FamilyScreen } from "@/features/families/family-screen";
 import { useSession } from "@/features/session/session-provider";
 import { SnackbarProvider } from "@/ui/snackbar";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 jest.mock("@/features/session/session-provider", () => ({
@@ -157,7 +157,7 @@ const BehindFamilyGuard = ({ children }: { children: ReactNode }) =>
 
 const renderScreen = (queryClient = createTestQueryClient()) =>
   renderWithQueryClient(
-    <PaperProvider>
+    <TestPaperProvider>
       <SnackbarProvider>
         <ActiveFamilyProvider>
           <BehindFamilyGuard>
@@ -165,7 +165,7 @@ const renderScreen = (queryClient = createTestQueryClient()) =>
           </BehindFamilyGuard>
         </ActiveFamilyProvider>
       </SnackbarProvider>
-    </PaperProvider>,
+    </TestPaperProvider>,
     queryClient,
   );
 
