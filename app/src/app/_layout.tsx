@@ -51,9 +51,6 @@ const RootStack = () => {
               animation: "slide_from_right",
             }}
           />
-          {/* Opened from the account panel. Without a presentation of its own,
-              it would inherit the panel's modal one. It slides in like the
-              panel did. */}
           <Stack.Screen
             name="family"
             options={{ presentation: "card", animation: "slide_from_right" }}
