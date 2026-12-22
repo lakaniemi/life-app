@@ -1,4 +1,5 @@
 import {
+  hashKey,
   useMutation,
   useQuery, // eslint-disable-line no-restricted-imports -- for the root layout, which has no focus to follow
   useQueryClient,
@@ -7,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
+import { ApiError } from "@/api/errors";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
@@ -36,6 +38,9 @@ const memberSchema = z.object({
 export type Member = z.infer<typeof memberSchema>;
 
 export const membersSchema = z.object({ members: z.array(memberSchema) });
+type Members = z.infer<typeof membersSchema>;
+
+const memberEnvelopeSchema = z.object({ member: memberSchema });
 
 // The list isn't just ["families"]: keys match by prefix, so refetching it
 // would also refetch everything inside every family.
@@ -107,6 +112,94 @@ export const useRenameFamily = () => {
       ),
     }),
     failureMessage: t("family.renameFailed"),
+  });
+};
+
+type RoleChange = { memberId: string; role: "admin" | "member" };
+
+const patchMemberRole = (familyId: string, { memberId, role }: RoleChange) =>
+  apiFetch(`/families/${familyId}/members/${memberId}`, memberEnvelopeSchema, {
+    method: "PATCH",
+    body: { role },
+  });
+
+// Someone else's role. Giving up your own is useGiveUpAdminRole.
+export const useChangeMemberRole = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: familyKeys.members(familyId),
+    mutationFn: (change: RoleChange) => patchMemberRole(familyId, change),
+    applyChange: (current: Members, { memberId, role }) => ({
+      members: current.members.map((member) =>
+        member.id === memberId ? { ...member, role } : member,
+      ),
+    }),
+    failureMessage: t("family.roleChangeFailed"),
+  });
+};
+
+export const useRemoveMember = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: familyKeys.members(familyId),
+    mutationFn: async ({ memberId }: { memberId: string }) => {
+      try {
+        await apiFetch(`/families/${familyId}/members/${memberId}`, z.void(), {
+          method: "DELETE",
+        });
+      } catch (error) {
+        // A retry after the first attempt's answer was lost.
+        if (!(error instanceof ApiError && error.status === 404)) {
+          throw error;
+        }
+      }
+    },
+    applyChange: (current: Members, { memberId }) => ({
+      members: current.members.filter((member) => member.id !== memberId),
+    }),
+    failureMessage: t("family.removeFailed"),
+  });
+};
+
+// Not optimistic: it takes away the admin controls, which a rollback would
+// bring back. Your role is in both the families list and the members, so it
+// waits for the server and then sets both.
+export const useGiveUpAdminRole = (familyId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    // The optimistic member changes' scope, so that it's sent after them.
+    scope: { id: hashKey(familyKeys.members(familyId)) },
+    mutationFn: (memberId: string) =>
+      patchMemberRole(familyId, { memberId, role: "member" }),
+    onSuccess: async ({ member: updated }) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: familyKeys.list() }),
+        queryClient.cancelQueries({ queryKey: familyKeys.members(familyId) }),
+      ]);
+      queryClient.setQueryData<Families>(
+        familyKeys.list(),
+        (current) =>
+          current && {
+            families: current.families.map((family) =>
+              family.id === familyId
+                ? { ...family, role: updated.role }
+                : family,
+            ),
+          },
+      );
+      queryClient.setQueryData<Members>(
+        familyKeys.members(familyId),
+        (current) =>
+          current && {
+            members: current.members.map((member) =>
+              member.id === updated.id ? updated : member,
+            ),
+          },
+      );
+    },
   });
 };
 
