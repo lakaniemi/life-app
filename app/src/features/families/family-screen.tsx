@@ -111,10 +111,6 @@ const Members = () => {
     );
   }
 
-  const adminCount = members.data.members.filter(
-    (member) => member.role === "admin",
-  ).length;
-
   // Grouped like the account panel's rows. A family is short enough not to
   // need a virtualized list.
   return (
@@ -128,7 +124,6 @@ const Members = () => {
             member={member}
             isCurrentUser={member.id === currentUserId}
             canManage={role === "admin"}
-            hasOtherAdmin={adminCount - (member.role === "admin" ? 1 : 0) > 0}
           />
         </Fragment>
       ))}
@@ -140,19 +135,17 @@ type MemberRowProps = {
   member: Member;
   isCurrentUser: boolean;
   canManage: boolean;
-  hasOtherAdmin: boolean;
 };
 
-const MemberRow = ({
-  member,
-  isCurrentUser,
-  canManage,
-  hasOtherAdmin,
-}: MemberRowProps) => {
+// An admin manages everyone but themselves: the app doesn't offer giving up
+// your own admin role.
+const MemberRow = ({ member, isCurrentUser, canManage }: MemberRowProps) => {
   const { t } = useTranslation();
+  const hasMenu = canManage && !isCurrentUser;
 
   return (
     <List.Item
+      style={hasMenu ? styles.rowWithMenu : undefined}
       title={
         isCurrentUser ? t("family.you", { name: member.name }) : member.name
       }
@@ -166,17 +159,7 @@ const MemberRow = ({
           ? undefined
           : t(`family.roles.${member.role}`)
       }
-      right={
-        canManage
-          ? () => (
-              <MemberMenu
-                member={member}
-                isCurrentUser={isCurrentUser}
-                hasOtherAdmin={hasOtherAdmin}
-              />
-            )
-          : undefined
-      }
+      right={hasMenu ? () => <MemberMenu member={member} /> : undefined}
     />
   );
 };
@@ -206,5 +189,9 @@ const styles = StyleSheet.create({
   },
   divider: {
     marginStart: 72,
+  },
+  // The menu button brings its own space around the icon.
+  rowWithMenu: {
+    paddingRight: 0,
   },
 });

@@ -54,7 +54,7 @@ type MemberRequest = {
   fail: (error?: Error) => void;
 };
 
-// An API that keeps the family's name, your role and the members. Each PATCH
+// An API that keeps the family's name and the members. Each PATCH
 // and DELETE waits until the test answers it.
 let savedName: string;
 let role: string;
@@ -81,9 +81,6 @@ const answerMemberRequest = (
         members = members.map((member) =>
           member.id === memberId ? { ...member, role: newRole } : member,
         );
-        if (memberId === "u1") {
-          role = newRole;
-        }
         resolve({ member: members.find(({ id }) => id === memberId) });
       },
       fail: (error = new ApiError(500, "internal", "Internal error")) =>
@@ -312,23 +309,24 @@ describe("the member menu", () => {
     expect(screen.getByText("Remove from family")).toBeOnTheScreen();
   });
 
-  test("isn't on your own row while you're the only admin", async () => {
+  test("offers removing the admin role from another admin", async () => {
+    members = [ellen, kane];
+    await renderScreen();
+
+    await openMenu("Kane");
+
+    expect(screen.getByText("Remove admin role")).toBeOnTheScreen();
+    expect(screen.queryByText("Make admin")).toBeNull();
+  });
+
+  test("isn't on your own row, also with another admin", async () => {
+    members = [ellen, kane];
     await renderScreen();
     await screen.findByText("Ellen (you)");
 
     expect(
       screen.queryByRole("button", { name: "Options for Ellen" }),
     ).toBeNull();
-  });
-
-  test("offers only giving up the role on your own row while another admin remains", async () => {
-    members = [ellen, kane];
-    await renderScreen();
-
-    await openMenu("Ellen");
-
-    expect(screen.getByText("Remove admin role")).toBeOnTheScreen();
-    expect(screen.queryByText("Remove from family")).toBeNull();
   });
 });
 
@@ -403,57 +401,5 @@ describe("removing a member", () => {
 
     expect(screen.queryByText("Dallas")).toBeNull();
     expect(screen.queryByText("Couldn't remove the member.")).toBeNull();
-  });
-});
-
-describe("giving up your admin role", () => {
-  const giveUp = async () => {
-    await openMenu("Ellen");
-    await choose("Remove admin role");
-    await press("Give up role");
-  };
-
-  beforeEach(() => {
-    members = [ellen, kane];
-  });
-
-  test("waits in the dialog, then takes away the admin controls", async () => {
-    await renderScreen();
-
-    await giveUp();
-
-    // Paper's Portal passes new props on a render later.
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
-    );
-    expect(screen.getByText("Give up your admin role?")).toBeOnTheScreen();
-    expect(screen.getAllByText("Admin")).toHaveLength(2);
-
-    await act(async () => memberRequests[0].succeed());
-
-    expect(await screen.findByText("Member")).toBeOnTheScreen();
-    await waitFor(() =>
-      expect(screen.queryByText("Give up your admin role?")).toBeNull(),
-    );
-    expect(
-      screen.queryByRole("button", { name: "Options for Kane" }),
-    ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Rename family" })).toBeNull();
-  });
-
-  test("keeps the dialog open with a message when it fails", async () => {
-    await renderScreen();
-    await giveUp();
-
-    await act(async () =>
-      memberRequests[0].fail(new NetworkError("no response")),
-    );
-
-    expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
-    expect(screen.getByText("Give up your admin role?")).toBeOnTheScreen();
-    expect(screen.getAllByText("Admin")).toHaveLength(2);
-    expect(
-      screen.getByRole("button", { name: "Rename family" }),
-    ).toBeOnTheScreen();
   });
 });

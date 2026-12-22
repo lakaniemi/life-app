@@ -53,11 +53,6 @@
       "message": "They lose access to the family, and need a new invite to come back.",
       "confirm": "Remove"
     },
-    "giveUpAdminDialog": {
-      "title": "Give up your admin role?",
-      "message": "You can't undo this yourself. Another admin can make you an admin again.",
-      "confirm": "Give up role"
-    },
     "roleChangeFailed": "Couldn't change the role.",
     "removeFailed": "Couldn't remove the member."
   },

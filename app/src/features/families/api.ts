@@ -1,5 +1,4 @@
 import {
-  hashKey,
   useMutation,
   useQuery, // eslint-disable-line no-restricted-imports -- for the root layout, which has no focus to follow
   useQueryClient,
@@ -117,19 +116,19 @@ export const useRenameFamily = () => {
 
 type RoleChange = { memberId: string; role: "admin" | "member" };
 
-const patchMemberRole = (familyId: string, { memberId, role }: RoleChange) =>
-  apiFetch(`/families/${familyId}/members/${memberId}`, memberEnvelopeSchema, {
-    method: "PATCH",
-    body: { role },
-  });
-
-// Someone else's role. Giving up your own is useGiveUpAdminRole.
+// Someone else's role. The app doesn't offer changing your own, which is in the
+// families list too.
 export const useChangeMemberRole = (familyId: string) => {
   const { t } = useTranslation();
 
   return useOptimisticMutation({
     queryKey: familyKeys.members(familyId),
-    mutationFn: (change: RoleChange) => patchMemberRole(familyId, change),
+    mutationFn: ({ memberId, role }: RoleChange) =>
+      apiFetch(
+        `/families/${familyId}/members/${memberId}`,
+        memberEnvelopeSchema,
+        { method: "PATCH", body: { role } },
+      ),
     applyChange: (current: Members, { memberId, role }) => ({
       members: current.members.map((member) =>
         member.id === memberId ? { ...member, role } : member,
@@ -160,46 +159,6 @@ export const useRemoveMember = (familyId: string) => {
       members: current.members.filter((member) => member.id !== memberId),
     }),
     failureMessage: t("family.removeFailed"),
-  });
-};
-
-// Not optimistic: it takes away the admin controls, which a rollback would
-// bring back. Your role is in both the families list and the members, so it
-// waits for the server and then sets both.
-export const useGiveUpAdminRole = (familyId: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    // The optimistic member changes' scope, so that it's sent after them.
-    scope: { id: hashKey(familyKeys.members(familyId)) },
-    mutationFn: (memberId: string) =>
-      patchMemberRole(familyId, { memberId, role: "member" }),
-    onSuccess: async ({ member: updated }) => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: familyKeys.list() }),
-        queryClient.cancelQueries({ queryKey: familyKeys.members(familyId) }),
-      ]);
-      queryClient.setQueryData<Families>(
-        familyKeys.list(),
-        (current) =>
-          current && {
-            families: current.families.map((family) =>
-              family.id === familyId
-                ? { ...family, role: updated.role }
-                : family,
-            ),
-          },
-      );
-      queryClient.setQueryData<Members>(
-        familyKeys.members(familyId),
-        (current) =>
-          current && {
-            members: current.members.map((member) =>
-              member.id === updated.id ? updated : member,
-            ),
-          },
-      );
-    },
   });
 };
 
