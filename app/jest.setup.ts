@@ -1,7 +1,13 @@
+import { notifyManager } from "@tanstack/react-query";
 import { configure } from "@testing-library/react-native";
 
 // Initializes i18next once, as the root layout does in the app.
 import "@/i18n/i18n";
+
+// TanStack Query tells components of a change in a timeout, which act doesn't
+// wait for: the update would land whenever the timer fires, often outside act.
+// A microtask is within what act waits for.
+notifyManager.setScheduler(queueMicrotask);
 
 // The preset loads modules on first use, so a file's first render also
 // compiles what it shows. On CI's cold cache that can outlast the default 1 s

@@ -46,15 +46,6 @@ const saveItem = ({ id, value }: Change) =>
 
 let queryClient: QueryClient;
 
-// TanStack Query batches its updates to components in a timeout, which act
-// alone doesn't wait for.
-const actAndSettle = (action: () => void = () => undefined) =>
-  act(async () => {
-    action();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-
 const renderItems = async () => {
   const { result } = await renderHook(
     () => ({
@@ -81,18 +72,17 @@ const renderItems = async () => {
       ),
     },
   );
-  await actAndSettle();
   return {
     items: () => result.current.items,
     save: (id: string, value: string) =>
-      actAndSettle(() => result.current.save({ id, value })),
+      act(async () => result.current.save({ id, value })),
   };
 };
 
 const succeed = (index: number) =>
-  actAndSettle(() => requests[index].succeed());
+  act(async () => requests[index].succeed());
 const fail = (index: number, error?: Error) =>
-  actAndSettle(() => requests[index].fail(error));
+  act(async () => requests[index].fail(error));
 
 beforeEach(() => {
   serverItems = { a: "old a", b: "old b" };
@@ -152,7 +142,6 @@ describe("useOptimisticMutation", () => {
     await fail(0);
 
     await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
-    await actAndSettle();
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
 
@@ -234,10 +223,10 @@ describe("useOptimisticMutation", () => {
     fetchItems.mockReturnValueOnce(
       new Promise((resolve) => (answer = resolve)),
     );
-    await actAndSettle(() => void queryClient.invalidateQueries({ queryKey }));
+    await act(async () => void queryClient.invalidateQueries({ queryKey }));
 
     await save("a", "new a");
-    await actAndSettle(() => answer({ a: "old a", b: "old b" }));
+    await act(async () => answer({ a: "old a", b: "old b" }));
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
   });

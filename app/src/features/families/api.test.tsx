@@ -4,7 +4,7 @@ import {
   QueryClientProvider,
   type QueryClient,
 } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import { apiFetch } from "@/api/client";
@@ -83,11 +83,18 @@ describe("useFamilies", () => {
     earlierLaunch.setQueryData(familyKeys.list(), { families: [family] });
     const queryClient = createTestQueryClient();
     hydrate(queryClient, persist(earlierLaunch));
-    apiFetchMock.mockResolvedValue({ families: [] });
+    let answerRefetch = (_: { families: never[] }) => {};
+    apiFetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        answerRefetch = resolve;
+      }),
+    );
 
     const { result } = await render(queryClient);
     expect(result.current.data?.families).toHaveLength(1);
-    await waitFor(() => expect(result.current.data?.families).toEqual([]));
+
+    await act(async () => answerRefetch({ families: [] }));
+    expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);
   });
