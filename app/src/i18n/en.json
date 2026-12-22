@@ -22,6 +22,7 @@
   "common": {
     "cancel": "Cancel",
     "loading": "Loading",
+    "ok": "OK",
     "retry": "Retry",
     "save": "Save"
   },
@@ -54,7 +55,27 @@
       "confirm": "Remove"
     },
     "roleChangeFailed": "Couldn't change the role.",
-    "removeFailed": "Couldn't remove the member."
+    "removeFailed": "Couldn't remove the member.",
+    "leave": "Leave family",
+    "leaveDialog": {
+      "title": "Leave {{name}}?",
+      "message": "You lose access to the family, and need a new invite to come back.",
+      "confirm": "Leave"
+    },
+    "soleAdminDialog": {
+      "title": "Make someone else an admin first",
+      "message": "You're the family's only admin. Make another member an admin, and then you can leave."
+    },
+    "leaveErrors": {
+      "sole_admin": "You're now the family's only admin. Make someone else an admin first.",
+      "sole_member": "You're now the family's only member. Delete the family instead."
+    },
+    "delete": "Delete family",
+    "deleteDialog": {
+      "title": "Delete {{name}}?",
+      "message": "All of the family's data is deleted, for every member. This can't be undone.",
+      "confirm": "Delete"
+    }
   },
   "familySetup": {
     "title": "Let's set up your family",
