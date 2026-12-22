@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "react-native-paper";
 
+import { FamilyRow } from "@/features/families/family-row";
 import { AccountPanel } from "@/features/session/account-panel";
 
 const AccountRoute = () => {
@@ -24,7 +25,7 @@ const AccountRoute = () => {
           ),
         }}
       />
-      <AccountPanel />
+      <AccountPanel familyRow={<FamilyRow />} />
     </>
   );
 };

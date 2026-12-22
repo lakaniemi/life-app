@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 
-import { UserAvatar } from "@/features/session/user-avatar";
+import { UserAvatar } from "@/ui/user-avatar";
 
 describe("UserAvatar", () => {
   test("shows the first letter of the name, in upper case", async () => {

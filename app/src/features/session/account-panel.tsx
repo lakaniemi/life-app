@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { IconButton, List, Text, useTheme } from "react-native-paper";
 
 import { useCurrentUser, useRenameCurrentUser } from "@/features/session/api";
 import { useSession } from "@/features/session/session-provider";
-import { UserAvatar } from "@/features/session/user-avatar";
 import { NameDialog } from "@/ui/name-dialog";
 import { Screen } from "@/ui/screen";
+import { UserAvatar } from "@/ui/user-avatar";
 
-export const AccountPanel = () => {
+type AccountPanelProps = {
+  // Given by the route, so that this feature doesn't import families.
+  familyRow: ReactNode;
+};
+
+export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { signOut } = useSession();
@@ -38,6 +43,7 @@ export const AccountPanel = () => {
       <View
         style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}
       >
+        {familyRow}
         <List.Item
           title={t("account.signOut")}
           left={(props) => <List.Icon {...props} icon="logout" />}

@@ -5,6 +5,7 @@
     "editName": "Edit name",
     "name": "Name",
     "renameFailed": "Couldn't save your name.",
+    "family": "Family",
     "signOut": "Sign out"
   },
   "appUpdate": {
@@ -31,6 +32,18 @@
     "network": "Couldn't connect. Check your connection and try again.",
     "offline": "You're offline. This will load once you're back online.",
     "refreshFailed": "Couldn't refresh. Showing cached data."
+  },
+  "family": {
+    "title": "Family",
+    "rename": "Rename family",
+    "name": "Family name",
+    "renameFailed": "Couldn't rename the family.",
+    "members": "Members",
+    "you": "{{name}} (you)",
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    }
   },
   "familySetup": {
     "title": "Let's set up your family",

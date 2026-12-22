@@ -11,8 +11,8 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
 | Sign-in | [sign-in.md](sign-in.md) | built |
-| Families, members and invites | [families.md](families.md) | in progress: API and family setup built, the rest of the app not |
-| App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel with editing the name built; the panel's family row and settings not |
+| Families, members and invites | [families.md](families.md) | in progress: API, family setup and the family screen with members and rename built; roles, removing, leaving, deleting and invites in the app not |
+| App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
 | Shopping | [shopping.md](shopping.md) | specified |
 
 Unrefined ideas go in [ideas.md](ideas.md).
@@ -27,7 +27,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: edit your name in the panel. The app's first mutation, so it also sets the mutation defaults and makes sign-out clear the snackbars, and its name dialog is reused for renaming a family
    - [x] App: family setup, where a user without a family creates one, and the active family (the route guard, `useActiveFamily`). Adds `expo-crypto` for UUIDs, so the dev build needs rebuilding
    - [x] API: one resource per GET, for the family screen: a members list route, `GET /families/{id}` without its members and `GET /me` without the families
-   - [ ] App: the family screen with members and rename, opened from the panel's family row. Members come from `GET /families/{id}/members`, and the name and your role from the active family
+   - [x] App: the family screen with members and rename, opened from the panel's family row. Members come from `GET /families/{id}/members`, and the name and your role from the active family
    - [ ] App: change roles and remove members
    - [ ] App: leave and delete the family, and handle losing access to it
 

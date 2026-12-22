@@ -3,7 +3,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import {
   act,
   fireEvent,
@@ -15,6 +15,7 @@ import { PaperProvider } from "react-native-paper";
 import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import AccountRoute from "@/app/account";
+import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
 import { useSession } from "@/features/session/session-provider";
 import { SnackbarProvider } from "@/ui/snackbar";
@@ -22,6 +23,9 @@ import { SnackbarProvider } from "@/ui/snackbar";
 jest.mock("@/api/client");
 jest.mock("@/features/session/session-provider", () => ({
   useSession: jest.fn(),
+}));
+jest.mock("@/features/families/active-family", () => ({
+  useActiveFamily: () => ({ id: "f1", name: "Ripley's family", role: "admin" }),
 }));
 
 const apiFetchMock = jest.mocked(apiFetch);
@@ -59,6 +63,7 @@ const renderApp = () => {
     ),
     index: AccountButton,
     account: AccountRoute,
+    family: FamilyRoute,
   });
 };
 
@@ -129,6 +134,25 @@ describe("AccountPanel", () => {
 
     expect(screen.queryByText("Offline · showing cached data")).toBeNull();
     await act(async () => onlineManager.setOnline(true));
+  });
+
+  test("opens the family screen from the family's row, and back returns to the panel", async () => {
+    apiFetchMock.mockImplementation((path) =>
+      Promise.resolve(
+        path === "/me"
+          ? { user: { id: "u1", name: "Ellen" } }
+          : { members: [] },
+      ),
+    );
+    const app = await renderApp();
+    await openPanel();
+
+    await fireEvent.press(screen.getByText("Ripley's family"));
+
+    expect(app.getPathname()).toBe("/family");
+    await act(async () => router.back());
+    expect(app.getPathname()).toBe("/account");
+    expect(screen.getByText("Sign out")).toBeOnTheScreen();
   });
 
   test("signs out", async () => {

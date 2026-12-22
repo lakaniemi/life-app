@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 import { TouchableRipple } from "react-native-paper";
 
 import { useCurrentUser } from "@/features/session/api";
-import { UserAvatar } from "@/features/session/user-avatar";
+import { UserAvatar } from "@/ui/user-avatar";
 
 export const AccountButton = () => {
   const { t } = useTranslation();
