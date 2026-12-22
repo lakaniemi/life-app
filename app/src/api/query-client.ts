@@ -62,7 +62,8 @@ export const createQueryClient = () =>
   });
 
 // Only for queries that still have data to show: with nothing cached, the
-// screen shows ErrorState itself.
+// screen shows ErrorState itself. A 403 or 404 is left to the feature that
+// owns the path (see onForbiddenOrNotFound), as it can mean lost access.
 export const subscribeToRefreshErrors = (
   queryClient: QueryClient,
   onRefreshError: () => void,
@@ -74,6 +75,13 @@ export const subscribeToRefreshErrors = (
       return;
     }
     if (event.query.state.data === undefined) {
+      return;
+    }
+    const { error } = event.action;
+    if (
+      error instanceof ApiError &&
+      (error.status === 403 || error.status === 404)
+    ) {
       return;
     }
     const now = Date.now();

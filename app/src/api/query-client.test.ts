@@ -155,4 +155,20 @@ describe("subscribeToRefreshErrors", () => {
 
     expect(onRefreshError).toHaveBeenCalledTimes(1);
   });
+
+  test.each([403, 404])(
+    "leaves a %i with cached data to the feature that owns it",
+    async (status) => {
+      queryClient.setQueryData(["item"], "cached");
+
+      await queryClient
+        .fetchQuery({
+          ...failingQuery,
+          queryFn: () => Promise.reject(new ApiError(status, "x", "x")),
+        })
+        .catch(() => {});
+
+      expect(onRefreshError).not.toHaveBeenCalled();
+    },
+  );
 });
