@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { apiFetch } from "@/api/client";
+import { apiFetch, onForbiddenOrNotFound } from "@/api/client";
 import { appCompatLevel, markAppOutdated } from "@/api/compat";
 import { ApiError, NetworkError } from "@/api/errors";
 import { getSessionToken, notifySessionRejected } from "@/api/session-token";
@@ -138,6 +138,50 @@ describe("apiFetch", () => {
       ApiError,
     );
     expect(notifySessionRejected).not.toHaveBeenCalled();
+  });
+
+  test.each([403, 404])("reports a %i with its path", async (status) => {
+    const listener = jest.fn();
+    const unsubscribe = onForbiddenOrNotFound(listener);
+    fetchMock.mockResolvedValue(
+      jsonResponse(status, { error: { code: "x", message: "x" } }),
+    );
+
+    await expect(apiFetch("/items/a", itemSchema)).rejects.toMatchObject({
+      status,
+    });
+    unsubscribe();
+    expect(listener).toHaveBeenCalledWith("/items/a");
+  });
+
+  test.each([400, 500])(
+    "doesn't report a %i as forbidden or not found",
+    async (status) => {
+      const listener = jest.fn();
+      const unsubscribe = onForbiddenOrNotFound(listener);
+      fetchMock.mockResolvedValue(
+        jsonResponse(status, { error: { code: "x", message: "x" } }),
+      );
+
+      await expect(apiFetch("/items/a", itemSchema)).rejects.toBeInstanceOf(
+        ApiError,
+      );
+      unsubscribe();
+      expect(listener).not.toHaveBeenCalled();
+    },
+  );
+
+  test("stops reporting to a listener that unsubscribed", async () => {
+    const listener = jest.fn();
+    onForbiddenOrNotFound(listener)();
+    fetchMock.mockResolvedValue(
+      jsonResponse(404, { error: { code: "not_found", message: "x" } }),
+    );
+
+    await expect(apiFetch("/items/a", itemSchema)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(listener).not.toHaveBeenCalled();
   });
 
   test("marks the app outdated when the API turns it away", async () => {

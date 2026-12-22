@@ -118,6 +118,7 @@ Shared components in `ui/`, used the same way on every screen:
   | A query fails, nothing cached | `ErrorState` with Retry |
   | Offline, nothing cached | `ErrorState` saying so, without Retry (`isWaitingForConnection`): TanStack Query pauses the first fetch and runs it when back online |
   | A query fails, cached data shown | Keep the data, snackbar "Couldn't refresh. Showing cached data." (centrally, from the query cache; at most one per 10 seconds) |
+  | A 403 or 404 inside a family | No "Couldn't refresh": the families list is refetched instead, and says if the family is gone ([Session lifecycle](#5-session-lifecycle)) |
   | An optimistic mutation fails after retries | Roll back, snackbar with Retry |
   | A mutation that waits for the server fails | A message where it was started, in the form or dialog |
   | `400 invalid_body` from a form | Inline errors per field, from `fields` |

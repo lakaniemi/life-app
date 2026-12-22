@@ -23,7 +23,7 @@ const familySchema = z.object({
 export type Family = z.infer<typeof familySchema>;
 
 export const familiesSchema = z.object({ families: z.array(familySchema) });
-type Families = z.infer<typeof familiesSchema>;
+export type Families = z.infer<typeof familiesSchema>;
 
 const familyEnvelopeSchema = z.object({ family: familySchema });
 

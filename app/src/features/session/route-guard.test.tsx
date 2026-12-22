@@ -9,6 +9,7 @@ import { createTestQueryClient } from "@/api/test-utils";
 import RootLayout from "@/app/_layout";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys } from "@/features/families/api";
+import { SnackbarProvider } from "@/ui/snackbar";
 
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
@@ -16,7 +17,9 @@ jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
 const passThrough = ({ children }: { children: ReactNode }) => children;
 let mockQueryClient: QueryClient;
 const mockProviders = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={mockQueryClient}>{children}</QueryClientProvider>
+  <QueryClientProvider client={mockQueryClient}>
+    <SnackbarProvider>{children}</SnackbarProvider>
+  </QueryClientProvider>
 );
 jest.mock("@/ui/app-providers", () => ({
   AppProviders: (props: { children: ReactNode }) => mockProviders(props),

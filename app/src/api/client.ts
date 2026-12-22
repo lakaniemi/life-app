@@ -16,6 +16,17 @@ const requestTimeoutMs = 15_000;
 
 const unauthorizedCode = "unauthorized";
 
+const forbiddenOrNotFoundListeners = new Set<(path: string) => void>();
+
+// api/ doesn't know what a path's 403 or 404 means, so the features that do
+// register here.
+export const onForbiddenOrNotFound = (listener: (path: string) => void) => {
+  forbiddenOrNotFoundListeners.add(listener);
+  return () => {
+    forbiddenOrNotFoundListeners.delete(listener);
+  };
+};
+
 const errorEnvelopeSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -54,6 +65,9 @@ export const apiFetch = async <T>(
     // such as a proxy.
     if (error.status === 401 && error.code === unauthorizedCode && token) {
       notifySessionRejected(token);
+    }
+    if (error.status === 403 || error.status === 404) {
+      forbiddenOrNotFoundListeners.forEach((listener) => listener(path));
     }
     throw error;
   }
