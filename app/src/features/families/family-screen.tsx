@@ -1,4 +1,3 @@
-import type { ParseKeys } from "i18next";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -19,12 +18,6 @@ import { LoadingState } from "@/ui/loading-state";
 import { NameDialog } from "@/ui/name-dialog";
 import { Screen } from "@/ui/screen";
 import { UserAvatar } from "@/ui/user-avatar";
-
-const roleKeys: Record<Member["role"], ParseKeys | undefined> = {
-  admin: "family.roles.admin",
-  member: "family.roles.member",
-  unknown: undefined,
-};
 
 // The name comes from the active family, so it shows whatever the members
 // query is doing. Pulling down anywhere refreshes both.
@@ -143,7 +136,6 @@ type MemberRowProps = {
 
 const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
   const { t } = useTranslation();
-  const roleKey = roleKeys[member.role];
 
   return (
     <List.Item
@@ -155,7 +147,11 @@ const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
           <UserAvatar name={member.name} size={40} />
         </View>
       )}
-      description={roleKey && t(roleKey)}
+      description={
+        member.role === "unknown"
+          ? undefined
+          : t(`family.roles.${member.role}`)
+      }
     />
   );
 };
