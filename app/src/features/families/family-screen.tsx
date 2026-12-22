@@ -12,6 +12,7 @@ import {
   useRenameFamily,
   type Member,
 } from "@/features/families/api";
+import { MemberMenu } from "@/features/families/member-menu";
 import { useCurrentUser } from "@/features/session/api";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
@@ -89,7 +90,7 @@ const FamilyName = () => {
 const Members = () => {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { id: familyId } = useActiveFamily();
+  const { id: familyId, role } = useActiveFamily();
   const members = useFamilyMembers(familyId);
   const currentUserId = useCurrentUser().data?.user.id;
 
@@ -110,6 +111,10 @@ const Members = () => {
     );
   }
 
+  const adminCount = members.data.members.filter(
+    (member) => member.role === "admin",
+  ).length;
+
   // Grouped like the account panel's rows. A family is short enough not to
   // need a virtualized list.
   return (
@@ -122,6 +127,8 @@ const Members = () => {
           <MemberRow
             member={member}
             isCurrentUser={member.id === currentUserId}
+            canManage={role === "admin"}
+            hasOtherAdmin={adminCount - (member.role === "admin" ? 1 : 0) > 0}
           />
         </Fragment>
       ))}
@@ -132,9 +139,16 @@ const Members = () => {
 type MemberRowProps = {
   member: Member;
   isCurrentUser: boolean;
+  canManage: boolean;
+  hasOtherAdmin: boolean;
 };
 
-const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
+const MemberRow = ({
+  member,
+  isCurrentUser,
+  canManage,
+  hasOtherAdmin,
+}: MemberRowProps) => {
   const { t } = useTranslation();
 
   return (
@@ -151,6 +165,17 @@ const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
         member.role === "unknown"
           ? undefined
           : t(`family.roles.${member.role}`)
+      }
+      right={
+        canManage
+          ? () => (
+              <MemberMenu
+                member={member}
+                isCurrentUser={isCurrentUser}
+                hasOtherAdmin={hasOtherAdmin}
+              />
+            )
+          : undefined
       }
     />
   );

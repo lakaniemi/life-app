@@ -1,5 +1,10 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { PaperProvider } from "react-native-paper";
 
@@ -35,12 +40,56 @@ const dallas = {
   joinedAt: "2026-12-02T10:00:00Z",
 };
 
-// An API that keeps the family's name. Each PATCH waits until the test
-// answers it.
+const kane = {
+  id: "u3",
+  name: "Kane",
+  role: "admin",
+  joinedAt: "2026-12-03T10:00:00Z",
+};
+
+type MemberRequest = {
+  method: string | undefined;
+  memberId: string;
+  succeed: () => void;
+  fail: (error?: Error) => void;
+};
+
+// An API that keeps the family's name, your role and the members. Each PATCH
+// and DELETE waits until the test answers it.
 let savedName: string;
 let role: string;
+let members: (typeof ellen)[];
 let listMembers: jest.Mock;
 let patches: { name: string; succeed: () => void; fail: () => void }[];
+let memberRequests: MemberRequest[];
+
+const answerMemberRequest = (
+  memberId: string,
+  options: { method?: string; body?: unknown } | undefined,
+) =>
+  new Promise((resolve, reject) => {
+    memberRequests.push({
+      method: options?.method,
+      memberId,
+      succeed: () => {
+        if (options?.method === "DELETE") {
+          members = members.filter(({ id }) => id !== memberId);
+          resolve(undefined);
+          return;
+        }
+        const { role: newRole } = options?.body as { role: string };
+        members = members.map((member) =>
+          member.id === memberId ? { ...member, role: newRole } : member,
+        );
+        if (memberId === "u1") {
+          role = newRole;
+        }
+        resolve({ member: members.find(({ id }) => id === memberId) });
+      },
+      fail: (error = new ApiError(500, "internal", "Internal error")) =>
+        reject(error),
+    });
+  });
 
 beforeEach(() => {
   jest.mocked(useSession).mockReturnValue({
@@ -50,8 +99,10 @@ beforeEach(() => {
   });
   savedName = "Ripley's family";
   role = "admin";
+  members = [ellen, dallas];
   patches = [];
-  listMembers = jest.fn().mockResolvedValue({ members: [ellen, dallas] });
+  memberRequests = [];
+  listMembers = jest.fn(() => Promise.resolve({ members }));
   apiFetchMock.mockImplementation((path, _schema, options) => {
     if (path === "/me") {
       return Promise.resolve({ user: { id: "u1", name: "Ellen" } });
@@ -63,6 +114,10 @@ beforeEach(() => {
     }
     if (path === "/families/f1/members") {
       return listMembers();
+    }
+    const memberId = /^\/families\/f1\/members\/(\w+)$/.exec(path)?.[1];
+    if (memberId !== undefined) {
+      return answerMemberRequest(memberId, options);
     }
     const { name } = options?.body as { name: string };
     return new Promise((resolve, reject) => {
@@ -226,5 +281,179 @@ describe("renaming the family", () => {
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
     expect(patches[1].name).toBe("Nostromo");
+  });
+});
+
+const openMenu = async (name: string) => {
+  await fireEvent.press(
+    await screen.findByRole("button", { name: `Options for ${name}` }),
+  );
+};
+
+const choose = (item: string) => fireEvent.press(screen.getByText(item));
+
+describe("the member menu", () => {
+  test("isn't offered to a member", async () => {
+    role = "member";
+    await renderScreen();
+    await screen.findByText("Dallas");
+
+    expect(
+      screen.queryByRole("button", { name: "Options for Dallas" }),
+    ).toBeNull();
+  });
+
+  test("offers an admin to change someone else's role or remove them", async () => {
+    await renderScreen();
+
+    await openMenu("Dallas");
+
+    expect(screen.getByText("Make admin")).toBeOnTheScreen();
+    expect(screen.getByText("Remove from family")).toBeOnTheScreen();
+  });
+
+  test("isn't on your own row while you're the only admin", async () => {
+    await renderScreen();
+    await screen.findByText("Ellen (you)");
+
+    expect(
+      screen.queryByRole("button", { name: "Options for Ellen" }),
+    ).toBeNull();
+  });
+
+  test("offers only giving up the role on your own row while another admin remains", async () => {
+    members = [ellen, kane];
+    await renderScreen();
+
+    await openMenu("Ellen");
+
+    expect(screen.getByText("Remove admin role")).toBeOnTheScreen();
+    expect(screen.queryByText("Remove from family")).toBeNull();
+  });
+});
+
+describe("changing someone else's role", () => {
+  test("shows at once and keeps it when saved", async () => {
+    await renderScreen();
+    await openMenu("Dallas");
+
+    await choose("Make admin");
+
+    expect(screen.getAllByText("Admin")).toHaveLength(2);
+    expect(memberRequests).toMatchObject([
+      { method: "PATCH", memberId: "u2" },
+    ]);
+
+    await act(async () => memberRequests[0].succeed());
+
+    expect(screen.getAllByText("Admin")).toHaveLength(2);
+    expect(screen.queryByText("Couldn't change the role.")).toBeNull();
+  });
+
+  test("is undone when saving fails, and Retry saves it again", async () => {
+    await renderScreen();
+    await openMenu("Dallas");
+    await choose("Make admin");
+
+    await act(async () => memberRequests[0].fail());
+
+    expect(screen.getAllByText("Admin")).toHaveLength(1);
+    expect(screen.getByText("Couldn't change the role.")).toBeOnTheScreen();
+
+    await press("Retry");
+
+    await waitFor(() => expect(screen.getAllByText("Admin")).toHaveLength(2));
+    expect(memberRequests).toHaveLength(2);
+  });
+});
+
+describe("removing a member", () => {
+  test("asks first, then removes them at once", async () => {
+    await renderScreen();
+    await openMenu("Dallas");
+
+    await choose("Remove from family");
+
+    expect(screen.getByText("Remove Dallas?")).toBeOnTheScreen();
+    expect(memberRequests).toHaveLength(0);
+
+    await press("Remove");
+
+    expect(screen.queryByText("Dallas")).toBeNull();
+    expect(screen.queryByText("Remove Dallas?")).toBeNull();
+    expect(memberRequests).toMatchObject([
+      { method: "DELETE", memberId: "u2" },
+    ]);
+
+    await act(async () => memberRequests[0].succeed());
+
+    expect(screen.queryByText("Dallas")).toBeNull();
+  });
+
+  test("counts a 404 as done, as an earlier attempt removed them", async () => {
+    await renderScreen();
+    await openMenu("Dallas");
+    await choose("Remove from family");
+    await press("Remove");
+
+    members = [ellen];
+    await act(async () =>
+      memberRequests[0].fail(new ApiError(404, "not_found", "Not found")),
+    );
+
+    expect(screen.queryByText("Dallas")).toBeNull();
+    expect(screen.queryByText("Couldn't remove the member.")).toBeNull();
+  });
+});
+
+describe("giving up your admin role", () => {
+  const giveUp = async () => {
+    await openMenu("Ellen");
+    await choose("Remove admin role");
+    await press("Give up role");
+  };
+
+  beforeEach(() => {
+    members = [ellen, kane];
+  });
+
+  test("waits in the dialog, then takes away the admin controls", async () => {
+    await renderScreen();
+
+    await giveUp();
+
+    // Paper's Portal passes new props on a render later.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
+    );
+    expect(screen.getByText("Give up your admin role?")).toBeOnTheScreen();
+    expect(screen.getAllByText("Admin")).toHaveLength(2);
+
+    await act(async () => memberRequests[0].succeed());
+
+    expect(await screen.findByText("Member")).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText("Give up your admin role?")).toBeNull(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Options for Kane" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rename family" })).toBeNull();
+  });
+
+  test("keeps the dialog open with a message when it fails", async () => {
+    await renderScreen();
+    await giveUp();
+
+    await act(async () =>
+      memberRequests[0].fail(new NetworkError("no response")),
+    );
+
+    expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
+    expect(screen.getByText("Give up your admin role?")).toBeOnTheScreen();
+    expect(screen.getAllByText("Admin")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Rename family" }),
+    ).toBeOnTheScreen();
   });
 });
