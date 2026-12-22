@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API, family setup and the family screen with members and rename built; roles, removing, leaving, deleting and invites in the app not)
+Status: in progress (API, family setup and the family screen with members, rename, roles and removing built; leaving, deleting and invites in the app not)
 
 ## Why
 
@@ -52,7 +52,7 @@ App (App families slice):
 - While a family is being created, the button shows progress and can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
 - The account panel shows the family's name, and tapping it opens the family screen. Going back from there returns to the panel.
 - A member sees no way to rename the family, change roles, remove anyone or delete the family.
-- A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
+- A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry. Giving up your own admin role is the exception: it waits in its dialog, like leaving.
 - Removing a member and giving up your own admin role ask for confirmation. Changing someone else's role doesn't.
 - The sole admin isn't offered a way to give up the role, and leaving tells them to make someone else an admin first.
 - Leaving or deleting shows progress in the dialog until the server confirms, then family setup. A failure stays in the dialog with a message.
@@ -70,7 +70,7 @@ App, joining and inviting: written when the App invites slice is planned.
   - Removing a member asks for confirmation, because they lose access and need a new invite to return. So does giving up your own admin role, because you can't undo it yourself. Changing someone else's role happens at once.
 - **Leave:** shown while the family has other members. It asks for confirmation. The sole admin is told to make someone else an admin first instead.
 - **Delete family:** shown to admins. The confirmation names the family and says that all of its data is deleted, for every member.
-- **Waiting for the server:** creating, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
+- **Waiting for the server:** creating, leaving and deleting decide which screens the user can reach, and giving up your own admin role decides what you may do, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
 - **Invite:** a single "Invite a member" button for admins. It shows the invite as a QR code with a button to share the link. Closing the screen leaves the invite to expire.
 - **Join:** scan the QR code, or open the link from another app. Some chat apps don't make `lifeapp://` links tappable, so "Join with an invite" also accepts a pasted link. The preview shows the family's name before confirming.
 - **Join preview states:**
@@ -89,4 +89,4 @@ App, joining and inviting: written when the App invites slice is planned.
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`) and the admins' member menu (`member-menu.tsx`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
