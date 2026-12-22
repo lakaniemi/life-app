@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import { useFamilies, type Family } from "@/features/families/api";
+import { useNoticeLostAccess } from "@/features/families/lost-access";
 import { useSession } from "@/features/session/session-provider";
 
 const ActiveFamilyContext = createContext<Family | null>(null);
@@ -10,6 +11,7 @@ const ActiveFamilyContext = createContext<Family | null>(null);
 export const ActiveFamilyProvider = ({ children }: { children: ReactNode }) => {
   const isSignedIn = useSession().status === "signedIn";
   const families = useFamilies({ enabled: isSignedIn });
+  useNoticeLostAccess();
   // Signing out clears the cache, but this query keeps its last result.
   const activeFamily = isSignedIn ? families.data?.families.at(0) : undefined;
 
