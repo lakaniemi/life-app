@@ -29,6 +29,24 @@ jest
     },
   );
 
+// A warning or an error that no test expected fails the test, so the logs stay
+// quiet and a new one gets looked at. A test that expects one mocks the method
+// itself, which replaces this.
+let unexpectedLogs: string[] = [];
+
+beforeEach(() => {
+  unexpectedLogs = [];
+  for (const method of ["error", "warn"] as const) {
+    jest.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+      unexpectedLogs.push(`console.${method}: ${args.map(String).join(" ")}`);
+    });
+  }
+});
+
+afterEach(() => {
+  expect(unexpectedLogs).toEqual([]);
+});
+
 // The preset loads modules on first use, so a file's first render also
 // compiles what it shows. On CI's cold cache that can outlast the default 1 s
 // of findBy and waitFor. Under Jest's 5 s test timeout, so a missing element
