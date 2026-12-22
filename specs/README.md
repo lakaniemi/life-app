@@ -11,7 +11,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
 | Sign-in | [sign-in.md](sign-in.md) | built |
-| Families, members and invites | [families.md](families.md) | in progress: API, family setup and the family screen with members and rename built; roles, removing, leaving, deleting and invites in the app not |
+| Families, members and invites | [families.md](families.md) | in progress: API, family setup and the family screen with members, rename, roles and removing built; leaving, deleting and invites in the app not |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
 | Shopping | [shopping.md](shopping.md) | specified |
 
@@ -28,7 +28,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: family setup, where a user without a family creates one, and the active family (the route guard, `useActiveFamily`). Adds `expo-crypto` for UUIDs, so the dev build needs rebuilding
    - [x] API: one resource per GET, for the family screen: a members list route, `GET /families/{id}` without its members and `GET /me` without the families
    - [x] App: the family screen with members and rename, opened from the panel's family row. Members come from `GET /families/{id}/members`, and the name and your role from the active family
-   - [ ] App: change roles and remove members
+   - [x] App: change roles and remove members, except your own role. Adds a confirmation dialog to `ui/`, with a waiting state that leaving and deleting use
    - [ ] App: leave and delete the family, and handle losing access to it
 
    **No app release until App invites is done:** don't bump `app/version.json`. Before that, a second user could only create a family of their own, and would have to delete it before joining another.

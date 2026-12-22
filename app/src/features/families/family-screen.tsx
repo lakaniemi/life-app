@@ -12,6 +12,7 @@ import {
   useRenameFamily,
   type Member,
 } from "@/features/families/api";
+import { MemberMenu } from "@/features/families/member-menu";
 import { useCurrentUser } from "@/features/session/api";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
@@ -89,7 +90,7 @@ const FamilyName = () => {
 const Members = () => {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { id: familyId } = useActiveFamily();
+  const { id: familyId, role } = useActiveFamily();
   const members = useFamilyMembers(familyId);
   const currentUserId = useCurrentUser().data?.user.id;
 
@@ -122,6 +123,9 @@ const Members = () => {
           <MemberRow
             member={member}
             isCurrentUser={member.id === currentUserId}
+            // Until the current user is known, your own row can't be told
+            // apart, and removing yourself would be leaving.
+            canManage={role === "admin" && currentUserId !== undefined}
           />
         </Fragment>
       ))}
@@ -132,13 +136,18 @@ const Members = () => {
 type MemberRowProps = {
   member: Member;
   isCurrentUser: boolean;
+  canManage: boolean;
 };
 
-const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
+// An admin manages everyone but themselves: the app doesn't offer giving up
+// your own admin role.
+const MemberRow = ({ member, isCurrentUser, canManage }: MemberRowProps) => {
   const { t } = useTranslation();
+  const hasMenu = canManage && !isCurrentUser;
 
   return (
     <List.Item
+      style={hasMenu ? styles.rowWithMenu : undefined}
       title={
         isCurrentUser ? t("family.you", { name: member.name }) : member.name
       }
@@ -152,6 +161,7 @@ const MemberRow = ({ member, isCurrentUser }: MemberRowProps) => {
           ? undefined
           : t(`family.roles.${member.role}`)
       }
+      right={hasMenu ? () => <MemberMenu member={member} /> : undefined}
     />
   );
 };
@@ -181,5 +191,9 @@ const styles = StyleSheet.create({
   },
   divider: {
     marginStart: 72,
+  },
+  // The menu button brings its own space around the icon.
+  rowWithMenu: {
+    paddingRight: 0,
   },
 });

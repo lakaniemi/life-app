@@ -43,7 +43,18 @@
     "roles": {
       "admin": "Admin",
       "member": "Member"
-    }
+    },
+    "memberOptions": "Options for {{name}}",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove admin role",
+    "removeMember": "Remove from family",
+    "removeMemberDialog": {
+      "title": "Remove {{name}}?",
+      "message": "They lose access to the family, and need a new invite to come back.",
+      "confirm": "Remove"
+    },
+    "roleChangeFailed": "Couldn't change the role.",
+    "removeFailed": "Couldn't remove the member."
   },
   "familySetup": {
     "title": "Let's set up your family",

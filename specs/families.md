@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API, family setup and the family screen with members and rename built; roles, removing, leaving, deleting and invites in the app not)
+Status: in progress (API, family setup and the family screen with members, rename, roles and removing built; leaving, deleting and invites in the app not)
 
 ## Why
 
@@ -53,8 +53,8 @@ App (App families slice):
 - The account panel shows the family's name, and tapping it opens the family screen. Going back from there returns to the panel.
 - A member sees no way to rename the family, change roles, remove anyone or delete the family.
 - A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
-- Removing a member and giving up your own admin role ask for confirmation. Changing someone else's role doesn't.
-- The sole admin isn't offered a way to give up the role, and leaving tells them to make someone else an admin first.
+- Removing a member asks for confirmation. Changing someone's role doesn't.
+- An admin isn't offered a way to change their own role. The sole admin's leaving tells them to make someone else an admin first.
 - Leaving or deleting shows progress in the dialog until the server confirms, then family setup. A failure stays in the dialog with a message.
 - A user removed by someone else sees "You're no longer in X", then family setup.
 
@@ -66,8 +66,8 @@ App, joining and inviting: written when the App invites slice is planned.
 - **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. The App invites slice adds "Join with an invite" below.
 - **Family screen:** opened from the family's row in the account panel. It shows the name, and the members with their roles, with you marked. It can be pulled down to refresh.
   - Admins can rename the family in a dialog.
-  - Admins get a ⋮ menu on each member: "Make admin" or "Remove admin role", and "Remove from family". On their own row it has only "Remove admin role", and only while another admin remains.
-  - Removing a member asks for confirmation, because they lose access and need a new invite to return. So does giving up your own admin role, because you can't undo it yourself. Changing someone else's role happens at once.
+  - Admins get a ⋮ menu on every member but themselves: "Make admin" or "Remove admin role", and "Remove from family".
+  - Removing a member asks for confirmation, because they lose access and need a new invite to return. Changing a role happens at once.
 - **Leave:** shown while the family has other members. It asks for confirmation. The sole admin is told to make someone else an admin first instead.
 - **Delete family:** shown to admins. The confirmation names the family and says that all of its data is deleted, for every member.
 - **Waiting for the server:** creating, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
@@ -84,9 +84,10 @@ App, joining and inviting: written when the App invites slice is planned.
 - Typing an invite by hand. A QR code and a link cover every case.
 - Several families in the UI, for now.
 - Ownership separate from the admin role.
+- Giving up your own admin role in the app. Another admin can take it away, and leaving doesn't need it. The API allows it.
 
 ## Implementation
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`) and the admins' member menu (`member-menu.tsx`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the remaining PRs are on the [roadmap](README.md#roadmap).

@@ -1,5 +1,13 @@
+import { configure } from "@testing-library/react-native";
+
 // Initializes i18next once, as the root layout does in the app.
 import "@/i18n/i18n";
+
+// The preset loads modules on first use, so a file's first render also
+// compiles what it shows. On CI's cold cache that can outlast the default 1 s
+// of findBy and waitFor. Under Jest's 5 s test timeout, so a missing element
+// still fails as "Unable to find".
+configure({ asyncUtilTimeout: 4000 });
 
 // Tests render without the native safe-area provider that Expo Router sets up
 // in the app, so the library's own mock supplies fixed insets.
