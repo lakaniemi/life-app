@@ -5,7 +5,7 @@ import { apiFetch } from "@/api/client";
 import { ApiError, NetworkError } from "@/api/errors";
 import { createTestQueryClient, renderWithQueryClient } from "@/api/test-utils";
 import { ActiveFamilyProvider } from "@/features/families/active-family";
-import { familyKeys } from "@/features/families/api";
+import { familyKeys, inviteKeys } from "@/features/families/api";
 import { JoinScreen } from "@/features/families/join-screen";
 import { SnackbarProvider } from "@/ui/snackbar";
 import { TestPaperProvider } from "@/ui/test-utils";
@@ -71,8 +71,10 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-const renderJoin = async (token: string | undefined = "t0k3n") => {
-  const queryClient = createTestQueryClient();
+const renderJoin = async (
+  token = "t0k3n",
+  queryClient = createTestQueryClient(),
+) => {
   await renderWithQueryClient(
     <TestPaperProvider>
       <SnackbarProvider>
@@ -196,6 +198,35 @@ describe("JoinScreen", () => {
     );
 
     expect(mockRouter.push).toHaveBeenCalledWith("/family");
+  });
+
+  test("never tells a member of the family to leave another one", async () => {
+    listFamilies.mockResolvedValue({
+      families: [nostromo, { ...sulaco, role: "member" }],
+    });
+
+    await renderJoin();
+
+    expect(
+      await screen.findByText("You're already in this family."),
+    ).toBeOnTheScreen();
+  });
+
+  test("doesn't offer Join from a cached preview of an expired invite", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(
+      inviteKeys.preview("t0k3n"),
+      { family: sulaco },
+      { updatedAt: 0 },
+    );
+    previewInvite.mockRejectedValue(notFound);
+
+    await renderJoin("t0k3n", queryClient);
+
+    expect(
+      await screen.findByText("This invite has expired or isn't valid"),
+    ).toBeOnTheScreen();
+    expectNoJoin();
   });
 });
 

@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Icon, Text, useTheme } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
@@ -37,7 +37,8 @@ const InvitePreview = ({ token }: { token: string }) => {
   const activeFamily = useActiveFamilyIfAny();
   const preview = useInvitePreview(token);
 
-  if (preview.isLoadingError && isNotFound(preview.error)) {
+  // Also with a cached preview, from when the invite still worked.
+  if (isNotFound(preview.error)) {
     return <InvalidInvite />;
   }
 
@@ -67,10 +68,13 @@ const InvitePreview = ({ token }: { token: string }) => {
     return <LoadingState />;
   }
 
+  const invitedFamily = preview.data.family;
+
   return (
     <Invitation
       token={token}
-      invitedFamily={preview.data.family}
+      invitedFamily={invitedFamily}
+      isMember={families.data.families.some(({ id }) => id === invitedFamily.id)}
       activeFamily={activeFamily}
     />
   );
@@ -79,12 +83,15 @@ const InvitePreview = ({ token }: { token: string }) => {
 type InvitationProps = {
   token: string;
   invitedFamily: InvitedFamily;
+  // Of the invited family.
+  isMember: boolean;
   activeFamily: Family | null;
 };
 
 const Invitation = ({
   token,
   invitedFamily,
+  isMember,
   activeFamily,
 }: InvitationProps) => {
   const { t } = useTranslation();
@@ -99,21 +106,33 @@ const Invitation = ({
     return <InvalidInvite />;
   }
 
-  // The joined family becomes the active one just before the mutation is done.
-  if (activeFamily !== null && !acceptInvite.isPending) {
-    return activeFamily.id === invitedFamily.id ? (
+  // Not while joining: the user becomes a member just before the mutation is
+  // done.
+  if (isMember && !acceptInvite.isPending) {
+    return (
       <InvitationLayout
         familyName={invitedFamily.name}
         description={t("join.alreadyMember")}
         actionLabel={t("join.continue")}
         onAction={() => router.dismissTo("/")}
       />
-    ) : (
+    );
+  }
+
+  if (activeFamily !== null && !acceptInvite.isPending) {
+    // Closes the invite first: nothing opens on top of it, or going back would
+    // return to it.
+    const openCurrentFamily = () => {
+      router.dismissTo("/");
+      router.push("/family");
+    };
+
+    return (
       <InvitationLayout
         familyName={invitedFamily.name}
         description={t("join.inAnotherFamily", { name: activeFamily.name })}
         actionLabel={t("join.openCurrentFamily")}
-        onAction={() => router.push("/family")}
+        onAction={openCurrentFamily}
       />
     );
   }
@@ -154,7 +173,7 @@ const InvitationLayout = ({
   const secondaryText = [styles.centered, { color: colors.onSurfaceVariant }];
 
   return (
-    <View style={styles.invitation}>
+    <ScrollView contentContainerStyle={styles.invitation}>
       <Icon source="account-group-outline" size={48} color={colors.primary} />
       <View style={styles.heading}>
         <Text variant="bodyLarge" style={secondaryText}>
@@ -181,7 +200,7 @@ const InvitationLayout = ({
       >
         {actionLabel}
       </Button>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -202,7 +221,8 @@ const isNotFound = (error: Error | null): boolean =>
 
 const styles = StyleSheet.create({
   invitation: {
-    flex: 1,
+    // Fills the screen to center the content, and scrolls when it doesn't fit.
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,

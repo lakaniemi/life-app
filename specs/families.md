@@ -87,7 +87,7 @@ App, joining and inviting (App invites slice):
 - **Join preview:** "You've been invited to join" and the family's name, always the same, and below it what the user can do about it, with one button. An X closes it, to the screen below or, when the link started the app, to Home or family setup.
   - Can join: that what they plan and track is shared with the family, and "Join".
   - Already a member: "You're already in this family.", with "Continue" to Home.
-  - Already in another family: "You can only be in one family at a time. To join, leave or delete Y first, then open the invite again." "Open current family" opens the family screen. The likely case is someone who created a family before getting the invite. The app doesn't offer to switch in one step, because deleting a family's data doesn't belong on a screen about joining.
+  - Already in another family: "You can only be in one family at a time. To join, leave or delete Y first, then open the invite again." "Open current family" closes the invite and opens the family screen, on top of Home. The likely case is someone who created a family before getting the invite. The app doesn't offer to switch in one step, because deleting a family's data doesn't belong on a screen about joining.
   - Unknown or expired invite: only "This invite has expired or isn't valid. Ask for a new one.", because the API doesn't say which family it was for.
 
 ## Non-goals

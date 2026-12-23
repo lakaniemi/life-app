@@ -324,24 +324,41 @@ describe("RootLayout's family guard", () => {
       },
     );
 
-    test("opens setup after leaving another family, on top of the invite, now with Join", async () => {
+    test.each([
+      { when: "while the app runs", initialUrl: "/" },
+      { when: "that started the app", initialUrl: "/join?token=t0k3n" },
+    ])(
+      "opens the current family on top of Home from a link $when",
+      async ({ initialUrl }) => {
+        mockApi([nostromo]);
+        const app = await renderApp(initialUrl);
+        await act(async () => router.navigate("/join?token=t0k3n"));
+
+        await press("Open current family");
+        expect(app.getPathname()).toBe("/family");
+
+        await act(async () => router.back());
+        expect(app.getPathname()).toBe("/");
+        expect(router.canGoBack()).toBe(false);
+      },
+    );
+
+    test("leaves no invite behind when the user leaves their family and joins", async () => {
       mockApi([nostromo]);
       const app = await renderApp("/");
-      await screen.findByText("Home of Nostromo");
       await act(async () => router.push("/join?token=t0k3n"));
       await press("Open current family");
-      expect(app.getPathname()).toBe("/family");
 
+      mockApi([]);
       await act(async () => cacheFamilies([]));
-
       expect(app.getPathname()).toBe("/family-setup");
+      expect(router.canGoBack()).toBe(false);
 
-      await act(async () => router.back());
+      await act(async () => router.push("/join?token=t0k3n"));
+      await press("Join");
 
-      expect(app.getPathname()).toBe("/join");
-      expect(
-        await screen.findByRole("button", { name: "Join" }),
-      ).toBeOnTheScreen();
+      expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
+      expect(router.canGoBack()).toBe(false);
     });
   });
 
