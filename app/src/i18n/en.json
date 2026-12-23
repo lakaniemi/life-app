@@ -1,7 +1,6 @@
 {
   "account": {
     "open": "Account",
-    "close": "Close",
     "editName": "Edit name",
     "name": "Name",
     "renameFailed": "Couldn't save your name.",
@@ -21,6 +20,7 @@
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
     "loading": "Loading",
     "ok": "OK",
     "retry": "Retry",

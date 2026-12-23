@@ -2,6 +2,7 @@ import {
   useMutation,
   useQuery, // eslint-disable-line no-restricted-imports -- for the root layout, which has no focus to follow
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -58,6 +59,22 @@ export const useFamilies = ({ enabled = true } = {}) =>
     meta: { persist: (data) => (data as Families).families.length > 0 },
   });
 
+const addToFamiliesList = async (queryClient: QueryClient, family: Family) => {
+  // A refetch already under way could answer without the family.
+  await queryClient.cancelQueries({ queryKey: familyKeys.list() });
+  // Without a cached list, the user has signed out in the meantime.
+  queryClient.setQueryData<Families>(
+    familyKeys.list(),
+    (current) =>
+      current && {
+        families: [
+          ...current.families.filter(({ id }) => id !== family.id),
+          family,
+        ],
+      },
+  );
+};
+
 // Not optimistic: it decides which screens the user can reach. Repeating it
 // with the same id creates the family only once.
 export const useCreateFamily = () => {
@@ -69,21 +86,7 @@ export const useCreateFamily = () => {
         method: "POST",
         body: newFamily,
       }),
-    onSuccess: async ({ family }) => {
-      // A refetch already under way could answer without the family.
-      await queryClient.cancelQueries({ queryKey: familyKeys.list() });
-      // Without a cached list, the user has signed out in the meantime.
-      queryClient.setQueryData<Families>(
-        familyKeys.list(),
-        (current) =>
-          current && {
-            families: [
-              ...current.families.filter(({ id }) => id !== family.id),
-              family,
-            ],
-          },
-      );
-    },
+    onSuccess: ({ family }) => addToFamiliesList(queryClient, family),
   });
 };
 
