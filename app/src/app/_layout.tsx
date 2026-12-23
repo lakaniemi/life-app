@@ -59,6 +59,7 @@ const RootStack = () => {
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
         </Stack.Protected>
+        <Stack.Screen name="join" />
         <Stack.Screen name="update" />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="/">

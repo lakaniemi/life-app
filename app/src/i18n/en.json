@@ -95,6 +95,19 @@
     },
     "apiVersion": "API version {{version}}"
   },
+  "join": {
+    "title": "Join {{name}}?",
+    "description": "What you plan and track in Life App is shared with the family.",
+    "join": "Join",
+    "alreadyIn": "You're already in {{name}}",
+    "continue": "Continue",
+    "inAnotherFamily": "To join {{name}}, leave or delete your current family first, then open the invite again.",
+    "openFamily": "Open family",
+    "invalid": {
+      "title": "This invite has expired or isn't valid",
+      "description": "Ask for a new one."
+    }
+  },
   "offline": {
     "banner": "Offline · showing cached data"
   },
