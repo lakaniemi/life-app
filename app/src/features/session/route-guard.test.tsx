@@ -329,7 +329,7 @@ describe("RootLayout's family guard", () => {
       const app = await renderApp("/");
       await screen.findByText("Home of Nostromo");
       await act(async () => router.push("/join?token=t0k3n"));
-      await press("Open family");
+      await press("Open current family");
       expect(app.getPathname()).toBe("/family");
 
       await act(async () => cacheFamilies([]));

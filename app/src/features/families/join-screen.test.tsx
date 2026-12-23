@@ -94,7 +94,8 @@ describe("JoinScreen", () => {
   test("names the family, and joins nothing by itself", async () => {
     await renderJoin();
 
-    expect(await screen.findByText("Join Sulaco?")).toBeOnTheScreen();
+    expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
+    expect(screen.getByText("You've been invited to join")).toBeOnTheScreen();
     expect(joinButton()).toBeEnabled();
     expect(accepts).toEqual([]);
   });
@@ -102,7 +103,7 @@ describe("JoinScreen", () => {
   test("escapes the token, which can be anything in a link", async () => {
     await renderJoin("a/b?c");
 
-    await screen.findByText("Join Sulaco?");
+    await screen.findByText("Sulaco");
     expect(requestedPaths()).toContain("/invites/a%2Fb%3Fc");
   });
 
@@ -128,7 +129,7 @@ describe("JoinScreen", () => {
 
     await fireEvent.press(retry);
 
-    expect(await screen.findByText("Join Sulaco?")).toBeOnTheScreen();
+    expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
   });
 
   test("says it's offline, and loads once back online", async () => {
@@ -139,7 +140,7 @@ describe("JoinScreen", () => {
 
     await act(async () => onlineManager.setOnline(true));
 
-    expect(await screen.findByText("Join Sulaco?")).toBeOnTheScreen();
+    expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
   });
 
   test("says that an unknown or expired invite isn't valid", async () => {
@@ -171,8 +172,9 @@ describe("JoinScreen", () => {
     await renderJoin();
 
     expect(
-      await screen.findByText("You're already in Sulaco"),
+      await screen.findByText("You're already in this family."),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Sulaco")).toBeOnTheScreen();
     expectNoJoin();
 
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
@@ -185,15 +187,13 @@ describe("JoinScreen", () => {
 
     await renderJoin();
 
-    expect(
-      await screen.findByText("You're already in Nostromo"),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText(/^To join Sulaco, leave or delete/),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
+    expect(screen.getByText(/leave or delete Nostromo first/)).toBeOnTheScreen();
     expectNoJoin();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Open family" }));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Open current family" }),
+    );
 
     expect(mockRouter.push).toHaveBeenCalledWith("/family");
   });
@@ -202,7 +202,7 @@ describe("JoinScreen", () => {
 describe("joining", () => {
   const renderAndJoin = async () => {
     const queryClient = await renderJoin();
-    await screen.findByText("Join Sulaco?");
+    await screen.findByText("Sulaco");
     await fireEvent.press(joinButton());
     await waitFor(() => expect(joinButton()).toBeDisabled());
     return queryClient;

@@ -96,13 +96,13 @@
     "apiVersion": "API version {{version}}"
   },
   "join": {
-    "title": "Join {{name}}?",
+    "invitedTo": "You've been invited to join",
     "description": "What you plan and track in Life App is shared with the family.",
     "join": "Join",
-    "alreadyIn": "You're already in {{name}}",
+    "alreadyMember": "You're already in this family.",
     "continue": "Continue",
-    "inAnotherFamily": "To join {{name}}, leave or delete your current family first, then open the invite again.",
-    "openFamily": "Open family",
+    "inAnotherFamily": "You can only be in one family at a time. To join, leave or delete {{name}} first, then open the invite again.",
+    "openCurrentFamily": "Open current family",
     "invalid": {
       "title": "This invite has expired or isn't valid",
       "description": "Ask for a new one."

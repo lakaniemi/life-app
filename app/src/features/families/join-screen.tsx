@@ -101,62 +101,71 @@ const Invitation = ({
 
   // The joined family becomes the active one just before the mutation is done.
   if (activeFamily !== null && !acceptInvite.isPending) {
-    const title = t("join.alreadyIn", { name: activeFamily.name });
-
     return activeFamily.id === invitedFamily.id ? (
-      <EmptyState
-        icon="account-check-outline"
-        title={title}
-        action={{
-          label: t("join.continue"),
-          onPress: () => router.dismissTo("/"),
-        }}
+      <InvitationLayout
+        familyName={invitedFamily.name}
+        description={t("join.alreadyMember")}
+        actionLabel={t("join.continue")}
+        onAction={() => router.dismissTo("/")}
       />
     ) : (
-      <EmptyState
-        icon="account-group-outline"
-        title={title}
-        description={t("join.inAnotherFamily", { name: invitedFamily.name })}
-        action={{
-          label: t("join.openFamily"),
-          onPress: () => router.push("/family"),
-        }}
+      <InvitationLayout
+        familyName={invitedFamily.name}
+        description={t("join.inAnotherFamily", { name: activeFamily.name })}
+        actionLabel={t("join.openCurrentFamily")}
+        onAction={() => router.push("/family")}
       />
     );
   }
 
   return (
-    <JoinForm
+    <InvitationLayout
       familyName={invitedFamily.name}
-      onJoin={() => acceptInvite.mutate({ token, family: invitedFamily })}
-      isJoining={acceptInvite.isPending}
+      description={t("join.description")}
+      actionLabel={t("join.join")}
+      onAction={() => acceptInvite.mutate({ token, family: invitedFamily })}
+      isPending={acceptInvite.isPending}
       error={acceptInvite.error}
     />
   );
 };
 
-type JoinFormProps = {
+type InvitationLayoutProps = {
   familyName: string;
-  onJoin: () => void;
-  isJoining: boolean;
-  error: Error | null;
+  description: string;
+  actionLabel: string;
+  onAction: () => void;
+  isPending?: boolean;
+  error?: Error | null;
 };
 
-const JoinForm = ({ familyName, onJoin, isJoining, error }: JoinFormProps) => {
+// The invitation reads the same whatever the user's situation. Only what they
+// can do about it differs.
+const InvitationLayout = ({
+  familyName,
+  description,
+  actionLabel,
+  onAction,
+  isPending = false,
+  error = null,
+}: InvitationLayoutProps) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const secondaryText = [styles.centered, { color: colors.onSurfaceVariant }];
 
   return (
-    <View style={styles.form}>
+    <View style={styles.invitation}>
       <Icon source="account-group-outline" size={48} color={colors.primary} />
-      <Text variant="headlineMedium" style={styles.centered}>
-        {t("join.title", { name: familyName })}
-      </Text>
-      <Text
-        variant="bodyLarge"
-        style={[styles.centered, { color: colors.onSurfaceVariant }]}
-      >
-        {t("join.description")}
+      <View style={styles.heading}>
+        <Text variant="bodyLarge" style={secondaryText}>
+          {t("join.invitedTo")}
+        </Text>
+        <Text variant="headlineMedium" style={styles.centered}>
+          {familyName}
+        </Text>
+      </View>
+      <Text variant="bodyLarge" style={secondaryText}>
+        {description}
       </Text>
       {error !== null && (
         <HelperText type="error" accessibilityLiveRegion="polite">
@@ -165,12 +174,12 @@ const JoinForm = ({ familyName, onJoin, isJoining, error }: JoinFormProps) => {
       )}
       <Button
         mode="contained"
-        onPress={onJoin}
-        loading={isJoining}
-        disabled={isJoining}
+        onPress={onAction}
+        loading={isPending}
+        disabled={isPending}
         style={styles.fullWidth}
       >
-        {t("join.join")}
+        {actionLabel}
       </Button>
     </View>
   );
@@ -192,12 +201,15 @@ const isNotFound = (error: Error | null): boolean =>
   error instanceof ApiError && error.status === 404;
 
 const styles = StyleSheet.create({
-  form: {
+  invitation: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    gap: 16,
+    gap: 24,
+  },
+  heading: {
+    gap: 8,
   },
   centered: {
     textAlign: "center",

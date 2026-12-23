@@ -5,7 +5,7 @@ type EmptyStateProps = {
   // A Material Design Icons name, e.g. "cart-outline".
   icon: string;
   title: string;
-  description?: string;
+  description: string;
   action?: { label: string; onPress: () => void };
 };
 
@@ -23,14 +23,12 @@ export const EmptyState = ({
       <Text variant="titleLarge" style={styles.centered}>
         {title}
       </Text>
-      {description !== undefined && (
-        <Text
-          variant="bodyMedium"
-          style={[styles.centered, { color: colors.onSurfaceVariant }]}
-        >
-          {description}
-        </Text>
-      )}
+      <Text
+        variant="bodyMedium"
+        style={[styles.centered, { color: colors.onSurfaceVariant }]}
+      >
+        {description}
+      </Text>
       {action && (
         <Button mode="contained" onPress={action.onPress} style={styles.action}>
           {action.label}
