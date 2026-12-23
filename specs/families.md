@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, and noticing lost access built; invites in the app not)
+Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, noticing lost access, and joining from an invite link built; the rest of invites in the app not)
 
 ## Why
 
@@ -101,4 +101,4 @@ App, joining and inviting (App invites slice):
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), and leaving and deleting the family (`family-actions.tsx`). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the invites are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), leaving and deleting the family (`family-actions.tsx`), and joining from an invite link (`join-screen.tsx`, the `join` route). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the rest of the invites are on the [roadmap](README.md#roadmap).
