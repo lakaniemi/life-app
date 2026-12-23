@@ -90,6 +90,44 @@ export const useCreateFamily = () => {
   });
 };
 
+const invitedFamilySchema = z.object({ id: z.string(), name: z.string() });
+
+export type InvitedFamily = z.infer<typeof invitedFamilySchema>;
+
+// The API also says whether the user is already a member, but the families list
+// is the app's source for that. A cached preview would be wrong after joining
+// or leaving.
+const invitePreviewSchema = z.object({ family: invitedFamilySchema });
+
+export const inviteKeys = {
+  preview: (token: string) => ["invites", token] as const,
+};
+
+// The token comes from a link, so it can hold anything.
+const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`;
+
+export const useInvitePreview = (token: string) =>
+  useApiQuery({
+    queryKey: inviteKeys.preview(token),
+    queryFn: ({ signal }) =>
+      apiFetch(invitePath(token), invitePreviewSchema, { signal }),
+    // The key holds the token, which lets anyone who has it join.
+    meta: { persist: false },
+  });
+
+// Not optimistic, like creating: it decides which screens the user can reach.
+// Accepting again changes nothing, so a retry is safe.
+export const useAcceptInvite = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ token }: { token: string; family: InvitedFamily }) =>
+      apiFetch(`${invitePath(token)}/accept`, z.void(), { method: "POST" }),
+    onSuccess: (_, { family }) =>
+      addToFamiliesList(queryClient, { ...family, role: "member" }),
+  });
+};
+
 // For a repeated delete: a 404 means an earlier attempt succeeded and only its
 // answer was lost.
 const deleteIgnoringNotFound = async (path: string) => {

@@ -22,9 +22,13 @@ export const ActiveFamilyProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// For the route guard. False also while the families are still unknown.
-export const useHasFamily = (): boolean =>
-  useContext(ActiveFamilyContext) !== null;
+// For screens outside the family guard. Null also while the families are still
+// unknown.
+export const useActiveFamilyIfAny = (): Family | null =>
+  useContext(ActiveFamilyContext);
+
+// For the route guard.
+export const useHasFamily = (): boolean => useActiveFamilyIfAny() !== null;
 
 // For screens behind the route guard, where there always is one.
 export const useActiveFamily = (): Family => {
