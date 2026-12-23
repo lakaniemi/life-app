@@ -82,10 +82,17 @@ const renderApp = (initialUrl: string) =>
       "family-setup": () => <Text>Family setup</Text>,
       update: () => <Text>Update</Text>,
       account: () => <Text>Account panel</Text>,
+      family: () => <Text>Family</Text>,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },
     { initialUrl },
   );
+
+// When a guard removes Home from under the open account panel, the panel is
+// first in the stack for one render. Expo Router warns about that in
+// development, once.
+const expectModalWarning = () =>
+  jest.spyOn(console, "warn").mockImplementation(() => {});
 
 describe("RootLayout's sign-in guard", () => {
   test("shows sign-in to a signed-out user who opens the app", async () => {
@@ -125,6 +132,7 @@ describe("RootLayout's sign-in guard", () => {
   });
 
   test("removes the open account panel when the session ends", async () => {
+    expectModalWarning();
     mockSetStatus("signedIn");
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
@@ -201,6 +209,7 @@ describe("RootLayout's family guard", () => {
   });
 
   test("closes the open account panel too when the family is gone", async () => {
+    expectModalWarning();
     mockSetStatus("signedIn");
     cacheFamilies([nostromo]);
     const app = await renderApp("/");

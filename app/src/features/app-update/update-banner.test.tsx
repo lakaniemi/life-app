@@ -9,6 +9,7 @@ import { router } from "expo-router";
 
 import { renderWithQueryClient } from "@/api/test-utils";
 import { UpdateBanner } from "@/features/app-update/update-banner";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 // The running build is 0.0.5, with versionCode 5.
 jest.mock("expo-application", () => ({
@@ -37,13 +38,20 @@ const respondWith = (body: string, status = 200) =>
 const respondWithRelease = (versionCode: number) =>
   respondWith(JSON.stringify({ version: `0.0.${versionCode}`, versionCode }));
 
+const renderBanner = () =>
+  renderWithQueryClient(
+    <TestPaperProvider>
+      <UpdateBanner />
+    </TestPaperProvider>,
+  );
+
 const banner = () => screen.queryByText(/A new version is available/);
 const findBanner = () => screen.findByText(/A new version is available/);
 
 test("offers a newer release, with the versions on a row of their own", async () => {
   respondWithRelease(6);
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   expect(await findBanner()).toHaveTextContent(
     "A new version is available. Update now?\n" +
@@ -58,7 +66,7 @@ test.each([
 ])("shows nothing for %s release", async (_, versionCode) => {
   respondWithRelease(versionCode);
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(banner()).not.toBeOnTheScreen();
@@ -67,7 +75,7 @@ test.each([
 test("shows nothing without a release", async () => {
   respondWith("Not Found", 404);
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(banner()).not.toBeOnTheScreen();
@@ -76,7 +84,7 @@ test("shows nothing without a release", async () => {
 test("shows nothing for a bad file", async () => {
   respondWith("not json");
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(banner()).not.toBeOnTheScreen();
@@ -85,7 +93,7 @@ test("shows nothing for a bad file", async () => {
 test("shows nothing when the request fails", async () => {
   fetchMock.mockRejectedValue(new TypeError("Network request failed"));
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(banner()).not.toBeOnTheScreen();
@@ -101,7 +109,7 @@ test("doesn't check in a build without a release URL", async () => {
   );
   respondWithRelease(6);
 
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
 
   expect(fetchMock).not.toHaveBeenCalled();
   expect(banner()).not.toBeOnTheScreen();
@@ -109,7 +117,7 @@ test("doesn't check in a build without a release URL", async () => {
 
 test("Later hides the banner", async () => {
   respondWithRelease(6);
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
   await findBanner();
 
   await fireEvent.press(screen.getByRole("button", { name: "Later" }));
@@ -120,7 +128,7 @@ test("Later hides the banner", async () => {
 test("Install opens the install screen", async () => {
   const push = jest.spyOn(router, "push").mockImplementation(() => {});
   respondWithRelease(6);
-  await renderWithQueryClient(<UpdateBanner />);
+  await renderBanner();
   await findBanner();
 
   await fireEvent.press(screen.getByRole("button", { name: "Install" }));
@@ -137,7 +145,7 @@ describe("the throttle", () => {
 
   test("checks again on returning to the foreground only after an hour", async () => {
     respondWithRelease(6);
-    await renderWithQueryClient(<UpdateBanner />);
+    await renderBanner();
     await findBanner();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 

@@ -1,7 +1,51 @@
+import { notifyManager } from "@tanstack/react-query";
 import { configure } from "@testing-library/react-native";
+import { NativeModules } from "react-native";
 
 // Initializes i18next once, as the root layout does in the app.
 import "@/i18n/i18n";
+
+// TanStack Query tells components of a change in a timeout, which act doesn't
+// wait for: the update would land whenever the timer fires, often outside act.
+// A microtask is within what act waits for.
+notifyManager.setScheduler(queueMicrotask);
+
+type AnimationEndCallback = (result: { finished: boolean }) => void;
+
+// The preset ends native-driven animations 16 ms later, on a real timer. Paper's
+// Menu starts a hide animation when it mounts, and its end stops rendering the
+// menu: a press that came in between opened a menu that then vanished for good.
+// Ending at once leaves no in-between.
+jest
+  .mocked(NativeModules.NativeAnimatedModule.startAnimatingNode)
+  .mockImplementation(
+    (
+      _animationId: number,
+      _nodeTag: number,
+      _config: unknown,
+      endCallback: AnimationEndCallback,
+    ) => {
+      endCallback({ finished: true });
+    },
+  );
+
+// A warning or an error that no test expected fails the test, so the logs stay
+// quiet and a new one gets looked at. A test that expects one mocks the method
+// itself, which replaces this.
+let unexpectedLogs: string[] = [];
+
+beforeEach(() => {
+  unexpectedLogs = [];
+  for (const method of ["error", "warn"] as const) {
+    jest.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+      unexpectedLogs.push(`console.${method}: ${args.map(String).join(" ")}`);
+    });
+  }
+});
+
+afterEach(() => {
+  expect(unexpectedLogs).toEqual([]);
+});
 
 // The preset loads modules on first use, so a file's first render also
 // compiles what it shows. On CI's cold cache that can outlast the default 1 s

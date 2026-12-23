@@ -10,7 +10,6 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
-import { PaperProvider } from "react-native-paper";
 
 import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
@@ -19,6 +18,7 @@ import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
 import { useSession } from "@/features/session/session-provider";
 import { SnackbarProvider } from "@/ui/snackbar";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 jest.mock("@/features/session/session-provider", () => ({
@@ -53,13 +53,13 @@ const renderApp = () => {
   });
   return renderRouter({
     _layout: () => (
-      <PaperProvider>
+      <TestPaperProvider>
         <SnackbarProvider>
           <QueryClientProvider client={queryClient}>
             <Stack />
           </QueryClientProvider>
         </SnackbarProvider>
-      </PaperProvider>
+      </TestPaperProvider>
     ),
     index: AccountButton,
     account: AccountRoute,

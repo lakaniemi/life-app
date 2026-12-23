@@ -5,6 +5,7 @@ import { apiFetch } from "@/api/client";
 import { NetworkError } from "@/api/errors";
 import { renderWithQueryClient } from "@/api/test-utils";
 import { HomeScreen } from "@/features/home/home-screen";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 // The running build's versionCode is 5.
@@ -32,6 +33,13 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
+const renderHome = () =>
+  renderWithQueryClient(
+    <TestPaperProvider>
+      <HomeScreen />
+    </TestPaperProvider>,
+  );
+
 describe("HomeScreen", () => {
   test("shows the update banner above whatever state Home is in", async () => {
     fetchMock.mockResolvedValue({
@@ -41,7 +49,7 @@ describe("HomeScreen", () => {
     });
     apiFetchMock.mockReturnValue(new Promise(() => {}));
 
-    await renderWithQueryClient(<HomeScreen />);
+    await renderHome();
 
     expect(
       await screen.findByText(/A new version is available/),
@@ -56,7 +64,7 @@ describe("HomeScreen", () => {
       version: "0123456789abcdef",
     });
 
-    await renderWithQueryClient(<HomeScreen />);
+    await renderHome();
 
     expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
     expect(screen.getByText("API version 0123456")).toBeOnTheScreen();
@@ -70,7 +78,7 @@ describe("HomeScreen", () => {
   test("shows loading until the API answers", async () => {
     apiFetchMock.mockReturnValue(new Promise(() => {}));
 
-    await renderWithQueryClient(<HomeScreen />);
+    await renderHome();
 
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
@@ -83,7 +91,7 @@ describe("HomeScreen", () => {
       version: "0123456",
     });
 
-    await renderWithQueryClient(<HomeScreen />);
+    await renderHome();
 
     expect(
       await screen.findByText(
@@ -104,7 +112,7 @@ describe("HomeScreen", () => {
     });
     onlineManager.setOnline(false);
 
-    await renderWithQueryClient(<HomeScreen />);
+    await renderHome();
 
     expect(
       screen.getByText(

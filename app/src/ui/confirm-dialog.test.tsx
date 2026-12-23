@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { PaperProvider } from "react-native-paper";
 
 import { ConfirmDialog } from "@/ui/confirm-dialog";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 const renderDialog = async (
   props: Partial<Parameters<typeof ConfirmDialog>[0]> = {},
@@ -9,7 +9,7 @@ const renderDialog = async (
   const onConfirm = jest.fn();
   const onClose = jest.fn();
   await render(
-    <PaperProvider>
+    <TestPaperProvider>
       <ConfirmDialog
         title="Remove Dallas?"
         message="They lose access to the family."
@@ -18,7 +18,7 @@ const renderDialog = async (
         onClose={onClose}
         {...props}
       />
-    </PaperProvider>,
+    </TestPaperProvider>,
   );
   return { onConfirm, onClose };
 };
