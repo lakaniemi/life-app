@@ -58,24 +58,35 @@ App (App families slice):
 - Leaving or deleting shows progress in the dialog until the server confirms, then family setup. A failure stays in the dialog with a message.
 - A user removed by someone else sees "You're no longer in X", then family setup.
 
-App, joining and inviting: written when the App invites slice is planned.
+App, joining and inviting (App invites slice):
+
+- An invite link opened while signed out leads to its preview after signing in, whether the app was closed or running. It opens once: signing out and in again doesn't bring it back.
+- The preview names the family, and nothing is joined before the user presses "Join".
+- While joining, the button shows progress and can't be pressed again. A failure stays on the screen with a message, and trying again is safe. Joining opens Home.
+- An invite that expires while its preview is open shows the expired state when the user tries to join.
+- "Join" isn't offered to someone already in the family or in another one, or for an unknown or expired invite. Each of these states has a way out, also when the link started the app.
+- A pasted link works with other text around it. Text without an invite link says so.
+- Opening the scanner asks for the camera, and nothing asks for it before that. If it's refused, the screen says why it's needed and offers to ask again, or to open the system settings once Android no longer asks. Returning from the settings with the camera allowed starts it.
+- A scanned QR code that isn't an invite says so, and scanning goes on. An invite opens its preview once, and going back from there doesn't return to the camera.
+- A member sees no way to invite anyone.
+- Someone who joined while the invite was on screen shows among the members when the admin goes back to the family screen.
 
 ## UI
 
 - **Single family for now.** The app works in one active family (see [app-shell.md](app-shell.md)), which is the user's family. A user can't create or join a second family from the app yet. A family switcher can come later without API changes.
-- **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. The App invites slice adds "Join with an invite" below.
+- **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. The App invites slice adds "Join with an invite" below "Create family". It's offered only here, because someone with a family can't join a second one yet.
 - **Family screen:** opened from the family's row in the account panel. It shows the name, and the members with their roles, with you marked. It can be pulled down to refresh.
   - Admins can rename the family in a dialog.
   - Admins get a ⋮ menu on every member but themselves: "Make admin" or "Remove admin role", and "Remove from family".
   - Removing a member asks for confirmation, because they lose access and need a new invite to return. Changing a role happens at once.
 - **Leave:** shown while the family has other members. It asks for confirmation. The sole admin is told to make someone else an admin first instead.
 - **Delete family:** shown to admins. The confirmation names the family and says that all of its data is deleted, for every member.
-- **Waiting for the server:** creating, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
-- **Invite:** a single "Invite a member" button for admins. It shows the invite as a QR code with a button to share the link. Closing the screen leaves the invite to expire.
-- **Join:** scan the QR code, or open the link from another app. Some chat apps don't make `lifeapp://` links tappable, so "Join with an invite" also accepts a pasted link. The preview shows the family's name before confirming.
-- **Join preview states:**
-  - Already a member: "You're already in X", with "Open family" instead of "Join".
-  - Already in another family: "You're already in a family. Joining a second one isn't supported yet." No "Join" button.
+- **Waiting for the server:** creating, joining, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
+- **Invite:** a single "Invite a member" button for admins, on the family screen. It opens a screen with a new invite as a QR code, how long it works, and a button to share the link. Closing the screen leaves the invite to expire. The QR code is dark on white also in dark mode, because some scanners can't read an inverted one.
+- **Join:** open the link from another app, or "Join with an invite", which scans the QR code or takes a pasted link. Pasting is there because some chat apps don't make `lifeapp://` links tappable, so the shared message also says how to do it. It also works without the camera.
+- **Join preview:** the family's name and "Join". An X closes it, to the screen below or, when the link started the app, to Home or family setup. Its other states:
+  - Already a member: "You're already in X", with "Continue" to Home instead of "Join".
+  - Already in another family: "You're already in Y. To join X, leave or delete your current family first, then open the invite again." A button opens the family screen instead of "Join". The likely case is someone who created a family before getting the invite. The app doesn't offer to switch in one step, because deleting a family's data doesn't belong on a screen about joining.
   - Unknown or expired invite: "This invite has expired or isn't valid. Ask for a new one."
 
 ## Non-goals
