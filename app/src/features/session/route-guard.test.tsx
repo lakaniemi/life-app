@@ -1,6 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { Text } from "react-native";
-import { router } from "expo-router";
+import { Linking, Text } from "react-native";
+import { router, type Href } from "expo-router";
 import {
   act,
   fireEvent,
@@ -65,10 +65,28 @@ const { mockSetStatus } = jest.requireMock<{
   mockSetStatus: (status: "signedIn" | "signedOut") => void;
 }>("@/features/session/session-provider");
 
+const urlListeners = new Set<(event: { url: string }) => void>();
+
+// The router's testing library disconnects it from links, so this also
+// navigates, as the router does with a link in the app.
+const openLink = (path: Href) =>
+  act(async () => {
+    urlListeners.forEach((listener) => listener({ url: `lifeapp:/${path}` }));
+    router.navigate(path);
+  });
+
+const mockLaunchLink = (url: string | null) =>
+  jest.spyOn(Linking, "getInitialURL").mockResolvedValue(url);
+
 const nostromo = { id: "f1", name: "Nostromo", role: "admin" };
 const sulaco = { id: "f2", name: "Sulaco", role: "member" };
 
 beforeEach(() => {
+  mockLaunchLink(null);
+  jest.spyOn(Linking, "addEventListener").mockImplementation((_, listener) => {
+    urlListeners.add(listener);
+    return { remove: () => urlListeners.delete(listener) } as never;
+  });
   mockQueryClient = createTestQueryClient();
   jest.mocked(apiFetch).mockResolvedValue({ families: [nostromo] });
 });
@@ -359,6 +377,121 @@ describe("RootLayout's family guard", () => {
 
       expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
       expect(router.canGoBack()).toBe(false);
+    });
+  });
+
+  describe("with an invite link opened while signed out", () => {
+    const invite = "/join?token=t0k3n";
+
+    const launchWithLink = async () => {
+      mockLaunchLink(`lifeapp:/${invite}`);
+      return renderApp(invite);
+    };
+
+    const openLinkWhileRunning = async () => {
+      const app = await renderApp("/");
+      await openLink(invite);
+      return app;
+    };
+
+    const mockFamilies = (families: (typeof nostromo)[]) =>
+      jest.mocked(apiFetch).mockImplementation(
+        async (path) =>
+          (path === "/families"
+            ? { families }
+            : { family: { id: sulaco.id, name: sulaco.name } }) as never,
+      );
+
+    const signIn = () => act(async () => mockSetStatus("signedIn"));
+
+    beforeEach(() => mockSetStatus("signedOut"));
+
+    describe.each([
+      { when: "that started the app", open: launchWithLink },
+      { when: "while the app runs", open: openLinkWhileRunning },
+    ])("$when", ({ open }) => {
+      test.each([
+        {
+          where: "family setup",
+          families: [],
+          button: "Join",
+          below: "/family-setup",
+        },
+        {
+          where: "Home",
+          families: [nostromo],
+          button: "Open current family",
+          below: "/",
+        },
+      ])(
+        "opens it after sign-in, and closes to $where",
+        async ({ families, button, below }) => {
+          mockFamilies(families);
+          const app = await open();
+          expect(app.getPathname()).toBe("/sign-in");
+
+          await signIn();
+
+          expect(
+            await screen.findByRole("button", { name: button }),
+          ).toBeOnTheScreen();
+          expect(app.getPathnameWithParams()).toBe(invite);
+
+          await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+          expect(app.getPathname()).toBe(below);
+          expect(router.canGoBack()).toBe(false);
+        },
+      );
+
+      test("doesn't open it again after the next sign-in", async () => {
+        mockFamilies([nostromo]);
+        const app = await open();
+        await signIn();
+        expect(app.getPathname()).toBe("/join");
+
+        await act(async () => mockSetStatus("signedOut"));
+        await signIn();
+
+        expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
+        expect(app.getPathname()).toBe("/");
+      });
+    });
+
+    test("opens only the latest of several links", async () => {
+      mockFamilies([]);
+      const app = await renderApp("/");
+      await openLink("/join?token=first");
+      await openLink("/join?token=second");
+
+      await signIn();
+
+      expect(app.getPathnameWithParams()).toBe("/join?token=second");
+      await act(async () => router.back());
+      expect(app.getPathname()).toBe("/family-setup");
+    });
+
+    test("ignores links to other screens", async () => {
+      mockFamilies([]);
+      const app = await renderApp("/");
+      await openLink("/update");
+
+      await signIn();
+
+      expect(app.getPathname()).toBe("/family-setup");
+    });
+
+    test("doesn't open a link again that was opened while signed in", async () => {
+      mockFamilies([nostromo]);
+      mockSetStatus("signedIn");
+      const app = await renderApp("/");
+      await openLink(invite);
+      expect(app.getPathname()).toBe("/join");
+
+      await act(async () => mockSetStatus("signedOut"));
+      await signIn();
+
+      expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
+      expect(app.getPathname()).toBe("/");
     });
   });
 
