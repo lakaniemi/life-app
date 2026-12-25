@@ -60,7 +60,7 @@ App (App families slice):
 
 App, joining and inviting (App invites slice):
 
-- An invite link opened while signed out leads to its preview after signing in, whether the app was closed or running. It opens once: signing out and in again doesn't bring it back.
+- An invite link opened while signed out leads to its preview after signing in, whether the app was closed or running. It opens once: signing out and in again doesn't bring it back while the app stays running. Two rare cases are accepted: Android can bring back the link that started the app when it's reopened from Recents after being killed, and a link opened with an expired session has to be opened again after signing in.
 - The preview names the family, and nothing is joined before the user presses "Join".
 - While joining, the button shows progress and can't be pressed again. A failure stays on the screen with a message, and trying again is safe. Joining opens Home.
 - An invite that expires while its preview is open shows the expired state when the user tries to join.
