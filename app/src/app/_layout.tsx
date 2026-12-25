@@ -59,11 +59,9 @@ const RootStack = () => {
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
         </Stack.Protected>
-        {/* Not presentation "modal": when joining removes family setup from
-            below, it would turn into a card, and remounting loses its state. */}
         <Stack.Screen
           name="join"
-          options={{ animation: "slide_from_bottom" }}
+          options={{ presentation: "card", animation: "slide_from_bottom" }}
         />
         <Stack.Screen name="update" />
       </Stack.Protected>
