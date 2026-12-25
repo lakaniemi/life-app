@@ -23,7 +23,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
 
 1. **App invites**: show an invite as a QR code and a link, and join by scanning or pasting one ([families.md](families.md#ui)). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md). Joining comes before inviting, so that the app never offers an invite nobody can use.
    - [x] App: join a family from an invite link: the `join` route, behind the sign-in guard but outside the family guard, with the preview and its states. Nothing in the app opens it yet, only a link
-   - [ ] App: open an invite link after sign-in. The guards redirect at the same moment as the link opens, so start with route guard tests for that. If it needs timeouts or router internals, stop and reconsider the rejected alternative
+   - [x] App: open an invite link after sign-in
    - [ ] App: join by pasting a link, from "Join with an invite" on family setup
    - [ ] App: join by scanning a QR code. Adds `expo-camera` (with `recordAudioAndroid: false`, or it adds the microphone permission), so the dev build needs rebuilding
    - [ ] App: invite a member, with the QR code and sharing the link. Adds `react-native-qrcode-svg` and `react-native-svg`, so the dev build needs rebuilding. The SDK decides `react-native-svg`'s version, so it also goes in Dependabot's ignore list

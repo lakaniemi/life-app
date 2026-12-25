@@ -8,6 +8,7 @@ import {
   ActiveFamilyProvider,
   useHasFamily,
 } from "@/features/families/active-family";
+import { useOpenInviteAfterSignIn } from "@/features/families/use-open-invite-after-sign-in";
 import {
   SessionProvider,
   useSession,
@@ -36,6 +37,7 @@ const RootStack = () => {
   const { status } = useSession();
   const isSignedIn = status === "signedIn";
   const hasFamily = useHasFamily();
+  useOpenInviteAfterSignIn();
 
   return (
     <Stack>
