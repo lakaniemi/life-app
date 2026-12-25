@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Icon, Text, useTheme } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
-import { ApiError } from "@/api/errors";
+import { isNotFoundError } from "@/api/errors";
 import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamilyIfAny } from "@/features/families/active-family";
 import {
@@ -38,7 +38,7 @@ const InvitePreview = ({ token }: { token: string }) => {
   const preview = useInvitePreview(token);
 
   // Also with a cached preview, from when the invite still worked.
-  if (isNotFound(preview.error)) {
+  if (isNotFoundError(preview.error)) {
     return <InvalidInvite />;
   }
 
@@ -102,7 +102,7 @@ const Invitation = ({
     return <Redirect href="/" />;
   }
 
-  if (isNotFound(acceptInvite.error)) {
+  if (isNotFoundError(acceptInvite.error)) {
     return <InvalidInvite />;
   }
 
@@ -215,9 +215,6 @@ const InvalidInvite = () => {
     />
   );
 };
-
-const isNotFound = (error: Error | null): boolean =>
-  error instanceof ApiError && error.status === 404;
 
 const styles = StyleSheet.create({
   invitation: {

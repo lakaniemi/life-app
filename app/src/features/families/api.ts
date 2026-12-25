@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { ApiError } from "@/api/errors";
+import { isNotFoundError } from "@/api/errors";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
@@ -134,7 +134,7 @@ const deleteIgnoringNotFound = async (path: string) => {
   try {
     await apiFetch(path, z.void(), { method: "DELETE" });
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 404)) {
+    if (!isNotFoundError(error)) {
       throw error;
     }
   }
