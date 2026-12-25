@@ -1,7 +1,6 @@
 {
   "account": {
     "open": "Account",
-    "close": "Close",
     "editName": "Edit name",
     "name": "Name",
     "renameFailed": "Couldn't save your name.",
@@ -21,6 +20,7 @@
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
     "loading": "Loading",
     "ok": "OK",
     "retry": "Retry",
@@ -94,6 +94,19 @@
       "unknown": "The API answered with an unknown status."
     },
     "apiVersion": "API version {{version}}"
+  },
+  "join": {
+    "invitedTo": "You've been invited to join",
+    "description": "What you plan and track in Life App is shared with the family.",
+    "join": "Join",
+    "alreadyMember": "You're already in this family.",
+    "continue": "Continue",
+    "inAnotherFamily": "You can only be in one family at a time. To join, leave or delete {{name}} first, then open the invite again.",
+    "openCurrentFamily": "Open current family",
+    "invalid": {
+      "title": "This invite has expired or isn't valid",
+      "description": "Ask for a new one."
+    }
   },
   "offline": {
     "banner": "Offline · showing cached data"

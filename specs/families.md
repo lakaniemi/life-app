@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, and noticing lost access built; invites in the app not)
+Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, noticing lost access, and joining from an invite link built; the rest of invites in the app not)
 
 ## Why
 
@@ -84,10 +84,11 @@ App, joining and inviting (App invites slice):
 - **Waiting for the server:** creating, joining, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
 - **Invite:** a single "Invite a member" button for admins, on the family screen. It opens a screen with a new invite as a QR code, how long it works, and a button to share the link. Closing the screen leaves the invite to expire. The QR code is dark on white also in dark mode, because some scanners can't read an inverted one.
 - **Join:** open the link from another app, or "Join with an invite", which scans the QR code or takes a pasted link. Pasting is there because some chat apps don't make `lifeapp://` links tappable, so the shared message also says how to do it. It also works without the camera.
-- **Join preview:** the family's name and "Join". An X closes it, to the screen below or, when the link started the app, to Home or family setup. Its other states:
-  - Already a member: "You're already in X", with "Continue" to Home instead of "Join".
-  - Already in another family: "You're already in Y. To join X, leave or delete your current family first, then open the invite again." A button opens the family screen instead of "Join". The likely case is someone who created a family before getting the invite. The app doesn't offer to switch in one step, because deleting a family's data doesn't belong on a screen about joining.
-  - Unknown or expired invite: "This invite has expired or isn't valid. Ask for a new one."
+- **Join preview:** "You've been invited to join" and the family's name, always the same, and below it what the user can do about it, with one button. An X closes it, to the screen below or, when the link started the app, to Home or family setup.
+  - Can join: that what they plan and track is shared with the family, and "Join".
+  - Already a member: "You're already in this family.", with "Continue" to Home.
+  - Already in another family: "You can only be in one family at a time. To join, leave or delete Y first, then open the invite again." "Open current family" closes the invite and opens the family screen, on top of Home. The likely case is someone who created a family before getting the invite. The app doesn't offer to switch in one step, because deleting a family's data doesn't belong on a screen about joining.
+  - Unknown or expired invite: only "This invite has expired or isn't valid. Ask for a new one.", because the API doesn't say which family it was for.
 
 ## Non-goals
 
@@ -101,4 +102,4 @@ App, joining and inviting (App invites slice):
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), and leaving and deleting the family (`family-actions.tsx`). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the invites are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), leaving and deleting the family (`family-actions.tsx`), and joining from an invite link (`join-screen.tsx`, the `join` route). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the rest of the invites are on the [roadmap](README.md#roadmap).

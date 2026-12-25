@@ -1,15 +1,22 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { Text } from "react-native";
 import { router } from "expo-router";
-import { act, renderRouter, screen } from "expo-router/testing-library";
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+} from "expo-router/testing-library";
 import type { ReactNode } from "react";
 
 import { apiFetch } from "@/api/client";
 import { createTestQueryClient } from "@/api/test-utils";
 import RootLayout from "@/app/_layout";
+import JoinRoute from "@/app/join";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys } from "@/features/families/api";
 import { SnackbarProvider } from "@/ui/snackbar";
+import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
@@ -18,7 +25,9 @@ const passThrough = ({ children }: { children: ReactNode }) => children;
 let mockQueryClient: QueryClient;
 const mockProviders = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={mockQueryClient}>
-    <SnackbarProvider>{children}</SnackbarProvider>
+    <TestPaperProvider>
+      <SnackbarProvider>{children}</SnackbarProvider>
+    </TestPaperProvider>
   </QueryClientProvider>
 );
 jest.mock("@/ui/app-providers", () => ({
@@ -80,6 +89,7 @@ const renderApp = (initialUrl: string) =>
       _layout: RootLayout,
       index: HomeProbe,
       "family-setup": () => <Text>Family setup</Text>,
+      join: JoinRoute,
       update: () => <Text>Update</Text>,
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
@@ -221,6 +231,135 @@ describe("RootLayout's family guard", () => {
     expect(await screen.findByText("Family setup")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/family-setup");
     expect(router.canGoBack()).toBe(false);
+  });
+
+  describe("with an invite link", () => {
+    // Answers for a user in these families, invited to Sulaco.
+    const mockApi = (families: (typeof nostromo)[]) =>
+      jest.mocked(apiFetch).mockImplementation(async (path, _, options) => {
+        if (options?.method === "POST") {
+          return undefined as never;
+        }
+        return (
+          path === "/families"
+            ? { families }
+            : { family: { id: sulaco.id, name: sulaco.name } }
+        ) as never;
+      });
+
+    const press = async (name: string) =>
+      fireEvent.press(await screen.findByRole("button", { name }));
+
+    beforeEach(() => mockSetStatus("signedIn"));
+
+    test("shows sign-in to a signed-out user", async () => {
+      mockSetStatus("signedOut");
+      const app = await renderApp("/join?token=t0k3n");
+
+      expect(app.getPathname()).toBe("/sign-in");
+    });
+
+    test("lets a user without a family join, and ends on Home alone", async () => {
+      mockApi([]);
+      const app = await renderApp("/");
+      expect(await screen.findByText("Family setup")).toBeOnTheScreen();
+      await act(async () => router.push("/join?token=t0k3n"));
+
+      await press("Join");
+
+      expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
+      expect(app.getPathname()).toBe("/");
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    test("ends on Home alone also when the link started the app", async () => {
+      mockApi([]);
+      const app = await renderApp("/join?token=t0k3n");
+
+      await press("Join");
+
+      expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
+      expect(app.getPathname()).toBe("/");
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    test("continues to the Home below for a member of the family", async () => {
+      mockApi([sulaco]);
+      const app = await renderApp("/");
+      await screen.findByText("Home of Sulaco");
+      await act(async () => router.push("/join?token=t0k3n"));
+
+      await press("Continue");
+
+      expect(app.getPathname()).toBe("/");
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    test("closes to the screen below", async () => {
+      mockApi([]);
+      const app = await renderApp("/");
+      await screen.findByText("Family setup");
+      await act(async () => router.push("/join?token=t0k3n"));
+
+      await press("Close");
+
+      expect(app.getPathname()).toBe("/family-setup");
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    test.each([
+      { where: "family setup", families: [], pathname: "/family-setup" },
+      { where: "Home", families: [nostromo], pathname: "/" },
+    ])(
+      "closes to $where when the link started the app",
+      async ({ families, pathname }) => {
+        mockApi(families);
+        const app = await renderApp("/join?token=t0k3n");
+        expect(app.getPathname()).toBe("/join");
+
+        await press("Close");
+
+        expect(app.getPathname()).toBe(pathname);
+        expect(router.canGoBack()).toBe(false);
+      },
+    );
+
+    test.each([
+      { when: "while the app runs", initialUrl: "/" },
+      { when: "that started the app", initialUrl: "/join?token=t0k3n" },
+    ])(
+      "opens the current family on top of Home from a link $when",
+      async ({ initialUrl }) => {
+        mockApi([nostromo]);
+        const app = await renderApp(initialUrl);
+        await act(async () => router.navigate("/join?token=t0k3n"));
+
+        await press("Open current family");
+        expect(app.getPathname()).toBe("/family");
+
+        await act(async () => router.back());
+        expect(app.getPathname()).toBe("/");
+        expect(router.canGoBack()).toBe(false);
+      },
+    );
+
+    test("leaves no invite behind when the user leaves their family and joins", async () => {
+      mockApi([nostromo]);
+      const app = await renderApp("/");
+      await act(async () => router.push("/join?token=t0k3n"));
+      await press("Open current family");
+
+      mockApi([]);
+      await act(async () => cacheFamilies([]));
+      expect(app.getPathname()).toBe("/family-setup");
+      expect(router.canGoBack()).toBe(false);
+
+      await act(async () => router.push("/join?token=t0k3n"));
+      await press("Join");
+
+      expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
+      expect(router.canGoBack()).toBe(false);
+    });
   });
 
   test("never shows the previous user's family to the next one", async () => {

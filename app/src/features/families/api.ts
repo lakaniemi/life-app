@@ -2,12 +2,13 @@ import {
   useMutation,
   useQuery, // eslint-disable-line no-restricted-imports -- for the root layout, which has no focus to follow
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { ApiError } from "@/api/errors";
+import { isNotFoundError } from "@/api/errors";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
@@ -58,6 +59,22 @@ export const useFamilies = ({ enabled = true } = {}) =>
     meta: { persist: (data) => (data as Families).families.length > 0 },
   });
 
+const addToFamiliesList = async (queryClient: QueryClient, family: Family) => {
+  // A refetch already under way could answer without the family.
+  await queryClient.cancelQueries({ queryKey: familyKeys.list() });
+  // Without a cached list, the user has signed out in the meantime.
+  queryClient.setQueryData<Families>(
+    familyKeys.list(),
+    (current) =>
+      current && {
+        families: [
+          ...current.families.filter(({ id }) => id !== family.id),
+          family,
+        ],
+      },
+  );
+};
+
 // Not optimistic: it decides which screens the user can reach. Repeating it
 // with the same id creates the family only once.
 export const useCreateFamily = () => {
@@ -69,21 +86,45 @@ export const useCreateFamily = () => {
         method: "POST",
         body: newFamily,
       }),
-    onSuccess: async ({ family }) => {
-      // A refetch already under way could answer without the family.
-      await queryClient.cancelQueries({ queryKey: familyKeys.list() });
-      // Without a cached list, the user has signed out in the meantime.
-      queryClient.setQueryData<Families>(
-        familyKeys.list(),
-        (current) =>
-          current && {
-            families: [
-              ...current.families.filter(({ id }) => id !== family.id),
-              family,
-            ],
-          },
-      );
-    },
+    onSuccess: ({ family }) => addToFamiliesList(queryClient, family),
+  });
+};
+
+const invitedFamilySchema = z.object({ id: z.string(), name: z.string() });
+
+export type InvitedFamily = z.infer<typeof invitedFamilySchema>;
+
+// The API also says whether the user is already a member, but the families list
+// is the app's source for that. A cached preview would be wrong after joining
+// or leaving.
+const invitePreviewSchema = z.object({ family: invitedFamilySchema });
+
+export const inviteKeys = {
+  preview: (token: string) => ["invites", token] as const,
+};
+
+// The token comes from a link, so it can hold anything.
+const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`;
+
+export const useInvitePreview = (token: string) =>
+  useApiQuery({
+    queryKey: inviteKeys.preview(token),
+    queryFn: ({ signal }) =>
+      apiFetch(invitePath(token), invitePreviewSchema, { signal }),
+    // The key holds the token, which lets anyone who has it join.
+    meta: { persist: false },
+  });
+
+// Not optimistic, like creating: it decides which screens the user can reach.
+// Accepting again changes nothing, so a retry is safe.
+export const useAcceptInvite = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ token }: { token: string; family: InvitedFamily }) =>
+      apiFetch(`${invitePath(token)}/accept`, z.void(), { method: "POST" }),
+    onSuccess: (_, { family }) =>
+      addToFamiliesList(queryClient, { ...family, role: "member" }),
   });
 };
 
@@ -93,7 +134,7 @@ const deleteIgnoringNotFound = async (path: string) => {
   try {
     await apiFetch(path, z.void(), { method: "DELETE" });
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 404)) {
+    if (!isNotFoundError(error)) {
       throw error;
     }
   }

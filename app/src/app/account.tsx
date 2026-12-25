@@ -20,7 +20,7 @@ const AccountRoute = () => {
             <IconButton
               icon="close"
               onPress={() => router.back()}
-              accessibilityLabel={t("account.close")}
+              accessibilityLabel={t("common.close")}
             />
           ),
         }}

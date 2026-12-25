@@ -21,6 +21,10 @@ export class ApiError extends Error {
   }
 }
 
+// By code, not status: a 404 without the API's error envelope isn't its answer.
+export const isNotFoundError = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === "not_found";
+
 // No response at all, including a timeout.
 export class NetworkError extends Error {
   readonly timedOut: boolean;

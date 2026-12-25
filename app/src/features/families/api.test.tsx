@@ -15,9 +15,11 @@ import {
   familyKeys,
   membersSchema,
   useFamilies,
+  useInvitePreview,
 } from "@/features/families/api";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 
 const apiFetchMock = jest.mocked(apiFetch);
 
@@ -50,23 +52,38 @@ describe("membersSchema", () => {
   });
 });
 
-describe("useFamilies", () => {
-  // As the persister does, with a round trip through JSON.
-  const persist = (queryClient: QueryClient) =>
-    JSON.parse(
-      JSON.stringify(
-        dehydrate(queryClient, { shouldDehydrateQuery: shouldPersistQuery }),
-      ),
-    );
+// As the persister does, with a round trip through JSON.
+const persist = (queryClient: QueryClient) =>
+  JSON.parse(
+    JSON.stringify(
+      dehydrate(queryClient, { shouldDehydrateQuery: shouldPersistQuery }),
+    ),
+  );
 
+const withQueryClient = (queryClient: QueryClient) => ({
+  wrapper: ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  ),
+});
+
+describe("useInvitePreview", () => {
+  test("never persists the invite's token", async () => {
+    apiFetchMock.mockResolvedValue({ family: { id: "f1", name: "Sulaco" } });
+    const queryClient = createTestQueryClient();
+
+    const { result } = await renderHook(
+      () => useInvitePreview("t0k3n"),
+      withQueryClient(queryClient),
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(persist(queryClient).queries).toEqual([]);
+  });
+});
+
+describe("useFamilies", () => {
   const render = (queryClient: QueryClient) =>
-    renderHook(() => useFamilies(), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      ),
-    });
+    renderHook(() => useFamilies(), withQueryClient(queryClient));
 
   test("persists a list with a family in it", async () => {
     apiFetchMock.mockResolvedValue({ families: [family] });
