@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { getStringAsync } from "expo-clipboard";
 
 import { renderWithQueryClient } from "@/api/test-utils";
@@ -45,34 +45,36 @@ describe("JoinWithInviteScreen", () => {
     });
   });
 
-  test("says when the text has no invite link, until the text changes", async () => {
+  test("says when the text has no invite link, and can't continue", async () => {
     await renderScreen();
+
     await fireEvent.changeText(linkField(), "See you");
 
-    await fireEvent.press(continueButton());
-
     expect(screen.getByText("No invite link found.")).toBeOnTheScreen();
-    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(continueButton()).toBeDisabled();
 
     await fireEvent.changeText(linkField(), message);
 
     expect(screen.queryByText("No invite link found.")).toBeNull();
+    expect(continueButton()).toBeEnabled();
   });
 
-  test("can't continue without any text", async () => {
-    await renderScreen();
-    expect(continueButton()).toBeDisabled();
+  test.each(["", "  "])(
+    "can't continue without any text, but shows no error (%j)",
+    async (text) => {
+      await renderScreen();
 
-    await fireEvent.changeText(linkField(), "  ");
+      await fireEvent.changeText(linkField(), text);
 
-    expect(continueButton()).toBeDisabled();
-  });
+      expect(continueButton()).toBeDisabled();
+      expect(screen.queryByText("No invite link found.")).toBeNull();
+    },
+  );
 
   test("can clear the text, and the error with it", async () => {
     await renderScreen();
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
     await fireEvent.changeText(linkField(), "See you");
-    await fireEvent.press(continueButton());
 
     await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
 
@@ -86,7 +88,6 @@ describe("JoinWithInviteScreen", () => {
       jest.mocked(getStringAsync).mockResolvedValue(message);
       await renderScreen();
       await fireEvent.changeText(linkField(), "See you");
-      await fireEvent.press(continueButton());
 
       await fireEvent.press(pasteButton());
 
@@ -117,16 +118,15 @@ describe("JoinWithInviteScreen", () => {
     test.each([
       ["is empty", () => Promise.resolve("")],
       ["can't be read", () => Promise.reject(new Error("denied"))],
-    ])("says so when the clipboard %s", async (_, read) => {
+    ])("keeps the text when the clipboard %s", async (_, read) => {
       jest.mocked(getStringAsync).mockImplementation(read);
       await renderScreen();
+      await fireEvent.changeText(linkField(), message);
 
       await fireEvent.press(pasteButton());
+      await act(async () => {});
 
-      expect(
-        await screen.findByText("No invite link found."),
-      ).toBeOnTheScreen();
-      expect(continueButton()).toBeDisabled();
+      expect(linkField()).toHaveDisplayValue(message);
     });
   });
 });

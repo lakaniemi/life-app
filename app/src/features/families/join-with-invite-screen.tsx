@@ -12,28 +12,16 @@ export const JoinWithInviteScreen = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const [text, setText] = useState("");
-  const [hasNoLink, setHasNoLink] = useState(false);
-
-  const changeText = (newText: string) => {
-    setText(newText);
-    setHasNoLink(false);
-  };
+  const token = parseInviteToken(text);
+  const hasNoLink = text.trim() !== "" && token === undefined;
 
   // Only when asked to: reading the clipboard is the user's call, and Android
   // shows a message about it.
   const pasteFromClipboard = async () => {
     const copiedText = await Clipboard.getStringAsync().catch(() => "");
-    setText(copiedText);
-    setHasNoLink(parseInviteToken(copiedText) === undefined);
-  };
-
-  const openInvite = () => {
-    const token = parseInviteToken(text);
-    if (token === undefined) {
-      setHasNoLink(true);
-      return;
+    if (copiedText !== "") {
+      setText(copiedText);
     }
-    router.push({ pathname: "/join", params: { token } });
   };
 
   return (
@@ -51,7 +39,7 @@ export const JoinWithInviteScreen = () => {
             // Paper's label isn't read by screen readers.
             accessibilityLabel={t("joinWithInvite.link")}
             value={text}
-            onChangeText={changeText}
+            onChangeText={setText}
             // A single-line field can drop the line breaks of a pasted message,
             // which would join the next word to the token.
             multiline
@@ -63,7 +51,7 @@ export const JoinWithInviteScreen = () => {
               text === "" ? undefined : (
                 <TextInput.Icon
                   icon="close"
-                  onPress={() => changeText("")}
+                  onPress={() => setText("")}
                   accessibilityLabel={t("common.clear")}
                 />
               )
@@ -81,8 +69,10 @@ export const JoinWithInviteScreen = () => {
           </Button>
           <Button
             mode="contained"
-            onPress={openInvite}
-            disabled={text.trim() === ""}
+            onPress={() =>
+              router.push({ pathname: "/join", params: { token } })
+            }
+            disabled={token === undefined}
           >
             {t("joinWithInvite.continue")}
           </Button>
