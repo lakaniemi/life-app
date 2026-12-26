@@ -100,6 +100,67 @@ func TestRequestLogOmitsInviteToken(t *testing.T) {
 	}
 }
 
+// No endpoint panics on demand, so the panic tests register routes of their
+// own behind the server's middlewares.
+func TestHandlerPanicRespondsWithInternalError(t *testing.T) {
+	t.Parallel()
+	mux := http.NewServeMux()
+	mux.Handle("GET /panic", apiHandler(func(http.ResponseWriter, *http.Request) error {
+		panic("database password is hunter2")
+	}))
+	handler := withServerMiddlewares(slog.New(slog.DiscardHandler), mux)
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/panic", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	checkStatus(t, rec, http.StatusInternalServerError)
+	wantBody := errorBody{Code: "internal", Message: "internal server error"}
+	checkDiff(t, "error", wantBody, decode[errorResponse](t, rec).Error)
+}
+
+func TestHandlerPanicAbortsResponse(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		handler apiHandler
+	}{
+		{
+			name: "handler asks to abort",
+			handler: func(http.ResponseWriter, *http.Request) error {
+				panic(http.ErrAbortHandler)
+			},
+		},
+		{
+			name: "panic after the response started",
+			handler: func(w http.ResponseWriter, _ *http.Request) error {
+				w.WriteHeader(http.StatusOK)
+				panic("too late for an error response")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			mux := http.NewServeMux()
+			mux.Handle("GET /panic", tt.handler)
+			handler := withServerMiddlewares(slog.New(slog.DiscardHandler), mux)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/panic", nil)
+
+			// net/http aborts the response when ServeHTTP panics with
+			// http.ErrAbortHandler, which is what the middlewares must let out.
+			defer func() {
+				if recovered := recover(); !isAbortHandler(recovered) {
+					t.Errorf("recovered %v, want http.ErrAbortHandler", recovered)
+				}
+			}()
+			handler.ServeHTTP(httptest.NewRecorder(), req)
+		})
+	}
+}
+
 func TestRequireAuthRejects(t *testing.T) {
 	t.Parallel()
 

@@ -17,5 +17,17 @@ import (
 func New(logger *slog.Logger, pool *pgxpool.Pool, verifier auth.TokenVerifier, version string) http.Handler {
 	mux := http.NewServeMux()
 	addRoutes(mux, logger, pool, verifier, version)
-	return withMiddlewares(newLogRequests(logger, mux), newAttachLogger(logger), newRequireAppCompat(logger))(mux)
+	return withServerMiddlewares(logger, mux)
+}
+
+// withServerMiddlewares wraps mux in the middlewares that every request passes
+// through. It's separate from New so that tests can run them around routes of
+// their own.
+func withServerMiddlewares(logger *slog.Logger, mux *http.ServeMux) http.Handler {
+	return withMiddlewares(
+		newLogRequests(logger, mux),
+		newRecoverPanics(logger, mux),
+		newAttachLogger(logger),
+		newRequireAppCompat(logger),
+	)(mux)
 }
