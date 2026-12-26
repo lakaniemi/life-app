@@ -108,7 +108,7 @@ describe("FamilySetupScreen", () => {
 
   test.each([
     { card: createCard, path: "/create-family" },
-    { card: joinCard, path: "/join-with-invite" },
+    { card: joinCard, path: "/scan-invite" },
   ])('opens $path from "$card"', async ({ card, path }) => {
     await renderWithQueryClient(<FamilySetupScreen />);
 

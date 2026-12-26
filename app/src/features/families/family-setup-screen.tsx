@@ -65,7 +65,7 @@ const FamilySetup = () => {
           icon="account-multiple-plus-outline"
           title={t("familySetup.join.title")}
           description={t("familySetup.join.description")}
-          onPress={() => router.push("/join-with-invite")}
+          onPress={() => router.push("/scan-invite")}
         />
       </View>
     </FamilySetupStep>

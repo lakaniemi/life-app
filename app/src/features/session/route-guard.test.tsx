@@ -15,6 +15,7 @@ import RootLayout from "@/app/_layout";
 import CreateFamilyRoute from "@/app/create-family";
 import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
+import ScanInviteRoute from "@/app/scan-invite";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys } from "@/features/families/api";
 import { SnackbarProvider } from "@/ui/snackbar";
@@ -22,6 +23,13 @@ import { TestPaperProvider } from "@/ui/test-utils";
 
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
+jest.mock("expo-camera", () => {
+  const { View } = jest.requireActual("react-native");
+  return {
+    CameraView: (props: object) => <View {...props} />,
+    useCameraPermissions: () => [{ granted: true }, jest.fn(), jest.fn()],
+  };
+});
 
 const passThrough = ({ children }: { children: ReactNode }) => children;
 let mockQueryClient: QueryClient;
@@ -114,6 +122,7 @@ const renderApp = (initialUrl: string) =>
       "create-family": CreateFamilyRoute,
       join: JoinRoute,
       "join-with-invite": JoinWithInviteRoute,
+      "scan-invite": ScanInviteRoute,
       update: () => <Text>Update</Text>,
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
@@ -480,6 +489,35 @@ describe("RootLayout's family guard", () => {
         mockApi([nostromo]);
         cacheFamilies([nostromo]);
         const app = await renderApp("/join-with-invite");
+
+        expect(app.getPathname()).toBe("/");
+      });
+    });
+
+    describe("scanned in the app", () => {
+      test("closes to family setup, not the camera", async () => {
+        mockApi([]);
+        const app = await renderApp("/");
+        await screen.findByText("Family setup");
+        await act(async () => router.push("/scan-invite"));
+
+        await act(async () =>
+          screen
+            .getByLabelText("Camera")
+            .props.onBarcodeScanned({ data: "lifeapp://join?token=t0k3n" }),
+        );
+        expect(app.getPathnameWithParams()).toBe("/join?token=t0k3n");
+
+        await press("Close");
+
+        expect(app.getPathname()).toBe("/family-setup");
+        expect(router.canGoBack()).toBe(false);
+      });
+
+      test("isn't offered to a user with a family", async () => {
+        mockApi([nostromo]);
+        cacheFamilies([nostromo]);
+        const app = await renderApp("/scan-invite");
 
         expect(app.getPathname()).toBe("/");
       });

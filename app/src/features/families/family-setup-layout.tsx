@@ -57,12 +57,14 @@ export const FamilySetupPage = ({ banner, children }: FamilySetupPageProps) => {
 };
 
 type FamilySetupStepProps = {
+  visual?: ReactNode;
   title: string;
   description: string;
   children: ReactNode;
 };
 
 export const FamilySetupStep = ({
+  visual = <FamilyIllustration />,
   title,
   description,
   children,
@@ -75,7 +77,7 @@ export const FamilySetupStep = ({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.step}
     >
-      <FamilyIllustration />
+      {visual}
       <View style={styles.intro}>
         <Text variant="headlineMedium" style={styles.centered}>
           {title}

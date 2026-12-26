@@ -95,7 +95,7 @@
     },
     "join": {
       "title": "Join a family",
-      "description": "Open the invite link you got, or paste it here."
+      "description": "Scan the QR code of an invite, or paste its link."
     },
     "signedInAs": "Signed in as {{name}}"
   },
@@ -131,6 +131,23 @@
   },
   "offline": {
     "banner": "Offline · showing cached data"
+  },
+  "scanInvite": {
+    "title": "Scan the invite",
+    "description": "Point the camera at the QR code on the other person's phone.",
+    "camera": "Camera",
+    "notAnInvite": "This QR code isn't an invite.",
+    "pasteInstead": "Paste a link instead",
+    "permission": {
+      "title": "Allow the camera",
+      "description": "Life App needs the camera to scan the invite's QR code.",
+      "allow": "Allow camera",
+      "openSettings": "Open settings"
+    },
+    "failed": {
+      "title": "Couldn't start the camera",
+      "description": "Go back and try again, or ask for the invite as a link."
+    }
   },
   "signIn": {
     "title": "Life App",
