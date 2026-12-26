@@ -22,7 +22,7 @@ In priority order:
      - Error cases assert `error.code` with `checkErrorCode`, not only the status: the app acts on the code, and a request rejected for the wrong reason should fail.
    - **Side effects:** check a write through a follow-up request when the API exposes the result. Query the database only when it doesn't.
 2. **Unit tests.** For pure functions with real branching, such as config loading, validation and domain calculations. No HTTP and no database.
-3. **Domain tests against the database.** Only for behavior endpoints can't reach deterministically, such as a concurrent change landing between the middleware and a service call (e.g. `internal/family`'s stale-role test).
+3. **Domain tests against the database.** Only for behavior endpoints can't reach deterministically, such as a concurrent change landing between the middleware and a service call (e.g. `internal/family`'s stale-role test). A rule enforced by a lock gets one concurrent test here, checked once by hand to fail with the lock removed (`TestConcurrentSelfDemotionsKeepOneAdmin`).
 4. **Direct query tests.** Only for non-trivial SQL that is awkward to reach through HTTP, such as aggregations or tricky NULL and ordering semantics. A plain CRUD query is covered by the endpoint that uses it.
 5. **Migrations** need no tests of their own. Every database test applies all of them.
 
