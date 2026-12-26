@@ -42,7 +42,23 @@ func (rec *statusRecorder) Unwrap() http.ResponseWriter {
 	return rec.ResponseWriter
 }
 
-func newLogRequests(logger *slog.Logger) middleware {
+// routeOf returns the pattern of the route r matches, e.g.
+// "GET /invites/{token}". Logs identify a request by its route and never by
+// its path, because an invite's path holds its token. A request that matches
+// no route gets a placeholder for the same reason: "/invites/<token>/" matches
+// none.
+//
+// It asks the mux instead of reading r.Pattern, which the mux sets only on the
+// copy of the request that reaches it (newAttachLogger makes one).
+func routeOf(mux *http.ServeMux, r *http.Request) string {
+	_, pattern := mux.Handler(r)
+	if pattern == "" {
+		return "unmatched"
+	}
+	return pattern
+}
+
+func newLogRequests(logger *slog.Logger, mux *http.ServeMux) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
@@ -53,7 +69,7 @@ func newLogRequests(logger *slog.Logger) middleware {
 
 			logger.InfoContext(r.Context(), "request",
 				"method", r.Method,
-				"path", r.URL.Path,
+				"route", routeOf(mux, r),
 				"status", rec.status,
 				"app_compat_level", r.Header.Get(appCompatLevelHeader),
 				"duration", time.Since(start).String(),

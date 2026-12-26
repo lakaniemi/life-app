@@ -1,14 +1,104 @@
 package server
 
 import (
+	"bytes"
 	"crypto/rand"
+	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/lakaniemi/life-app/api/internal/auth"
+	"github.com/lakaniemi/life-app/api/internal/db"
+	"github.com/lakaniemi/life-app/api/internal/dbtest"
 )
+
+// Log output is normally not tested (docs/TESTING_STRATEGY.md). This is the
+// exception, because keeping invite tokens out of the logs is a security
+// property.
+func TestRequestLogOmitsInviteToken(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		method         string
+		path           func(inviteToken string) string
+		appCompatLevel string
+		wantStatus     int
+		wantRoute      string
+	}{
+		{
+			name:       "preview",
+			method:     http.MethodGet,
+			path:       func(inviteToken string) string { return "/invites/" + inviteToken },
+			wantStatus: http.StatusOK,
+			wantRoute:  "GET /invites/{token}",
+		},
+		{
+			name:       "accept",
+			method:     http.MethodPost,
+			path:       func(inviteToken string) string { return "/invites/" + inviteToken + "/accept" },
+			wantStatus: http.StatusNoContent,
+			wantRoute:  "POST /invites/{token}/accept",
+		},
+		{
+			name:           "rejected before routing",
+			method:         http.MethodGet,
+			path:           func(inviteToken string) string { return "/invites/" + inviteToken },
+			appCompatLevel: "0",
+			wantStatus:     http.StatusBadRequest,
+			wantRoute:      "GET /invites/{token}",
+		},
+		{
+			name:       "path that matches no route",
+			method:     http.MethodGet,
+			path:       func(inviteToken string) string { return "/invites/" + inviteToken + "/" },
+			wantStatus: http.StatusNotFound,
+			wantRoute:  "unmatched",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var logs bytes.Buffer
+			pool := dbtest.New(t)
+			server := testServer{
+				handler: New(slog.New(slog.NewJSONHandler(&logs, nil)), pool, fakeVerifier{}, testVersion),
+				queries: db.New(pool),
+				pool:    pool,
+			}
+			_, _, sessionToken := server.seedUser(t, "Bob")
+			familyRow := server.seedFamily(t, "Home")
+			inviteToken := server.seedInvite(t, familyRow.ID, time.Now().Add(time.Hour))
+
+			req := httptest.NewRequestWithContext(t.Context(), tt.method, tt.path(inviteToken), nil)
+			req.Header.Set("Authorization", "Bearer "+sessionToken)
+			if tt.appCompatLevel != "" {
+				req.Header.Set(appCompatLevelHeader, tt.appCompatLevel)
+			}
+			rec := httptest.NewRecorder()
+			server.handler.ServeHTTP(rec, req)
+
+			checkStatus(t, rec, tt.wantStatus)
+			if strings.Contains(logs.String(), inviteToken) {
+				t.Errorf("logs contain the invite token:\n%s", logs.String())
+			}
+			var requestLog struct {
+				Route string `json:"route"`
+			}
+			if err := json.Unmarshal(logs.Bytes(), &requestLog); err != nil {
+				t.Fatalf("decode log %q: %v", logs.String(), err)
+			}
+			if requestLog.Route != tt.wantRoute {
+				t.Errorf("logged route = %q, want %q", requestLog.Route, tt.wantRoute)
+			}
+		})
+	}
+}
 
 func TestRequireAuthRejects(t *testing.T) {
 	t.Parallel()
