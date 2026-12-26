@@ -75,6 +75,8 @@ const config: ExpoConfig = {
     // Does nothing without options, but `expo install` fails until it's
     // listed.
     "expo-status-bar",
+    // Otherwise it adds the microphone permission, for recording video.
+    ["expo-camera", { recordAudioAndroid: false }],
     [
       "expo-splash-screen",
       {
