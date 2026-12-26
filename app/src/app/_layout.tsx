@@ -71,7 +71,10 @@ const RootStack = () => {
             name="create-family"
             options={familySetupStepOptions}
           />
-          <Stack.Screen name="join-with-invite" />
+          <Stack.Screen
+            name="join-with-invite"
+            options={familySetupStepOptions}
+          />
         </Stack.Protected>
         <Stack.Screen
           name="join"
