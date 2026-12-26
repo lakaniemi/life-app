@@ -53,6 +53,7 @@ export const SignInScreen = () => {
       {error !== undefined && (
         <Text
           variant="bodyMedium"
+          accessibilityLiveRegion="polite"
           style={[styles.error, { color: colors.error }]}
         >
           {error}

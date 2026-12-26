@@ -198,7 +198,7 @@ describe("editing the name", () => {
     await fireEvent.press(
       await screen.findByRole("button", { name: "Edit name" }),
     );
-    return screen.getByDisplayValue(/./);
+    return screen.getByLabelText("Name");
   };
 
   const rename = async (name: string) => {
