@@ -37,6 +37,7 @@ Write one case per behavior, not one per input combination:
 - **Authorization**, which is the most critical category. This applies to every endpoint that requires auth or acts on owned data, not just one feature:
   - An unauthenticated request is rejected (401).
   - A caller without access is rejected (403 or 404, whichever the API's convention is). This covers another user's or another family's data, and actions that need a role the caller doesn't have.
+  - For a route with a child ID under `/families/{familyID}`, a member of family A who uses A's path with family B's resource ID gets 404, and B's data is unchanged. Only members have such routes so far; shopping lists will be the first family-owned resource.
 
   A missing authorization check is a bug class to test for in every new endpoint.
 
