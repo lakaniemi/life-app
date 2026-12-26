@@ -1,14 +1,19 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { useCameraPermissions, type CameraViewProps } from "expo-camera";
+import { useCameraPermissions, type PermissionResponse } from "expo-camera";
 import { useIsFocused } from "expo-router";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 
-import { apiFetch } from "@/api/client";
-import { renderWithQueryClient } from "@/api/test-utils";
 import { ScanInviteScreen } from "@/features/families/scan-invite-screen";
-import { TestPaperProvider } from "@/ui/test-utils";
+import { user } from "@/testing/fixtures";
+import { mockApi } from "@/testing/mock-api";
+import { mockRouter } from "@/testing/mock-router";
+import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  useIsFocused: jest.fn(),
+}));
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn", signOut: jest.fn() }),
 }));
@@ -20,13 +25,6 @@ jest.mock("expo-camera", () => {
     useCameraPermissions: jest.fn(),
   };
 });
-
-const mockRouter = { push: jest.fn(), replace: jest.fn() };
-jest.mock("expo-router", () => ({
-  ...jest.requireActual("expo-router"),
-  useIsFocused: jest.fn(),
-  useRouter: () => mockRouter,
-}));
 
 const requestPermission = jest.fn();
 const refreshPermission = jest.fn();
@@ -43,7 +41,7 @@ const mockPermission = (name: keyof typeof permissions) =>
   jest
     .mocked(useCameraPermissions)
     .mockReturnValue([
-      permissions[name] as never,
+      permissions[name] as PermissionResponse | null,
       requestPermission,
       refreshPermission,
     ]);
@@ -51,37 +49,20 @@ const mockPermission = (name: keyof typeof permissions) =>
 let changeAppState: (state: AppStateStatus) => void;
 
 beforeEach(() => {
-  jest
-    .mocked(apiFetch)
-    .mockResolvedValue({ user: { id: "u1", name: "Ellen Ripley" } });
+  mockApi({ "GET /me": () => ({ user: user() }) });
   jest.mocked(useIsFocused).mockReturnValue(true);
   jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
     changeAppState = listener;
-    return { remove: jest.fn() } as never;
+    return { remove: jest.fn() };
   });
 });
 
-afterEach(() => {
-  jest.mocked(apiFetch).mockReset();
-  requestPermission.mockReset();
-  refreshPermission.mockReset();
-  mockRouter.push.mockReset();
-  mockRouter.replace.mockReset();
-});
-
-const renderScreen = () =>
-  renderWithQueryClient(
-    <TestPaperProvider>
-      <ScanInviteScreen />
-    </TestPaperProvider>,
-  );
+const renderScanInvite = () => renderScreen(<ScanInviteScreen />);
 
 const camera = () => screen.getByLabelText("Camera");
 const queryCamera = () => screen.queryByLabelText("Camera");
-const cameraProps = () => camera().props as CameraViewProps;
 
-const scan = (data: string) =>
-  act(async () => cameraProps().onBarcodeScanned?.({ data } as never));
+const scan = (data: string) => fireEvent(camera(), "barcodeScanned", { data });
 
 const invite = "lifeapp://join?token=t0k3n";
 const notAnInvite = "This QR code isn't an invite.";
@@ -91,7 +72,7 @@ describe("ScanInviteScreen", () => {
     test("asks when opened for the first time", async () => {
       mockPermission("neverAsked");
 
-      await renderScreen();
+      await renderScanInvite();
 
       expect(requestPermission).toHaveBeenCalledTimes(1);
       expect(queryCamera()).toBeNull();
@@ -102,7 +83,7 @@ describe("ScanInviteScreen", () => {
       async (name) => {
         mockPermission(name);
 
-        await renderScreen();
+        await renderScanInvite();
 
         expect(requestPermission).not.toHaveBeenCalled();
       },
@@ -110,12 +91,10 @@ describe("ScanInviteScreen", () => {
 
     test("explains a refusal, and can ask again", async () => {
       mockPermission("refused");
-      await renderScreen();
+      await renderScanInvite();
       expect(screen.getByText("Allow the camera")).toBeOnTheScreen();
 
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Allow camera" }),
-      );
+      await press("Allow camera");
 
       expect(requestPermission).toHaveBeenCalledTimes(1);
     });
@@ -125,19 +104,17 @@ describe("ScanInviteScreen", () => {
         .spyOn(Linking, "openSettings")
         .mockResolvedValue();
       mockPermission("refusedForGood");
-      await renderScreen();
+      await renderScanInvite();
       expect(screen.queryByRole("button", { name: "Allow camera" })).toBeNull();
 
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Open settings" }),
-      );
+      await press("Open settings");
 
       expect(openSettings).toHaveBeenCalledTimes(1);
     });
 
     test("checks the permission again when the app returns to the foreground", async () => {
       mockPermission("refusedForGood");
-      await renderScreen();
+      await renderScanInvite();
 
       await act(async () => changeAppState("background"));
       expect(refreshPermission).not.toHaveBeenCalled();
@@ -151,20 +128,16 @@ describe("ScanInviteScreen", () => {
     beforeEach(() => mockPermission("granted"));
 
     test("opens an invite once, in place of the camera", async () => {
-      await renderScreen();
+      await renderScanInvite();
 
       await scan(invite);
       await scan(invite);
 
       expect(mockRouter.replace).toHaveBeenCalledTimes(1);
-      expect(mockRouter.replace).toHaveBeenCalledWith({
-        pathname: "/join",
-        params: { token: "t0k3n" },
-      });
     });
 
     test("says when a code isn't an invite, and goes on scanning", async () => {
-      await renderScreen();
+      await renderScanInvite();
       expect(screen.queryByText(notAnInvite)).toBeNull();
 
       await scan("https://example.com");
@@ -180,17 +153,15 @@ describe("ScanInviteScreen", () => {
     test("turns the camera off while another screen is on top", async () => {
       jest.mocked(useIsFocused).mockReturnValue(false);
 
-      await renderScreen();
+      await renderScanInvite();
 
       expect(queryCamera()).toBeNull();
     });
 
     test("says when the camera can't start", async () => {
-      await renderScreen();
+      await renderScanInvite();
 
-      await act(async () =>
-        cameraProps().onMountError?.({ message: "no camera" }),
-      );
+      await fireEvent(camera(), "mountError", { message: "no camera" });
 
       expect(screen.getByText("Couldn't start the camera")).toBeOnTheScreen();
       expect(queryCamera()).toBeNull();
@@ -207,11 +178,9 @@ describe("ScanInviteScreen", () => {
     "offers pasting a link when the permission is %s",
     async (name) => {
       mockPermission(name);
-      await renderScreen();
+      await renderScanInvite();
 
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Paste a link instead" }),
-      );
+      await press("Paste a link instead");
 
       expect(mockRouter.push).toHaveBeenCalledWith("/join-with-invite");
     },

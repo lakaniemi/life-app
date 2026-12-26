@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
-import { apiFetch } from "@/api/client";
 import { NetworkError } from "@/api/errors";
-import { createTestQueryClient, renderWithQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/api/test-utils";
 import { familyKeys } from "@/features/families/api";
 import { CreateFamilyScreen } from "@/features/families/create-family-screen";
+import { family, user } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("@/features/session/session-provider", () => ({
@@ -18,42 +20,25 @@ jest.mock("expo-crypto", () => ({
 
 type NewFamily = { id: string; name: string };
 
-const listFamilies = jest.fn();
-let answerMe: (userName: string) => void;
-let posts: {
-  body: NewFamily;
-  succeed: () => void;
-  fail: () => void;
-}[];
+// Ellen Ripley, without a family. The API answers with her name, and creates
+// a family, when the test says so.
+let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  const me = new Promise((resolve) => {
-    answerMe = (name) => resolve({ user: { id: "u1", name } });
-  });
-  posts = [];
-  listFamilies.mockResolvedValue({ families: [] });
-  jest.mocked(apiFetch).mockImplementation((path, _schema, options) => {
-    if (path === "/me") {
-      return me;
-    }
-    if (options?.method !== "POST") {
-      return listFamilies();
-    }
-    const body = options.body as NewFamily;
-    return new Promise((resolve, reject) => {
-      posts.push({
-        body,
-        succeed: () => resolve({ family: { ...body, role: "admin" } }),
-        fail: () => reject(new NetworkError("no response")),
-      });
-    });
+  api = mockApi({
+    "GET /me": controlled(() => ({ user: user({ name: "Ellen Ripley" }) })),
+    "GET /families": () => ({ families: [] }),
+    "POST /families": controlled(({ body }) => ({
+      family: family(body as NewFamily),
+    })),
   });
 });
 
-afterEach(() => {
-  jest.mocked(apiFetch).mockReset();
-  listFamilies.mockReset();
-});
+const answerMe = () => act(async () => api.pending("GET /me")[0].succeed());
+
+const sentFamilies = () =>
+  api.requests("POST /families").map(({ body }) => body as NewFamily);
+const pendingCreates = () => api.pending("POST /families");
 
 const nameField = () => screen.getByLabelText("Family name");
 const createButton = () => screen.getByRole("button", { name: "Create family" });
@@ -63,25 +48,25 @@ const submit = async (name: string) => {
   await fireEvent.press(createButton());
 };
 
-const renderScreen = (queryClient = createTestQueryClient()) =>
-  renderWithQueryClient(<CreateFamilyScreen />, queryClient);
+const renderCreateFamily = (queryClient = createTestQueryClient()) =>
+  renderScreen(<CreateFamilyScreen />, { queryClient });
 
 describe("CreateFamilyScreen", () => {
   test("suggests a name from the user's first name", async () => {
-    await renderScreen();
-    await act(async () => answerMe("Ellen Ripley"));
+    await renderCreateFamily();
+    await answerMe();
 
     expect(nameField()).toHaveDisplayValue("Ellen's family");
     await fireEvent.press(createButton());
-    expect(posts.map(({ body }) => body.name)).toEqual(["Ellen's family"]);
+    expect(sentFamilies().map(({ name }) => name)).toEqual(["Ellen's family"]);
   });
 
   test("starts empty without the user's name, and suggests one once it's known", async () => {
-    await renderScreen();
+    await renderCreateFamily();
     expect(nameField()).toHaveDisplayValue("");
     expect(createButton()).toBeDisabled();
 
-    await act(async () => answerMe("Ellen Ripley"));
+    await answerMe();
 
     expect(
       await screen.findByDisplayValue("Ellen's family"),
@@ -89,12 +74,12 @@ describe("CreateFamilyScreen", () => {
   });
 
   test("never replaces what was typed, not even when it was cleared", async () => {
-    await renderScreen();
+    await renderCreateFamily();
     await fireEvent.changeText(nameField(), "Nostromo");
     await fireEvent.changeText(nameField(), "");
 
-    await act(async () => answerMe("Ellen Ripley"));
-    await screen.findByText("Signed in as Ellen Ripley");
+    await answerMe();
+    await screen.findByText(/^Signed in as/);
 
     expect(nameField()).toHaveDisplayValue("");
   });
@@ -102,59 +87,59 @@ describe("CreateFamilyScreen", () => {
   test("adds the family, with a trimmed name, once the server has created it", async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(familyKeys.list(), { families: [] });
-    await renderScreen(queryClient);
+    await renderCreateFamily(queryClient);
 
     await submit("  Nostromo ");
 
-    expect(posts.map(({ body }) => body.name)).toEqual(["Nostromo"]);
+    expect(sentFamilies().map(({ name }) => name)).toEqual(["Nostromo"]);
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [],
     });
 
-    await act(async () => posts[0].succeed());
+    await act(async () => pendingCreates()[0].succeed());
 
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
-      families: [{ ...posts[0].body, role: "admin" }],
+      families: [family(sentFamilies()[0])],
     });
   });
 
   test("can't create before a new answer says there's no family, even with a fresh list", async () => {
-    let answerFamilies: () => void = () => undefined;
-    listFamilies.mockReturnValue(
-      new Promise((resolve) => {
-        answerFamilies = () => resolve({ families: [] });
-      }),
+    api.on(
+      "GET /families",
+      controlled(() => ({ families: [] })),
     );
     const queryClient = createTestQueryClient();
     queryClient.setQueryDefaults(familyKeys.list(), { staleTime: Infinity });
     queryClient.setQueryData(familyKeys.list(), { families: [] });
-    await renderScreen(queryClient);
+    await renderCreateFamily(queryClient);
 
     await fireEvent.changeText(nameField(), "Nostromo");
     expect(createButton()).toBeDisabled();
     await fireEvent(nameField(), "submitEditing");
-    expect(posts).toHaveLength(0);
+    expect(sentFamilies()).toHaveLength(0);
 
-    await act(async () => answerFamilies());
+    await act(async () => api.pending("GET /families")[0].succeed());
 
     await waitFor(() => expect(createButton()).toBeEnabled());
   });
 
   test("can't be submitted again while the family is being created", async () => {
-    await renderScreen();
+    await renderCreateFamily();
 
     await submit("Nostromo");
 
     await waitFor(() => expect(createButton()).toBeDisabled());
     await fireEvent.press(createButton());
-    expect(posts).toHaveLength(1);
+    expect(sentFamilies()).toHaveLength(1);
   });
 
   test("keeps the name when creating fails, and tries again with the same id", async () => {
-    await renderScreen();
+    await renderCreateFamily();
     await submit("Nostromo");
 
-    await act(async () => posts[0].fail());
+    await act(async () =>
+      pendingCreates()[0].fail(new NetworkError("no response")),
+    );
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
     expect(nameField()).toHaveDisplayValue("Nostromo");
@@ -162,7 +147,7 @@ describe("CreateFamilyScreen", () => {
     await waitFor(() => expect(createButton()).toBeEnabled());
     await fireEvent.press(createButton());
 
-    expect(posts[1].body).toEqual(posts[0].body);
+    expect(sentFamilies()[1]).toEqual(sentFamilies()[0]);
     await waitFor(() =>
       expect(screen.queryByText(/Couldn't connect/)).toBeNull(),
     );
