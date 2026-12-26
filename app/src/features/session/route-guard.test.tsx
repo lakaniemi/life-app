@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { apiFetch } from "@/api/client";
 import { createTestQueryClient } from "@/api/test-utils";
 import RootLayout from "@/app/_layout";
+import CreateFamilyRoute from "@/app/create-family";
 import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
 import { useActiveFamily } from "@/features/families/active-family";
@@ -96,6 +97,8 @@ afterEach(() => {
   jest.mocked(apiFetch).mockReset();
 });
 
+const me = { user: { id: "u1", name: "Ellen Ripley" } };
+
 const cacheFamilies = (families: (typeof nostromo)[]) =>
   mockQueryClient.setQueryData(familyKeys.list(), { families });
 
@@ -108,6 +111,7 @@ const renderApp = (initialUrl: string) =>
       _layout: RootLayout,
       index: HomeProbe,
       "family-setup": () => <Text>Family setup</Text>,
+      "create-family": CreateFamilyRoute,
       join: JoinRoute,
       "join-with-invite": JoinWithInviteRoute,
       update: () => <Text>Update</Text>,
@@ -253,12 +257,46 @@ describe("RootLayout's family guard", () => {
     expect(router.canGoBack()).toBe(false);
   });
 
+  test("ends on Home alone after creating a family", async () => {
+    jest.mocked(apiFetch).mockImplementation(async (path, _, options) => {
+      if (path === "/me") {
+        return me as never;
+      }
+      return (
+        options?.method === "POST" ? { family: nostromo } : { families: [] }
+      ) as never;
+    });
+    mockSetStatus("signedIn");
+    const app = await renderApp("/");
+    await screen.findByText("Family setup");
+    await act(async () => router.push("/create-family"));
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Create family" }),
+    );
+
+    expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/");
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  test("doesn't let a user with a family create another", async () => {
+    mockSetStatus("signedIn");
+    cacheFamilies([nostromo]);
+    const app = await renderApp("/create-family");
+
+    expect(app.getPathname()).toBe("/");
+  });
+
   describe("with an invite link", () => {
     // Answers for a user in these families, invited to Sulaco.
     const mockApi = (families: (typeof nostromo)[]) =>
       jest.mocked(apiFetch).mockImplementation(async (path, _, options) => {
         if (options?.method === "POST") {
           return undefined as never;
+        }
+        if (path === "/me") {
+          return me as never;
         }
         return (
           path === "/families"

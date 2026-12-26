@@ -32,6 +32,13 @@ const RootLayout = () => {
   );
 };
 
+// Only the back arrow, on top of a page laid out like family setup.
+const familySetupStepOptions = {
+  title: "",
+  headerTransparent: true,
+  animation: "slide_from_right",
+} as const;
+
 // A guard that turns false drops its screens from history and redirects.
 const RootStack = () => {
   const { status } = useSession();
@@ -60,6 +67,10 @@ const RootStack = () => {
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="create-family"
+            options={familySetupStepOptions}
+          />
           <Stack.Screen name="join-with-invite" />
         </Stack.Protected>
         <Stack.Screen
