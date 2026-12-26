@@ -42,11 +42,6 @@ Every family's data is private to its members, so the app needs to know who the 
 ## Implementation
 
 - API: `POST /auth/nonce`, `POST /auth/google`, `POST /auth/logout`, `GET /me`, `PATCH /me`. The flow, decisions and sources are in `docs/AUTH.md`.
-- Known from planning, to be re-checked then:
-  - Native Google sign-in needs an Expo development build; it doesn't work in Expo Go.
-  - Sign-in is configured with the Web client ID (`GOOGLE_CLIENT_IDS`), which makes it the ID token's audience.
-  - An Android OAuth client needs the app's package name and signing certificate SHA-1.
-  - The session token goes in `expo-secure-store`, never AsyncStorage.
 - App: the native module (`app/modules/google-sign-in`), the session plumbing (`app/src/api/session-token.ts`, `app/src/features/session/`), the sign-in screen, the route guard (`app/src/app/_layout.tsx`) and the account panel with sign-out (`account-panel.tsx`). The app side of the flow is in `docs/AUTH.md`, and the session lifecycle in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md#5-session-lifecycle).
   - The sign-in screen offers Google's account sheet as soon as it opens, which signs a returning user in without a tap. Dismissing the sheet, having no Google account on the device or having no connection leaves the screen silently, with the button.
   - After signing out, the sheet is offered again but no longer signs the user in by itself.

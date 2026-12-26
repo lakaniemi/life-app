@@ -54,7 +54,7 @@ LATEST_RELEASE_URL=http://10.0.2.2:8000/latest.json npm start   # in another ter
 
 ## Releasing
 
-A release is a GitHub release with the signed production APK attached as `life-app.apk`. The phones install it directly. [`releases/latest/download/life-app.apk`](https://github.com/lakaniemi/life-app/releases/latest/download/life-app.apk) always points at the newest one, and the "Update required" screen links there. The release also carries `latest.json`, a copy of `version.json` (`{ "version", "versionCode" }`) that the app fetches from [`releases/latest/download/latest.json`](https://github.com/lakaniemi/life-app/releases/latest/download/latest.json) to see whether a newer version exists.
+A release is a GitHub release with the signed production APK attached as `life-app.apk`. The phones install it directly. [`releases/latest/download/life-app.apk`](https://github.com/lakaniemi/life-app/releases/latest/download/life-app.apk) always points at the newest one. The app downloads it from there to update itself, and links there when a download fails. The release also carries `latest.json`, a copy of `version.json` (`{ "version", "versionCode" }`) that the app fetches from [`releases/latest/download/latest.json`](https://github.com/lakaniemi/life-app/releases/latest/download/latest.json) to see whether a newer version exists.
 
 To release, open a PR that bumps both fields in `version.json`, and merge it:
 
@@ -85,7 +85,7 @@ base64 -i life-app-release.jks                                    # for the secr
 | Secret | `ANDROID_KEY_ALIAS` | `life-app` |
 | Variable | `ANDROID_RELEASE_CERT_SHA256` | the certificate's SHA-256, which the workflow compares the APK against |
 
-The SHA-1 goes to Google's Android OAuth client for the production package, when sign-in is built (`docs/AUTH.md`).
+The SHA-1 goes to Google's Android OAuth client for the production package (`docs/AUTH.md`, Google Cloud setup).
 
 ## Checks
 
