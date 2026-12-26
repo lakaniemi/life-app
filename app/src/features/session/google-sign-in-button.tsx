@@ -26,7 +26,7 @@ export const GoogleSignInButton = ({
       accessibilityLabel={t("signIn.button")}
       disabled={disabled}
       onPress={onPress}
-      style={disabled && styles.disabled}
+      style={[styles.button, disabled && styles.disabled]}
     >
       <Image source={dark ? darkButton : lightButton} />
     </Pressable>
@@ -34,6 +34,11 @@ export const GoogleSignInButton = ({
 };
 
 const styles = StyleSheet.create({
+  // The image is 40dp high, and a touch target is at least 48dp.
+  button: {
+    minHeight: 48,
+    justifyContent: "center",
+  },
   disabled: {
     opacity: 0.5,
   },
