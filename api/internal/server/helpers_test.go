@@ -22,6 +22,7 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/auth/google"
 	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/dbtest"
+	"github.com/lakaniemi/life-app/api/internal/family"
 )
 
 // fakeVerifier accepts exactly the ID tokens in its map, standing in for
@@ -140,10 +141,70 @@ func (s testServer) seedInvite(t *testing.T, familyID uuid.UUID, expiresAt time.
 	return token
 }
 
+type seededUser struct {
+	db.User
+	token string
+}
+
+// familyFixture is a family with Alice as admin and Bob in bobRole, plus
+// Mallory, who belongs to no family.
+type familyFixture struct {
+	server testServer
+	family db.Family
+	users  map[string]seededUser
+}
+
+// newFamilyFixture seeds a familyFixture on a fresh database. An empty bobRole
+// leaves Bob out of the family, so Alice is its only member.
+func newFamilyFixture(t *testing.T, bobRole string) familyFixture {
+	t.Helper()
+	server := newTestServer(t)
+	users := map[string]seededUser{}
+	for _, name := range []string{"Alice", "Bob", "Mallory"} {
+		user, _, token := server.seedUser(t, name)
+		users[name] = seededUser{User: user, token: token}
+	}
+	smiths := server.seedFamily(t, "Smiths")
+	server.seedMember(t, smiths.ID, users["Alice"].User, family.RoleAdmin)
+	if bobRole != "" {
+		server.seedMember(t, smiths.ID, users["Bob"].User, bobRole)
+	}
+	return familyFixture{server: server, family: smiths, users: users}
+}
+
+// do sends a request as the named user.
+func (fixture familyFixture) do(t *testing.T, method, path, as string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	return fixture.server.do(t, method, path, fixture.users[as].token, body)
+}
+
+func (fixture familyFixture) familyPath() string {
+	return "/families/" + fixture.family.ID.String()
+}
+
+func (fixture familyFixture) memberPath(name string) string {
+	return fixture.familyPath() + "/members/" + fixture.users[name].ID.String()
+}
+
+// memberRoles returns the family's members as name → role, read through
+// GET /families/{familyID}/members as the named member.
+func (fixture familyFixture) memberRoles(t *testing.T, as string) map[string]string {
+	t.Helper()
+	rec := fixture.do(t, http.MethodGet, fixture.familyPath()+"/members", as, nil)
+	checkStatus(t, rec, http.StatusOK)
+	roles := map[string]string{}
+	for _, member := range decode[listMembersResponse](t, rec).Members {
+		roles[member.Name] = member.Role
+	}
+	return roles
+}
+
+// decode parses the response body as T. It reads the body without consuming
+// it, so one response can be decoded more than once.
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	t.Helper()
 	var v T
-	if err := json.NewDecoder(rec.Body).Decode(&v); err != nil {
+	if err := json.Unmarshal(rec.Body.Bytes(), &v); err != nil {
 		t.Fatalf("decode response body %q: %v", rec.Body.String(), err)
 	}
 	return v
@@ -162,5 +223,12 @@ func checkStatus(t *testing.T, rec *httptest.ResponseRecorder, want int) {
 	t.Helper()
 	if rec.Code != want {
 		t.Fatalf("status = %d, want %d; body: %s", rec.Code, want, rec.Body.String())
+	}
+}
+
+func checkErrorCode(t *testing.T, rec *httptest.ResponseRecorder, want string) {
+	t.Helper()
+	if got := decode[errorResponse](t, rec).Error.Code; got != want {
+		t.Errorf("error code = %q, want %q", got, want)
 	}
 }

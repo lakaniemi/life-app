@@ -91,9 +91,7 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": strings.Repeat("a", maxRequestBodyBytes)})
 
 		checkStatus(t, rec, http.StatusRequestEntityTooLarge)
-		if got := decode[errorResponse](t, rec).Error.Code; got != "body_too_large" {
-			t.Errorf("error code = %q, want %q", got, "body_too_large")
-		}
+		checkErrorCode(t, rec, "body_too_large")
 	})
 
 	t.Run("requires auth", func(t *testing.T) {
