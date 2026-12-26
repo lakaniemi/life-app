@@ -25,7 +25,8 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: join a family from an invite link: the `join` route, behind the sign-in guard but outside the family guard, with the preview and its states. Nothing in the app opens it yet, only a link
    - [x] App: open an invite link after sign-in
    - [x] App: join by pasting a link, from "Join with an invite" on family setup. Adds `expo-clipboard`, so the dev build needs rebuilding
-   - [ ] App: join by scanning a QR code. Adds `expo-camera` (with `recordAudioAndroid: false`, or it adds the microphone permission), so the dev build needs rebuilding
+   - [x] App: creating and joining a family as equal choices on family setup, with creating and pasting a link on pages of the same layout
+   - [ ] App: join by scanning a QR code. "Join a family" on family setup opens the scanner, which offers "Paste a link instead". Adds `expo-camera` (with `recordAudioAndroid: false`, or it adds the microphone permission), so the dev build needs rebuilding
    - [ ] App: invite a member, with the QR code and sharing the link. Adds `react-native-qrcode-svg` and `react-native-svg`, so the dev build needs rebuilding. The SDK decides `react-native-svg`'s version, so it also goes in Dependabot's ignore list
 
    **No app release until this slice is done:** don't bump `app/version.json`. Before that, a second user could only create a family of their own, and would have to delete it before joining another.
