@@ -1,6 +1,6 @@
 # Families, members and invites
 
-Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, noticing lost access, and joining from an invite link built; the rest of invites in the app not)
+Status: in progress (API, family setup, the family screen with members, rename, roles, removing, leaving and deleting, noticing lost access, and joining by opening or pasting an invite link built; the rest of invites in the app not)
 
 ## Why
 
@@ -66,6 +66,7 @@ App, joining and inviting (App invites slice):
 - An invite that expires while its preview is open shows the expired state when the user tries to join.
 - "Join" isn't offered to someone already in the family or in another one, or for an unknown or expired invite. Each of these states has a way out, also when the link started the app.
 - A pasted link works with other text around it. Text without an invite link says so.
+- An invite link already on the clipboard is filled in when "Join with an invite" opens, but its preview isn't opened by itself. Other clipboard text is ignored, and what the user has typed is never replaced. The clipboard isn't read before that.
 - Opening the scanner asks for the camera, and nothing asks for it before that. If it's refused, the screen says why it's needed and offers to ask again, or to open the system settings once Android no longer asks. Returning from the settings with the camera allowed starts it.
 - A scanned QR code that isn't an invite says so, and scanning goes on. An invite opens its preview once, and going back from there doesn't return to the camera.
 - A member sees no way to invite anyone.
@@ -74,7 +75,7 @@ App, joining and inviting (App invites slice):
 ## UI
 
 - **Single family for now.** The app works in one active family (see [app-shell.md](app-shell.md)), which is the user's family. A user can't create or join a second family from the app yet. A family switcher can come later without API changes.
-- **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. The App invites slice adds "Join with an invite" below "Create family". It's offered only here, because someone with a family can't join a second one yet.
+- **Family setup:** a signed-in user with no family sees a full-screen page of its own, without the top app bar: an illustration, "Let's set up your family", a short explanation, a "Family name" field with a suggestion already in it, and "Create family". Creating it opens Home. At the bottom, "Signed in as ‹name›" and Sign out, for a user who signed in with the wrong account. The wording isn't a welcome, because a user who has left or deleted their family comes here too. Below "Create family" is "Join with an invite". It's offered only here, because someone with a family can't join a second one yet.
 - **Family screen:** opened from the family's row in the account panel. It shows the name, and the members with their roles, with you marked. It can be pulled down to refresh.
   - Admins can rename the family in a dialog.
   - Admins get a ⋮ menu on every member but themselves: "Make admin" or "Remove admin role", and "Remove from family".
@@ -83,7 +84,7 @@ App, joining and inviting (App invites slice):
 - **Delete family:** shown to admins. The confirmation names the family and says that all of its data is deleted, for every member.
 - **Waiting for the server:** creating, joining, leaving and deleting decide which screens the user can reach, so they wait for the server instead of showing at once. The progress is in the button that was pressed, and a dialog stays open and can't be dismissed meanwhile.
 - **Invite:** a single "Invite a member" button for admins, on the family screen. It opens a screen with a new invite as a QR code, how long it works, and a button to share the link. Closing the screen leaves the invite to expire. The QR code is dark on white also in dark mode, because some scanners can't read an inverted one.
-- **Join:** open the link from another app, or "Join with an invite", which scans the QR code or takes a pasted link. Pasting is there because some chat apps don't make `lifeapp://` links tappable, so the shared message also says how to do it. It also works without the camera.
+- **Join:** open the link from another app, or "Join with an invite", which scans the QR code or takes a pasted link. Pasting is there because some chat apps don't make `lifeapp://` links tappable, so the shared message also says how to do it. It also works without the camera. A link that's already copied is filled in, and the user presses "Continue". The clipboard is read only on that screen, because Android tells the user when an app reads it. The preview doesn't open by itself, because an old link on the clipboard could be for the wrong invite.
 - **Join preview:** "You've been invited to join" and the family's name, always the same, and below it what the user can do about it, with one button. An X closes it, to the screen below or, when the link started the app, to Home or family setup.
   - Can join: that what they plan and track is shared with the family, and "Join".
   - Already a member: "You're already in this family.", with "Continue" to Home.
@@ -102,4 +103,4 @@ App, joining and inviting (App invites slice):
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), leaving and deleting the family (`family-actions.tsx`), and joining from an invite link (`join-screen.tsx`, the `join` route), also when it was opened while signed out (`use-open-invite-after-sign-in.ts`). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the rest of the invites are on the [roadmap](README.md#roadmap).
+- App: `app/src/features/families`. Built so far: family setup (`family-setup-screen.tsx`), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), leaving and deleting the family (`family-actions.tsx`), and joining from an invite link (`join-screen.tsx`, the `join` route), also when it was opened while signed out (`use-open-invite-after-sign-in.ts`), or from a pasted one (`join-with-invite-screen.tsx`, the `join-with-invite` route). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md), and the rest of the invites are on the [roadmap](README.md#roadmap).
