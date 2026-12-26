@@ -1,161 +1,145 @@
 import { focusManager } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-} from "@testing-library/react-native";
+import { act, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { renderWithQueryClient } from "@/api/test-utils";
+import { appUpdateKeys } from "@/features/app-update/latest-release";
 import { UpdateBanner } from "@/features/app-update/update-banner";
-import { TestPaperProvider } from "@/ui/test-utils";
+import {
+  mockNoRelease,
+  mockRelease,
+  mockReleaseCheck,
+  mockReleaseCheckFailure,
+} from "@/testing/mock-release";
+import { press, renderScreen } from "@/testing/render-screen";
 
-// The running build is 0.0.5, with versionCode 5.
-jest.mock("expo-application", () => ({
-  nativeApplicationVersion: "0.0.5",
-  nativeBuildVersion: "5",
-}));
-
-const fetchMock = jest.fn();
-
-beforeEach(() => {
-  globalThis.fetch = fetchMock;
-});
+jest.mock("expo-application", () =>
+  jest.requireActual("@/testing/mock-release").mockExpoApplication(),
+);
 
 afterEach(() => {
-  fetchMock.mockReset();
   jest.restoreAllMocks();
 });
-
-const respondWith = (body: string, status = 200) =>
-  fetchMock.mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    text: () => Promise.resolve(body),
-  });
-
-const respondWithRelease = (versionCode: number) =>
-  respondWith(JSON.stringify({ version: `0.0.${versionCode}`, versionCode }));
-
-const renderBanner = () =>
-  renderWithQueryClient(
-    <TestPaperProvider>
-      <UpdateBanner />
-    </TestPaperProvider>,
-  );
 
 const banner = () => screen.queryByText(/A new version is available/);
 const findBanner = () => screen.findByText(/A new version is available/);
 
-test("offers a newer release, with the versions on a row of their own", async () => {
-  respondWithRelease(6);
-
-  await renderBanner();
-
-  expect(await findBanner()).toHaveTextContent(
-    "A new version is available. Update now?\n" +
-      "Current: 0.0.5 · New: 0.0.6",
+// The banner shows nothing during the check either, so "shows nothing" is
+// asserted only once the check has an answer.
+const renderBannerAndCheck = async () => {
+  const { queryClient } = await renderScreen(<UpdateBanner />);
+  await waitFor(() =>
+    expect(
+      queryClient.getQueryState(appUpdateKeys.latestRelease())?.status,
+    ).toBe("success"),
   );
-  expect(screen.getByText("Current: 0.0.5 · New: 0.0.6")).toBeOnTheScreen();
-});
+};
 
-test.each([
-  ["the same", 5],
-  ["an older", 4],
-])("shows nothing for %s release", async (_, versionCode) => {
-  respondWithRelease(versionCode);
+describe("UpdateBanner", () => {
+  test("offers a newer release, with the versions on a row of their own", async () => {
+    mockRelease(6);
 
-  await renderBanner();
+    await renderScreen(<UpdateBanner />);
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(await findBanner()).toHaveTextContent(
+      "A new version is available. Update now?\n" +
+        "Current: 0.0.5 · New: 0.0.6",
+    );
+    expect(screen.getByText("Current: 0.0.5 · New: 0.0.6")).toBeOnTheScreen();
+  });
 
-test("shows nothing without a release", async () => {
-  respondWith("Not Found", 404);
+  test.each([
+    ["the same", 5],
+    ["an older", 4],
+  ])("shows nothing for %s release", async (_, versionCode) => {
+    mockRelease(versionCode);
 
-  await renderBanner();
+    await renderBannerAndCheck();
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(banner()).not.toBeOnTheScreen();
+  });
 
-test("shows nothing for a bad file", async () => {
-  respondWith("not json");
+  test("shows nothing without a release", async () => {
+    mockNoRelease();
 
-  await renderBanner();
+    await renderBannerAndCheck();
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(banner()).not.toBeOnTheScreen();
+  });
 
-test("shows nothing when the request fails", async () => {
-  fetchMock.mockRejectedValue(new TypeError("Network request failed"));
+  test("shows nothing for a bad file", async () => {
+    mockReleaseCheck("not json");
 
-  await renderBanner();
+    await renderBannerAndCheck();
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(banner()).not.toBeOnTheScreen();
+  });
 
-test("doesn't check in a build without a release URL", async () => {
-  // The mock module from jest.setup.ts, not an import of it, which Babel's
-  // interop would copy.
-  jest.replaceProperty(
-    jest.requireMock("@/lib/config"),
-    "latestReleaseUrl",
-    undefined,
-  );
-  respondWithRelease(6);
+  test("shows nothing when the request fails", async () => {
+    mockReleaseCheckFailure();
 
-  await renderBanner();
+    await renderBannerAndCheck();
 
-  expect(fetchMock).not.toHaveBeenCalled();
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(banner()).not.toBeOnTheScreen();
+  });
 
-test("Later hides the banner", async () => {
-  respondWithRelease(6);
-  await renderBanner();
-  await findBanner();
+  test("doesn't check in a build without a release URL", async () => {
+    // The mock module from jest.setup.ts, not an import of it, which Babel's
+    // interop would copy.
+    jest.replaceProperty(
+      jest.requireMock("@/lib/config"),
+      "latestReleaseUrl",
+      undefined,
+    );
+    const fetchMock = mockRelease(6);
 
-  await fireEvent.press(screen.getByRole("button", { name: "Later" }));
+    await renderScreen(<UpdateBanner />);
 
-  expect(banner()).not.toBeOnTheScreen();
-});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(banner()).not.toBeOnTheScreen();
+  });
 
-test("Install opens the install screen", async () => {
-  const push = jest.spyOn(router, "push").mockImplementation(() => {});
-  respondWithRelease(6);
-  await renderBanner();
-  await findBanner();
-
-  await fireEvent.press(screen.getByRole("button", { name: "Install" }));
-
-  expect(push).toHaveBeenCalledWith("/update");
-});
-
-describe("the throttle", () => {
-  const returnToForeground = () =>
-    act(() => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
-
-  test("checks again on returning to the foreground only after an hour", async () => {
-    respondWithRelease(6);
-    await renderBanner();
+  test("Later hides the banner", async () => {
+    mockRelease(6);
+    await renderScreen(<UpdateBanner />);
     await findBanner();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const now = Date.now();
-    jest.spyOn(Date, "now").mockReturnValue(now + 59 * 60 * 1000);
-    await returnToForeground();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await press("Later");
 
-    jest.spyOn(Date, "now").mockReturnValue(now + 61 * 60 * 1000);
-    await returnToForeground();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(banner()).not.toBeOnTheScreen();
+  });
+
+  test("Install opens the install screen", async () => {
+    const push = jest.spyOn(router, "push").mockImplementation(() => {});
+    mockRelease(6);
+    await renderScreen(<UpdateBanner />);
+    await findBanner();
+
+    await press("Install");
+
+    expect(push).toHaveBeenCalledWith("/update");
+  });
+
+  describe("the throttle", () => {
+    const returnToForeground = () =>
+      act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+
+    test("checks again on returning to the foreground only after an hour", async () => {
+      const fetchMock = mockRelease(6);
+      await renderScreen(<UpdateBanner />);
+      await findBanner();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      const now = Date.now();
+      jest.spyOn(Date, "now").mockReturnValue(now + 59 * 60 * 1000);
+      await returnToForeground();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      jest.spyOn(Date, "now").mockReturnValue(now + 61 * 60 * 1000);
+      await returnToForeground();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    });
   });
 });
