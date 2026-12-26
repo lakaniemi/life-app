@@ -82,7 +82,7 @@ describe("SnackbarProvider", () => {
 });
 
 describe("useSnackbar", () => {
-  test("useSnackbar throws outside the provider", async () => {
+  test("throws outside the provider", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(render(<ShowButton onRetry={jest.fn()} />)).rejects.toThrow(

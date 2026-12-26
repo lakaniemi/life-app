@@ -45,10 +45,6 @@ beforeEach(() => {
   jest.mocked(startActivityAsync).mockResolvedValue({ resultCode: 0 });
 });
 
-afterEach(() => {
-  jest.clearAllMocks();
-});
-
 describe("downloadAndInstall", () => {
   const run = () =>
     downloadAndInstall({

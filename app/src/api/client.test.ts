@@ -28,9 +28,7 @@ const itemSchema = z.object({ id: z.string() });
 
 afterEach(() => {
   fetchMock.mockReset();
-  jest.mocked(markAppOutdated).mockClear();
   jest.mocked(getSessionToken).mockReturnValue(undefined);
-  jest.mocked(notifySessionRejected).mockClear();
   // Here rather than in the timeout test, so that a failure there doesn't
   // leave fake timers on for the tests after it.
   jest.useRealTimers();

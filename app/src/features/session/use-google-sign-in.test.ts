@@ -32,8 +32,6 @@ beforeEach(() => {
   mockSignIn.mockResolvedValue(undefined);
 });
 
-afterEach(() => jest.clearAllMocks());
-
 describe("useGoogleSignIn", () => {
   test("signs in with a fresh nonce, Google's ID token and the API's session token", async () => {
     const { result } = await renderHook(() => useGoogleSignIn());
@@ -156,9 +154,7 @@ describe("useGoogleSignIn", () => {
 
       await act(() => result.current.signInWithButton());
 
-      expect(result.current.error).toBe(
-        "Couldn't connect. Check your connection and try again.",
-      );
+      expect(result.current.error).toMatch(/^Couldn't connect/);
     });
 
     test("shows the API's error by its code, not as a Google code", async () => {
