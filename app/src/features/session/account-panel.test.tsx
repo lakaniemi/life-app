@@ -1,8 +1,4 @@
-import {
-  onlineManager,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
 import {
   act,
@@ -11,55 +7,40 @@ import {
   screen,
 } from "expo-router/testing-library";
 
-import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
+import { createTestQueryClient } from "@/api/test-utils";
 import AccountRoute from "@/app/account";
 import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
-import { useSession } from "@/features/session/session-provider";
-import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
+import { user } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { never } from "@/testing/promises";
+import { press, TestProviders } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+
+const mockSignOut = jest.fn();
 jest.mock("@/features/session/session-provider", () => ({
-  useSession: jest.fn(),
+  useSession: () => ({ status: "signedIn", signOut: mockSignOut }),
 }));
 jest.mock("@/features/families/active-family", () => ({
-  useActiveFamily: () => ({ id: "f1", name: "Ripley's family", role: "admin" }),
+  useActiveFamily: () =>
+    jest.requireActual("@/testing/fixtures").family({ name: "Ripley's family" }),
 }));
 
-const apiFetchMock = jest.mocked(apiFetch);
-const signOut = jest.fn();
+let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  jest.mocked(useSession).mockReturnValue({
-    status: "signedIn",
-    signIn: jest.fn(),
-    signOut,
-  });
-});
-
-afterEach(() => {
-  apiFetchMock.mockReset();
-  jest.clearAllMocks();
+  api = mockApi({ "GET /me": () => ({ user: user({ name: "Ellen" }) }) });
 });
 
 const renderApp = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: Infinity },
-      mutations: { gcTime: Infinity },
-    },
-  });
+  const queryClient = createTestQueryClient();
   return renderRouter({
     _layout: () => (
-      <TestPaperProvider>
-        <SnackbarProvider>
-          <QueryClientProvider client={queryClient}>
-            <Stack />
-          </QueryClientProvider>
-        </SnackbarProvider>
-      </TestPaperProvider>
+      <TestProviders queryClient={queryClient}>
+        <Stack />
+      </TestProviders>
     ),
     index: AccountButton,
     account: AccountRoute,
@@ -68,13 +49,12 @@ const renderApp = () => {
 };
 
 const openPanel = async () => {
-  await fireEvent.press(screen.getByRole("button", { name: "Account" }));
+  await press("Account");
   return screen.findByText("Sign out");
 };
 
 describe("AccountButton", () => {
   test("opens the panel, with the user's name", async () => {
-    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     const app = await renderApp();
 
     await openPanel();
@@ -84,29 +64,28 @@ describe("AccountButton", () => {
   });
 
   test("opens the panel while the user is still loading", async () => {
-    apiFetchMock.mockReturnValue(new Promise(() => {}));
+    api.on("GET /me", never);
     await renderApp();
 
     expect(await openPanel()).toBeOnTheScreen();
   });
 
   test("opens the panel when loading the user failed", async () => {
-    apiFetchMock.mockRejectedValue(
-      new ApiError(500, "internal", "Internal error"),
-    );
+    api.on("GET /me", () => {
+      throw new ApiError(500, "internal", "Internal error");
+    });
     await renderApp();
 
     expect(await openPanel()).toBeOnTheScreen();
   });
 
   test("opens only one panel on a double tap", async () => {
-    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     const app = await renderApp();
     const button = screen.getByRole("button", { name: "Account" });
 
     await fireEvent.press(button);
     await fireEvent.press(button);
-    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await press("Close");
 
     expect(app.getPathname()).toBe("/");
   });
@@ -114,36 +93,28 @@ describe("AccountButton", () => {
 
 describe("AccountPanel", () => {
   test("closes with the header's close button", async () => {
-    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     const app = await renderApp();
     await openPanel();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await press("Close");
 
     expect(app.getPathname()).toBe("/");
     expect(screen.queryByText("Sign out")).toBeNull();
   });
 
   test("doesn't repeat the offline banner of the screen below", async () => {
-    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     await renderApp();
     await openPanel();
     await screen.findByText("Ellen");
 
     await act(async () => onlineManager.setOnline(false));
 
-    expect(screen.queryByText("Offline · showing cached data")).toBeNull();
+    expect(screen.queryByText(/^Offline/)).toBeNull();
     await act(async () => onlineManager.setOnline(true));
   });
 
   test("opens the family screen from the family's row, and back returns to the panel", async () => {
-    apiFetchMock.mockImplementation((path) =>
-      Promise.resolve(
-        path === "/me"
-          ? { user: { id: "u1", name: "Ellen" } }
-          : { members: [] },
-      ),
-    );
+    api.on("GET /families/f1/members", () => ({ members: [] }));
     const app = await renderApp();
     await openPanel();
 
@@ -156,43 +127,32 @@ describe("AccountPanel", () => {
   });
 
   test("signs out", async () => {
-    apiFetchMock.mockResolvedValue({ user: { id: "u1", name: "Ellen" } });
     await renderApp();
 
     await fireEvent.press(await openPanel());
 
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("editing the name", () => {
   // An API that keeps the name. Each PATCH waits until the test answers it.
   let savedName: string;
-  let patches: { name: string; succeed: () => void; fail: () => void }[];
 
   beforeEach(() => {
     savedName = "Ellen";
-    patches = [];
-    apiFetchMock.mockImplementation((_path, _schema, options) => {
-      if (options?.method !== "PATCH") {
-        return Promise.resolve({ user: { id: "u1", name: savedName } });
-      }
-      const { name } = options.body as { name: string };
-      return new Promise((resolve, reject) => {
-        patches.push({
-          name,
-          succeed: () => {
-            savedName = name;
-            resolve({ user: { id: "u1", name } });
-          },
-          fail: () => reject(new ApiError(500, "internal", "Internal error")),
-        });
-      });
-    });
+    api.on("GET /me", () => ({ user: user({ name: savedName }) }));
+    api.on(
+      "PATCH /me",
+      controlled(({ body }) => {
+        savedName = (body as { name: string }).name;
+        return { user: user({ name: savedName }) };
+      }),
+    );
   });
 
-  const press = (name: string) =>
-    fireEvent.press(screen.getByRole("button", { name }));
+  const renames = () => api.requests("PATCH /me");
+  const pendingRenames = () => api.pending("PATCH /me");
 
   const openDialog = async () => {
     await fireEvent.press(
@@ -213,9 +173,9 @@ describe("editing the name", () => {
     await rename("  Ada ");
 
     expect(await screen.findByText("Ada")).toBeOnTheScreen();
-    expect(patches.map(({ name }) => name)).toEqual(["Ada"]);
+    expect(renames()).toEqual([{ body: { name: "Ada" } }]);
 
-    await act(async () => patches[0].succeed());
+    await act(async () => pendingRenames()[0].succeed());
 
     expect(screen.getByText("Ada")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't save your name.")).toBeNull();
@@ -227,7 +187,7 @@ describe("editing the name", () => {
     await rename("Ada");
     await screen.findByText("Ada");
 
-    await act(async () => patches[0].fail());
+    await act(async () => pendingRenames()[0].fail());
 
     expect(screen.getByText("Ellen")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't save your name.")).toBeOnTheScreen();
@@ -235,7 +195,7 @@ describe("editing the name", () => {
     await press("Retry");
 
     expect(await screen.findByText("Ada")).toBeOnTheScreen();
-    expect(patches[1].name).toBe("Ada");
+    expect(renames()[1]).toEqual({ body: { name: "Ada" } });
   });
 
   test("Retry works after the panel is closed", async () => {
@@ -245,9 +205,9 @@ describe("editing the name", () => {
     await screen.findByText("Ada");
     await press("Close");
 
-    await act(async () => patches[0].fail());
+    await act(async () => pendingRenames()[0].fail());
     await press("Retry");
-    await act(async () => patches[1].succeed());
+    await act(async () => pendingRenames()[0].succeed());
 
     expect(savedName).toBe("Ada");
   });
@@ -261,7 +221,7 @@ describe("editing the name", () => {
     await fireEvent(input, "submitEditing");
 
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(patches).toHaveLength(0);
+    expect(renames()).toHaveLength(0);
   });
 
   test("sends nothing when the name is unchanged", async () => {
@@ -272,11 +232,11 @@ describe("editing the name", () => {
     await press("Save");
 
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(patches).toHaveLength(0);
+    expect(renames()).toHaveLength(0);
   });
 
   test("isn't offered until the name has loaded", async () => {
-    apiFetchMock.mockReturnValue(new Promise(() => {}));
+    api.on("GET /me", never);
     await renderApp();
     await openPanel();
 
