@@ -120,9 +120,9 @@ Two tables (`api/internal/migrations/00002_auth.sql`):
   - The sign-in functions resolve with the ID token. Every function rejects with the code `cancelled`, `no_credential` or `failed`. Both sign-in paths take a fresh nonce from `POST /auth/nonce`.
 - **The session token is stored with `expo-secure-store`** (Android Keystore), never AsyncStorage, which is unencrypted. Its config plugin keeps it out of Android backups, so a restored phone signs in again rather than reusing a session.
 - **The sign-in screen** opens the sheet by itself; cancelling it, having no Google account or having no connection fails silently and leaves the button. The button fetches its own nonce.
-- **A 401 signs the app out** only when it's the API's own (`unauthorized`) for the token the app holds now. A proxy's 401, or one for a token a newer sign-in has replaced, is ignored. Nothing is refreshed: sessions slide instead (see [Sessions](#sessions)).
-- **Sign-out** sends `POST /auth/logout` without waiting for it, so a slow connection doesn't hold it up (a failure only leaves the session to expire). Then it calls `signOut` (`clearCredentialState()`), and then deletes the token and the cached data, the same cleanup as a 401. A 401 doesn't clear Google's credential state, so after a revoked session the sheet may sign the user straight back in, which is acceptable.
-- The app's side of the session lifecycle (cold start, routing, cleanup) is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md#5-session-lifecycle).
+- **Nothing is refreshed.** Sessions slide instead (see [Sessions](#sessions)), so a 401 means signed out.
+- **Only sign-out clears Google's credential state** (`signOut`). A 401 doesn't, so after a revoked session the sheet may sign the user straight back in, which is acceptable.
+- The app's side of the session lifecycle is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md#5-session-lifecycle): cold start, routing, which 401s sign the app out, the order of sign-out, and the cleanup.
 
 ## Local development sessions
 
