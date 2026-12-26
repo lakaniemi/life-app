@@ -47,6 +47,8 @@ const memberEnvelopeSchema = z.object({ member: memberSchema });
 export const familyKeys = {
   list: () => ["families", "list"] as const,
   members: (familyId: string) => ["families", familyId, "members"] as const,
+  newInvite: (familyId: string) =>
+    ["families", familyId, "new-invite"] as const,
 };
 
 type UseFamiliesOptions = {
@@ -99,7 +101,38 @@ export const useCreateFamily = () => {
   });
 };
 
-const invitedFamilySchema = z.object({ id: z.string(), name: z.string() });
+const newInviteSchema = z.object({ invite: z.object({ token: z.string() }) });
+
+// A query although it creates something: the screen loads it like any data, and
+// an extra invite from a retry is harmless. It stays the same while it's shown,
+// and each opening of the screen makes a new one.
+export const useNewInvite = (familyId: string) => {
+  const queryClient = useQueryClient();
+
+  return useApiQuery({
+    queryKey: familyKeys.newInvite(familyId),
+    queryFn: async ({ signal }) => {
+      const response = await apiFetch(
+        `/families/${familyId}/invites`,
+        newInviteSchema,
+        { method: "POST", signal },
+      );
+      // Someone may join while the invite is shown, so the family screen
+      // refetches its members when the user goes back to it.
+      await queryClient.invalidateQueries({
+        queryKey: familyKeys.members(familyId),
+        refetchType: "none",
+      });
+      return response;
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+    // The token lets anyone who has it join.
+    meta: { persist: false },
+  });
+};
+
+const invitedFamilySchema =z.object({ id: z.string(), name: z.string() });
 
 export type InvitedFamily = z.infer<typeof invitedFamilySchema>;
 

@@ -16,6 +16,7 @@ import {
   membersSchema,
   useFamilies,
   useInvitePreview,
+  useNewInvite,
 } from "@/features/families/api";
 
 jest.mock("@/api/client");
@@ -78,6 +79,36 @@ describe("useInvitePreview", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(persist(queryClient).queries).toEqual([]);
+  });
+});
+
+describe("useNewInvite", () => {
+  const createInvite = async (queryClient: QueryClient) => {
+    apiFetchMock.mockResolvedValue({ invite: { token: "t0k3n" } });
+    const { result } = await renderHook(
+      () => useNewInvite("f1"),
+      withQueryClient(queryClient),
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  };
+
+  test("never persists the invite's token", async () => {
+    const queryClient = createTestQueryClient();
+
+    await createInvite(queryClient);
+
+    expect(persist(queryClient).queries).toEqual([]);
+  });
+
+  test("marks the members stale, as someone may join with it", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(familyKeys.members("f1"), { members: [] });
+
+    await createInvite(queryClient);
+
+    expect(
+      queryClient.getQueryState(familyKeys.members("f1"))?.isInvalidated,
+    ).toBe(true);
   });
 });
 

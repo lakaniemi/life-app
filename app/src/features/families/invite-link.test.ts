@@ -1,4 +1,30 @@
-import { parseInviteToken } from "@/features/families/invite-link";
+import { inviteLink, parseInviteToken } from "@/features/families/invite-link";
+
+const mockExpoConfig = { name: "Life App", slug: "life-app", scheme: "" };
+jest.mock("expo-constants", () => ({
+  ...jest.requireActual("expo-constants"),
+  __esModule: true,
+  default: {
+    executionEnvironment: "bare",
+    get expoConfig() {
+      return mockExpoConfig;
+    },
+  },
+}));
+
+describe("inviteLink", () => {
+  test.each(["lifeapp", "lifeapp-dev"])(
+    "makes a link with the scheme %s that the app can read",
+    (scheme) => {
+      mockExpoConfig.scheme = scheme;
+
+      const link = inviteLink("t0k-3n_");
+
+      expect(link).toBe(`${scheme}://join?token=t0k-3n_`);
+      expect(parseInviteToken(link)).toBe("t0k-3n_");
+    },
+  );
+});
 
 describe("parseInviteToken", () => {
   test.each([
