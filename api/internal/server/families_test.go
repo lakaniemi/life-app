@@ -389,48 +389,58 @@ func TestDeleteFamilyMember(t *testing.T) {
 		// wantRoles is the membership afterwards, read as wantRolesAs.
 		wantRoles   map[string]string
 		wantRolesAs string
+		// wantTargetGet is the status the target gets for GET on the family
+		// afterwards. The app notices it lost access to a family by that 404.
+		wantTargetGet int
 	}{
 		{
 			name:    "admin removes a member",
 			bobRole: family.RoleMember, actor: "Alice", target: "Bob",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "member leaves",
 			bobRole: family.RoleMember, actor: "Bob", target: "Bob",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "admin leaves while another admin remains",
 			bobRole: family.RoleAdmin, actor: "Alice", target: "Alice",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Bob": family.RoleAdmin}, wantRolesAs: "Bob",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "member can't remove someone else",
 			bobRole: family.RoleMember, actor: "Bob", target: "Alice",
 			wantStatus: http.StatusForbidden, wantCode: "forbidden",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "sole admin can't leave while others remain",
 			bobRole: family.RoleMember, actor: "Alice", target: "Alice",
 			wantStatus: http.StatusConflict, wantCode: "sole_admin",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "sole member can't leave",
 			bobRole: "", actor: "Alice", target: "Alice",
 			wantStatus: http.StatusConflict, wantCode: "sole_member",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "non-member target is not found",
 			bobRole: family.RoleMember, actor: "Alice", target: "Mallory",
 			wantStatus: http.StatusNotFound, wantCode: "not_found",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 	}
 	for _, tt := range tests {
@@ -445,6 +455,10 @@ func TestDeleteFamilyMember(t *testing.T) {
 				checkErrorCode(t, rec, tt.wantCode)
 			}
 			checkDiff(t, "members", tt.wantRoles, fixture.memberRoles(t, tt.wantRolesAs))
+			rec = fixture.do(t, http.MethodGet, fixture.familyPath(), tt.target, nil)
+			if rec.Code != tt.wantTargetGet {
+				t.Errorf("%s's GET on the family afterwards: status = %d, want %d", tt.target, rec.Code, tt.wantTargetGet)
+			}
 		})
 	}
 }
