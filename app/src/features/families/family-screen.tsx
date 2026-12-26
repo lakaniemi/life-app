@@ -1,7 +1,14 @@
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { Divider, IconButton, List, Text, useTheme } from "react-native-paper";
+import {
+  Avatar,
+  Divider,
+  IconButton,
+  List,
+  Text,
+  useTheme,
+} from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
@@ -49,7 +56,7 @@ export const FamilyScreen = () => {
           />
         }
       >
-        <FamilyName />
+        <FamilyHeader />
         <List.Subheader>{t("family.members")}</List.Subheader>
         <Members />
         <FamilyActions />
@@ -58,24 +65,36 @@ export const FamilyScreen = () => {
   );
 };
 
-const FamilyName = () => {
+// Looks like the top of the account panel, which this screen opens from.
+const FamilyHeader = () => {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const family = useActiveFamily();
   const rename = useRenameFamily();
   const [isRenaming, setIsRenaming] = useState(false);
+  const isAdmin = family.role === "admin";
 
   return (
-    <View style={styles.nameRow}>
-      <Text variant="headlineSmall" style={styles.name}>
-        {family.name}
-      </Text>
-      {family.role === "admin" && (
-        <IconButton
-          icon="pencil-outline"
-          onPress={() => setIsRenaming(true)}
-          accessibilityLabel={t("family.rename")}
-        />
-      )}
+    <View style={styles.header}>
+      <Avatar.Icon
+        icon="home-heart"
+        size={80}
+        color={colors.onPrimaryContainer}
+        style={{ backgroundColor: colors.primaryContainer }}
+      />
+      <View style={[styles.nameRow, isAdmin && styles.nameRowWithButton]}>
+        <Text variant="headlineSmall" style={styles.name}>
+          {family.name}
+        </Text>
+        {isAdmin && (
+          <IconButton
+            icon="pencil-outline"
+            onPress={() => setIsRenaming(true)}
+            accessibilityLabel={t("family.rename")}
+            style={styles.renameButton}
+          />
+        )}
+      </View>
       {isRenaming && (
         <NameDialog
           title={t("family.rename")}
@@ -176,15 +195,30 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
   },
+  header: {
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 12,
+  },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingStart: 16,
-    paddingEnd: 4,
-    minHeight: 64,
+    minHeight: 48,
+  },
+  // As wide as the button, so that the name stays centered.
+  nameRowWithButton: {
+    paddingStart: 48,
   },
   name: {
-    flex: 1,
+    flexShrink: 1,
+    textAlign: "center",
+  },
+  renameButton: {
+    width: 48,
+    height: 48,
+    margin: 0,
   },
   members: {
     marginHorizontal: 16,

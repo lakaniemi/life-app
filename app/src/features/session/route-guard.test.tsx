@@ -126,6 +126,7 @@ const renderApp = (initialUrl: string) =>
       update: () => <Text>Update</Text>,
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
+      invite: () => <Text>Invite</Text>,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },
     { initialUrl },
@@ -224,6 +225,14 @@ describe("RootLayout's family guard", () => {
     const app = await renderApp("/");
 
     expect(await screen.findByText("Family setup")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/family-setup");
+  });
+
+  test("doesn't let a user without a family invite anyone", async () => {
+    jest.mocked(apiFetch).mockResolvedValue({ families: [] });
+    mockSetStatus("signedIn");
+    const app = await renderApp("/invite");
+
     expect(app.getPathname()).toBe("/family-setup");
   });
 

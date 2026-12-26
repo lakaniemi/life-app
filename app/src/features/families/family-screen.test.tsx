@@ -25,6 +25,13 @@ jest.mock("@/features/session/session-provider", () => ({
   useSession: jest.fn(),
 }));
 
+const mockRouter = { push: jest.fn() };
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("expo-router"),
+  useIsFocused: () => true,
+  useRouter: () => mockRouter,
+}));
+
 const apiFetchMock = jest.mocked(apiFetch);
 
 const ellen = {
@@ -201,6 +208,23 @@ describe("FamilyScreen", () => {
     await screen.findByText("Ellen (you)");
 
     expect(screen.queryByRole("button", { name: "Rename family" })).toBeNull();
+  });
+
+  test("opens inviting a member for an admin", async () => {
+    await renderScreen();
+    await screen.findByText("Dallas");
+
+    await fireEvent.press(screen.getByText("Invite a member"));
+
+    expect(mockRouter.push).toHaveBeenCalledWith("/invite");
+  });
+
+  test("doesn't offer inviting to a member", async () => {
+    role = "member";
+    await renderScreen();
+    await screen.findByText("Dallas");
+
+    expect(screen.queryByText("Invite a member")).toBeNull();
   });
 
   test("shows loading below the name until the members load", async () => {

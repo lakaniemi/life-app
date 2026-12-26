@@ -108,6 +108,13 @@
     },
     "apiVersion": "API version {{version}}"
   },
+  "invite": {
+    "title": "Invite a member",
+    "qrCode": "QR code of the invite",
+    "description": "Scan this in Life App, under \"Join a family\". It works for 24 hours.",
+    "share": "Share link",
+    "shareMessage": "Join {{name}} in Life App: {{link}}\n\nIf you can't tap the link, copy this message. In the app, choose \"Join a family\", then \"Paste a link instead\"."
+  },
   "join": {
     "invitedTo": "You've been invited to join",
     "description": "What you plan and track in Life App is shared with the family.",

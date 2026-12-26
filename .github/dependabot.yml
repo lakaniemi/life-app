@@ -104,6 +104,7 @@ updates:
       - dependency-name: react-native-reanimated
       - dependency-name: react-native-safe-area-context
       - dependency-name: react-native-screens
+      - dependency-name: react-native-svg
       - dependency-name: react-native-worklets
       # Not checked by the SDK, but they follow react and react-native's
       # versions, which the SDK does decide.
