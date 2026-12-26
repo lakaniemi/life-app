@@ -82,6 +82,6 @@ describe("isNewer", () => {
   });
 
   test("is false when the running versionCode is unknown", () => {
-    expect(isNewer(release, null)).toBe(false);
+    expect(isNewer(release, undefined)).toBe(false);
   });
 });

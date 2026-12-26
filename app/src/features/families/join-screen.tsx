@@ -85,7 +85,7 @@ type InvitationProps = {
   invitedFamily: InvitedFamily;
   // Of the invited family.
   isMember: boolean;
-  activeFamily: Family | null;
+  activeFamily: Family | undefined;
 };
 
 const Invitation = ({
@@ -119,7 +119,7 @@ const Invitation = ({
     );
   }
 
-  if (activeFamily !== null && !acceptInvite.isPending) {
+  if (activeFamily !== undefined && !acceptInvite.isPending) {
     // Closes the invite first: nothing opens on top of it, or going back would
     // return to it.
     const openCurrentFamily = () => {

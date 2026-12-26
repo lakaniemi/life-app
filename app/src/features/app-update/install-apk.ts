@@ -10,8 +10,8 @@ const apkMimeType = "application/vnd.android.package-archive";
 const grantReadUriPermission = 1;
 
 type DownloadAndInstallOptions = {
-  // null when the server didn't send the file's size.
-  onProgress: (progress: number | null) => void;
+  // undefined when the server didn't send the file's size.
+  onProgress: (progress: number | undefined) => void;
   signal: AbortSignal;
 };
 
@@ -29,7 +29,7 @@ export const downloadAndInstall = async ({
   const task = File.createDownloadTask(latestApkUrl, file, {
     // totalBytes is -1 when the response has no Content-Length.
     onProgress: ({ bytesWritten, totalBytes }) =>
-      onProgress(totalBytes > 0 ? bytesWritten / totalBytes : null),
+      onProgress(totalBytes > 0 ? bytesWritten / totalBytes : undefined),
     signal,
   });
   // null means the task was paused, which nothing here does.
@@ -46,17 +46,17 @@ export const downloadAndInstall = async ({
 
 export type ApkInstallState =
   | { status: "idle" }
-  | { status: "downloading"; progress: number | null }
+  | { status: "downloading"; progress: number | undefined }
   | { status: "failed" };
 
 export const useApkInstall = () => {
   const [state, setState] = useState<ApkInstallState>({ status: "idle" });
-  const running = useRef<AbortController | null>(null);
+  const running = useRef<AbortController | undefined>(undefined);
 
   useEffect(() => {
     return () => {
       running.current?.abort();
-      running.current = null;
+      running.current = undefined;
     };
   }, []);
 
@@ -66,7 +66,7 @@ export const useApkInstall = () => {
     }
     const controller = new AbortController();
     running.current = controller;
-    setState({ status: "downloading", progress: null });
+    setState({ status: "downloading", progress: undefined });
     try {
       await downloadAndInstall({
         onProgress: (progress) =>
@@ -81,7 +81,7 @@ export const useApkInstall = () => {
     } finally {
       // Not if a remount already started a newer download.
       if (running.current === controller) {
-        running.current = null;
+        running.current = undefined;
       }
     }
   }, []);

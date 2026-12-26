@@ -21,7 +21,9 @@ type SnackbarContextValue = {
   clear: () => void;
 };
 
-const SnackbarContext = createContext<SnackbarContextValue | null>(null);
+const SnackbarContext = createContext<SnackbarContextValue | undefined>(
+  undefined,
+);
 
 // Paper's Snackbar is only a component, so the queue lives here.
 export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
@@ -63,7 +65,7 @@ export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
 
 export const useSnackbar = (): SnackbarContextValue => {
   const context = useContext(SnackbarContext);
-  if (context === null) {
+  if (context === undefined) {
     throw new Error("useSnackbar must be used inside a SnackbarProvider");
   }
   return context;

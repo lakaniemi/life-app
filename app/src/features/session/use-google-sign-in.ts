@@ -23,25 +23,25 @@ type AttemptState =
 
 const apiFailure = (mode: Mode, error: unknown) =>
   mode === "automatic" && error instanceof NetworkError
-    ? null
+    ? undefined
     : errorMessage(error);
 
 const googleFailure = (mode: Mode, error: unknown) => {
   const code = signInErrorCode(error);
   const silent =
     code === "cancelled" || (mode === "automatic" && code === "no_credential");
-  return silent ? null : i18n.t("signIn.failed");
+  return silent ? undefined : i18n.t("signIn.failed");
 };
 
 // Nonce → Google → API → stored session. Each attempt needs a fresh nonce,
-// because the API consumes it. Resolves with the message to show, or null.
-// Each step's errors are caught at its own call, so an API error's code is
-// never read as a Google one.
+// because the API consumes it. Resolves with the message to show, if any. Each
+// step's errors are caught at its own call, so an API error's code is never
+// read as a Google one.
 const runSignIn = async (
   mode: Mode,
   signIn: (token: string) => Promise<void>,
   onGoogleOpen: (isOpen: boolean) => void,
-): Promise<string | null> => {
+): Promise<string | undefined> => {
   let nonce: string;
   try {
     nonce = await requestNonce();
@@ -74,7 +74,7 @@ const runSignIn = async (
   } catch {
     return i18n.t("signIn.saveFailed");
   }
-  return null;
+  return undefined;
 };
 
 export const useGoogleSignIn = () => {
@@ -97,7 +97,7 @@ export const useGoogleSignIn = () => {
 
     pending.current = false;
     setState(
-      failureMessage === null
+      failureMessage === undefined
         ? { status: "idle" }
         : { status: "failed", message: failureMessage },
     );
@@ -108,7 +108,7 @@ export const useGoogleSignIn = () => {
     // Google's sheet and account picker show their own progress, over the
     // screen.
     isGoogleOpen: state.status === "pending" && state.isGoogleOpen,
-    error: state.status === "failed" ? state.message : null,
+    error: state.status === "failed" ? state.message : undefined,
     signInAutomatically: () => attempt("automatic"),
     signInWithButton: () => attempt("button"),
   };

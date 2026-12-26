@@ -23,7 +23,8 @@ export const appUpdateKeys = {
 };
 
 // Every failure is null, not an error: to the user they all mean nothing to
-// see. Hence a plain fetch, not apiFetch.
+// see. Hence a plain fetch, not apiFetch. Not undefined, which TanStack Query
+// doesn't accept from a query.
 export const fetchLatestRelease = async (
   url: string,
 ): Promise<LatestRelease | null> => {
@@ -46,15 +47,15 @@ export const fetchLatestRelease = async (
   }
 };
 
-const ownVersionCode = (): number | null => {
+const ownVersionCode = (): number | undefined => {
   const code = Number(nativeBuildVersion);
-  return Number.isInteger(code) && code > 0 ? code : null;
+  return Number.isInteger(code) && code > 0 ? code : undefined;
 };
 
 export const isNewer = (
   latest: LatestRelease,
-  ownCode: number | null = ownVersionCode(),
-): boolean => ownCode !== null && latest.versionCode > ownCode;
+  ownCode: number | undefined,
+): boolean => ownCode !== undefined && latest.versionCode > ownCode;
 
 export const useNewerRelease = () =>
   useApiQuery({
@@ -65,5 +66,6 @@ export const useNewerRelease = () =>
     // What is newer depends on the running build, and an old answer would
     // show a banner offline at launch, where Install can't work.
     meta: { persist: false },
-    select: (latest) => (latest && isNewer(latest) ? latest : null),
+    select: (latest) =>
+      latest && isNewer(latest, ownVersionCode()) ? latest : undefined,
   });

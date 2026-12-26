@@ -50,7 +50,7 @@ export const SignInScreen = () => {
           />
         )}
       </View>
-      {error !== null && (
+      {error !== undefined && (
         <Text
           variant="bodyMedium"
           style={[styles.error, { color: colors.error }]}

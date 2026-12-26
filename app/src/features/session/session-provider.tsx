@@ -26,7 +26,9 @@ type SessionContextValue = {
   signOut: () => Promise<void>;
 };
 
-const SessionContext = createContext<SessionContextValue | null>(null);
+const SessionContext = createContext<SessionContextValue | undefined>(
+  undefined,
+);
 
 // Renders nothing, under the splash screen, until the stored token is read and
 // the cache restored: the route guards decide by both.
@@ -89,7 +91,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
 export const useSession = (): SessionContextValue => {
   const context = useContext(SessionContext);
-  if (context === null) {
+  if (context === undefined) {
     throw new Error("useSession must be used inside a SessionProvider");
   }
   return context;
