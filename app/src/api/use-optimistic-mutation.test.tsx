@@ -1,20 +1,11 @@
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery, // eslint-disable-line no-restricted-imports -- no screen to focus here
-} from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  renderHook,
-  screen,
-} from "@testing-library/react-native";
-import type { ReactNode } from "react";
+// eslint-disable-next-line no-restricted-imports -- no screen to focus here
+import { useQuery } from "@tanstack/react-query";
+import { act, screen } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
-import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
+import { deferred } from "@/testing/promises";
+import { press, renderHookWithProviders } from "@/testing/render-screen";
 
 type Items = Record<string, string>;
 type Change = { id: string; value: string };
@@ -31,48 +22,38 @@ let serverItems: Items;
 let requests: Request[];
 const fetchItems = jest.fn<Promise<Items>, []>();
 
-const saveItem = ({ id, value }: Change) =>
-  new Promise<void>((resolve, reject) => {
-    requests.push({
-      id,
-      value,
-      succeed: () => {
-        serverItems = { ...serverItems, [id]: value };
-        resolve();
-      },
-      fail: (error = new Error("failed")) => reject(error),
-    });
-  });
-
-let queryClient: QueryClient;
-
-const renderItems = async () => {
-  const { result } = await renderHook(
-    () => ({
-      items: useQuery({ queryKey, queryFn: fetchItems }).data,
-      save: useOptimisticMutation({
-        queryKey,
-        mutationFn: saveItem,
-        applyChange: (items: Items, { id, value }: Change) => ({
-          ...items,
-          [id]: value,
-        }),
-        failureMessage,
-      }).mutate,
-    }),
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <TestPaperProvider>
-          <SnackbarProvider>
-            <QueryClientProvider client={queryClient}>
-              {children}
-            </QueryClientProvider>
-          </SnackbarProvider>
-        </TestPaperProvider>
-      ),
+const saveItem = ({ id, value }: Change) => {
+  const { promise, resolve, reject } = deferred();
+  requests.push({
+    id,
+    value,
+    succeed: () => {
+      serverItems = { ...serverItems, [id]: value };
+      resolve();
     },
-  );
+    fail: (error = new Error("failed")) => reject(error),
+  });
+  return promise;
+};
+
+// The items never go stale, so they're fetched again only when the mutation
+// asks for it.
+const renderItems = async () => {
+  const { result, queryClient } = await renderHookWithProviders(() => ({
+    items: useQuery({ queryKey, queryFn: fetchItems, staleTime: Infinity })
+      .data,
+    save: useOptimisticMutation({
+      queryKey,
+      mutationFn: saveItem,
+      applyChange: (items: Items, { id, value }: Change) => ({
+        ...items,
+        [id]: value,
+      }),
+      failureMessage,
+    }).mutate,
+  }));
   return {
+    queryClient,
     items: () => result.current.items,
     save: (id: string, value: string) =>
       act(async () => result.current.save({ id, value })),
@@ -89,12 +70,6 @@ beforeEach(() => {
   requests = [];
   fetchItems.mockReset();
   fetchItems.mockImplementation(async () => serverItems);
-  queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: Infinity, staleTime: Infinity },
-      mutations: { gcTime: Infinity },
-    },
-  });
 });
 
 describe("useOptimisticMutation", () => {
@@ -141,7 +116,7 @@ describe("useOptimisticMutation", () => {
     await save("a", "new a");
     await fail(0);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+    await press("Retry");
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
 
@@ -218,15 +193,13 @@ describe("useOptimisticMutation", () => {
   });
 
   test("ignores a refetch that started before the change", async () => {
-    const { items, save } = await renderItems();
-    let answer: (items: Items) => void = () => undefined;
-    fetchItems.mockReturnValueOnce(
-      new Promise((resolve) => (answer = resolve)),
-    );
+    const { items, save, queryClient } = await renderItems();
+    const refetch = deferred<Items>();
+    fetchItems.mockReturnValueOnce(refetch.promise);
     await act(async () => void queryClient.invalidateQueries({ queryKey }));
 
     await save("a", "new a");
-    await act(async () => answer({ a: "old a", b: "old b" }));
+    await act(async () => refetch.resolve({ a: "old a", b: "old b" }));
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
   });
