@@ -4,18 +4,12 @@ import { encode } from "uqr";
 // The empty edge that the QR code standard requires, in cells.
 const quietZone = 4;
 
-// One rectangle for each horizontal run of dark cells.
+// SVG path commands that draw a 1×1 square for each dark cell: move to its
+// corner, then right, down, left and back to the start.
 const darkCellsPath = (rows: boolean[][]) =>
   rows
     .flatMap((row, y) =>
-      row.map((isDark, x) => {
-        if (!isDark || row[x - 1]) {
-          return "";
-        }
-        const end = row.indexOf(false, x);
-        const length = (end === -1 ? row.length : end) - x;
-        return `M${x} ${y}h${length}v1h-${length}z`;
-      }),
+      row.map((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : "")),
     )
     .join("");
 
@@ -28,6 +22,7 @@ type QrCodeProps = {
 export const QrCode = ({ value, size, accessibilityLabel }: QrCodeProps) => {
   const code = encode(value, { ecc: "M", border: quietZone });
 
+  // The viewBox makes one unit one cell, and SVG scales the drawing to the size.
   // Not the theme's colors: some scanners can't read a light code on a dark
   // background.
   return (

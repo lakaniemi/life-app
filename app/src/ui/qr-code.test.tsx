@@ -6,7 +6,7 @@ import { QrCode } from "@/ui/qr-code";
 jest.mock("uqr", () => ({ encode: jest.fn() }));
 
 describe("QrCode", () => {
-  test("draws each run of dark cells, also at the edges", async () => {
+  test("draws a square for each dark cell", async () => {
     jest.mocked(encode).mockReturnValue({
       size: 3,
       data: [
@@ -20,7 +20,7 @@ describe("QrCode", () => {
 
     const code = screen.getByLabelText("Code");
     expect(JSON.stringify(code)).toContain(
-      "M0 0h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1z",
+      "M0 0h1v1h-1zM1 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1z",
     );
   });
 
