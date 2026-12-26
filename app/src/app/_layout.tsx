@@ -69,6 +69,14 @@ const RootStack = () => {
             }}
           />
           <Stack.Screen
+            name="scan-invite"
+            options={{
+              title: "",
+              headerTransparent: true,
+              animation: "slide_from_right",
+            }}
+          />
+          <Stack.Screen
             name="join-with-invite"
             options={{
               title: "",
