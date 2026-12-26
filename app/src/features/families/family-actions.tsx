@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -17,7 +18,7 @@ import { ConfirmDialog } from "@/ui/confirm-dialog";
 import { NoticeDialog } from "@/ui/notice-dialog";
 
 // Leave needs the members, to know whether anyone else is left to keep the
-// family, so it waits for them. Delete doesn't.
+// family, so it waits for them. The others don't.
 export const FamilyActions = () => {
   const { colors } = useTheme();
   const family = useActiveFamily();
@@ -36,6 +37,7 @@ export const FamilyActions = () => {
 
   return (
     <View style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}>
+      {isAdmin && <InviteRow />}
       {canLeave && (
         <LeaveRow
           currentUserId={currentUserId}
@@ -44,6 +46,20 @@ export const FamilyActions = () => {
       )}
       {isAdmin && <DeleteRow />}
     </View>
+  );
+};
+
+const InviteRow = () => {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <List.Item
+      title={t("invite.title")}
+      left={(props) => <List.Icon {...props} icon="account-plus-outline" />}
+      onPress={() => router.push("/invite")}
+      accessibilityRole="button"
+    />
   );
 };
 
