@@ -20,7 +20,6 @@ type NewFamily = { id: string; name: string };
 
 const listFamilies = jest.fn();
 let answerMe: (userName: string) => void;
-// Each POST waits until the test answers it.
 let posts: {
   body: NewFamily;
   succeed: () => void;

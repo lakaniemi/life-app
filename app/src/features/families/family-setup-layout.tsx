@@ -14,7 +14,6 @@ import { useCurrentUser } from "@/features/session/api";
 import { useSession } from "@/features/session/session-provider";
 
 type FamilySetupPageProps = {
-  // Shown at the top, whatever state the page is in.
   banner?: ReactNode;
   children: ReactNode;
 };
@@ -108,7 +107,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   step: {
-    // Fills the screen to center the content, and scrolls when it doesn't fit.
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",

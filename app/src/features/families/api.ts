@@ -51,7 +51,6 @@ export const familyKeys = {
 
 type UseFamiliesOptions = {
   enabled?: boolean;
-  // Also when the list is still fresh.
   alwaysRefetchOnMount?: boolean;
 };
 

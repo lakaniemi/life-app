@@ -18,7 +18,6 @@ export const CreateFamilyScreen = () => {
   const { t } = useTranslation();
   const userName = useCurrentUser().data?.user.name;
   // An earlier attempt may have created a family although its answer was lost.
-  // If so, the route guard opens Home.
   const { isFetching: isCheckingFamilies } = useFamilies({
     alwaysRefetchOnMount: true,
   });
