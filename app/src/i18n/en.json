@@ -27,6 +27,13 @@
     "retry": "Retry",
     "save": "Save"
   },
+  "createFamily": {
+    "title": "Name your family",
+    "description": "You can change it later.",
+    "familyName": "Family name",
+    "suggestedName": "{{name}}'s family",
+    "create": "Create family"
+  },
   "errors": {
     "checkConnection": "Check your connection.",
     "generic": "Something went wrong.",
@@ -82,10 +89,14 @@
   "familySetup": {
     "title": "Let's set up your family",
     "description": "What you plan and track in Life App is shared with your family.",
-    "familyName": "Family name",
-    "suggestedName": "{{name}}'s family",
-    "create": "Create family",
-    "joinWithInvite": "Join with an invite",
+    "create": {
+      "title": "Create a family",
+      "description": "Set up a new one for your household."
+    },
+    "join": {
+      "title": "Join a family",
+      "description": "Open the invite link you got, or paste it here."
+    },
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {

@@ -1,19 +1,32 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { getStringAsync } from "expo-clipboard";
 
+import { apiFetch } from "@/api/client";
 import { renderWithQueryClient } from "@/api/test-utils";
 import { JoinWithInviteScreen } from "@/features/families/join-with-invite-screen";
 import { TestPaperProvider } from "@/ui/test-utils";
 
+jest.mock("@/api/client");
+jest.mock("@/features/session/session-provider", () => ({
+  useSession: () => ({ status: "signedIn", signOut: jest.fn() }),
+}));
 jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn() }));
 
 const mockRouter = { push: jest.fn() };
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
+  useIsFocused: () => true,
   useRouter: () => mockRouter,
 }));
 
+beforeEach(() => {
+  jest
+    .mocked(apiFetch)
+    .mockResolvedValue({ user: { id: "u1", name: "Ellen Ripley" } });
+});
+
 afterEach(() => {
+  jest.mocked(apiFetch).mockReset();
   jest.mocked(getStringAsync).mockReset();
   mockRouter.push.mockReset();
 });

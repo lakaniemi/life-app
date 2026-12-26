@@ -49,9 +49,18 @@ export const familyKeys = {
   members: (familyId: string) => ["families", familyId, "members"] as const,
 };
 
-export const useFamilies = ({ enabled = true } = {}) =>
+type UseFamiliesOptions = {
+  enabled?: boolean;
+  alwaysRefetchOnMount?: boolean;
+};
+
+export const useFamilies = ({
+  enabled = true,
+  alwaysRefetchOnMount = false,
+}: UseFamiliesOptions = {}) =>
   useQuery({
     enabled,
+    refetchOnMount: alwaysRefetchOnMount ? "always" : true,
     queryKey: familyKeys.list(),
     queryFn: ({ signal }) => apiFetch("/families", familiesSchema, { signal }),
     // The user may have got a family since, on another phone. A restored empty
