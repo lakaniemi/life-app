@@ -20,6 +20,7 @@
   },
   "common": {
     "cancel": "Cancel",
+    "clear": "Clear",
     "close": "Close",
     "loading": "Loading",
     "ok": "OK",

@@ -55,9 +55,19 @@ export const JoinWithInviteScreen = () => {
             // A single-line field can drop the line breaks of a pasted message,
             // which would join the next word to the token.
             multiline
+            contentStyle={styles.linkText}
             autoCapitalize="none"
             autoCorrect={false}
             error={hasNoLink}
+            right={
+              text === "" ? undefined : (
+                <TextInput.Icon
+                  icon="close"
+                  onPress={() => changeText("")}
+                  accessibilityLabel={t("common.clear")}
+                />
+              )
+            }
           />
           {hasNoLink && (
             <HelperText type="error" accessibilityLiveRegion="polite">
@@ -86,6 +96,13 @@ const styles = StyleSheet.create({
   form: {
     padding: 24,
     gap: 24,
+  },
+  // Paper places a multiline field's text higher than its icon. This centers
+  // the first line on the icon, and keeps a one-line field at Paper's 56dp.
+  linkText: {
+    lineHeight: 24,
+    paddingTop: 11,
+    paddingBottom: 13,
   },
   actions: {
     gap: 8,

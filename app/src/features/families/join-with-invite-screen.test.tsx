@@ -68,6 +68,19 @@ describe("JoinWithInviteScreen", () => {
     expect(continueButton()).toBeDisabled();
   });
 
+  test("can clear the text, and the error with it", async () => {
+    await renderScreen();
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    await fireEvent.changeText(linkField(), "See you");
+    await fireEvent.press(continueButton());
+
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+
+    expect(linkField()).toHaveDisplayValue("");
+    expect(screen.queryByText("No invite link found.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+  });
+
   describe("pasting from the clipboard", () => {
     test("replaces the text with the copied message, but doesn't open the invite", async () => {
       jest.mocked(getStringAsync).mockResolvedValue(message);
