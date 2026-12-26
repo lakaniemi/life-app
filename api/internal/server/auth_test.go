@@ -35,10 +35,13 @@ func TestCreateNonce(t *testing.T) {
 	t.Parallel()
 	server := newTestServer(t)
 
-	first, second := server.newNonce(t), server.newNonce(t)
+	rec := server.do(t, http.MethodPost, "/auth/nonce", "", nil)
 
-	if first == "" || first == second {
-		t.Errorf("nonces = %q, %q, want distinct non-empty values", first, second)
+	checkStatus(t, rec, http.StatusOK)
+	checkBody(t, rec, map[string]any{"nonce": anyString})
+	first, second := decode[nonceResponse](t, rec).Nonce, server.newNonce(t)
+	if first == second {
+		t.Errorf("two requests got the same nonce %q, want distinct values", first)
 	}
 }
 
@@ -53,10 +56,11 @@ func TestGoogleLogin(t *testing.T) {
 		rec := server.login(t, idToken)
 
 		checkStatus(t, rec, http.StatusOK)
+		checkBody(t, rec, map[string]any{
+			"token": anyString,
+			"user":  map[string]any{"id": anyUUID, "name": "Alice"},
+		})
 		got := decode[googleLoginResponse](t, rec)
-		if got.Token == "" || got.User.Name != "Alice" {
-			t.Fatalf("response = %+v, want a token and user Alice", got)
-		}
 		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", got.Token, nil))
 		if me.User != got.User {
 			t.Errorf("GET /me user = %+v, want %+v", me.User, got.User)

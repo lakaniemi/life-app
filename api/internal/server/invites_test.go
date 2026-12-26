@@ -18,6 +18,9 @@ func TestCreateInvite(t *testing.T) {
 		rec := fixture.do(t, http.MethodPost, fixture.familyPath()+"/invites", "Alice", nil)
 
 		checkStatus(t, rec, http.StatusCreated)
+		checkBody(t, rec, map[string]any{
+			"invite": map[string]any{"token": anyString, "expiresAt": anyTimestamp},
+		})
 		invite := decode[createInviteResponse](t, rec).Invite
 		if until := time.Until(invite.ExpiresAt); until < 23*time.Hour || until > 25*time.Hour {
 			t.Errorf("expiresAt = %v, want about 24h from now", invite.ExpiresAt)
@@ -62,8 +65,10 @@ func TestPreviewInvite(t *testing.T) {
 		rec := fixture.do(t, http.MethodGet, "/invites/"+active, "Mallory", nil)
 
 		checkStatus(t, rec, http.StatusOK)
-		want := previewInviteResponse{Family: invitedFamilyResponse{ID: fixture.family.ID, Name: "Smiths"}, AlreadyMember: false}
-		checkDiff(t, "body", want, decode[previewInviteResponse](t, rec))
+		checkBody(t, rec, map[string]any{
+			"family":        map[string]any{"id": fixture.family.ID.String(), "name": "Smiths"},
+			"alreadyMember": false,
+		})
 	})
 
 	t.Run("tells a member they already belong", func(t *testing.T) {

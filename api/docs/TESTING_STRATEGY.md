@@ -16,7 +16,10 @@ In priority order:
    - **Arrange:** seed data directly with sqlc queries. It's fast and makes the setup explicit.
    - **Act and assert:** through HTTP.
      - Check the status code.
-     - Decode the JSON body and compare it with `checkDiff` (a `cmp.Diff` wrapper). Use `cmpopts` with `cmp.Diff` directly to ignore generated IDs and timestamps.
+     - Each endpoint's happy path asserts the raw JSON with `checkBody`, so a renamed field or enum value fails the test. Decoding into the server's own response structs can't catch that, because the struct tags change with the encoder. Write enum values as literals (`"admin"`), not the Go constants.
+     - For a value the server generates (an ID, token or timestamp), put a placeholder in `want`: `anyUUID`, `anyString` or `anyTimestamp`. That still checks the key and the format. Don't copy the value from the response into `want`.
+     - Other cases may decode into the response structs and compare with `checkDiff` (a `cmp.Diff` wrapper).
+     - Error cases assert `error.code` with `checkErrorCode`, not only the status: the app acts on the code, and a request rejected for the wrong reason should fail.
    - **Side effects:** check a write through a follow-up request when the API exposes the result. Query the database only when it doesn't.
 2. **Unit tests.** For pure functions with real branching, such as config loading, validation and domain calculations. No HTTP and no database.
 3. **Domain tests against the database.** Only for behavior endpoints can't reach deterministically, such as a concurrent change landing between the middleware and a service call (e.g. `internal/family`'s stale-role test).
@@ -56,7 +59,7 @@ Don't use test doubles for the database. Use them only for external services and
 - **Naming:** subtest names describe behavior, e.g. `"other family's list is not found"`.
 - **Context and failures:** use `t.Context()`. Use `t.Fatalf` only when the rest of the test can't meaningfully run. Otherwise use `t.Errorf`.
 - **Assertions:** use the stdlib, plus `github.com/google/go-cmp` for comparing structs and decoded bodies. Don't add assertion frameworks.
-- **Shared helpers:** keep them in `internal/server/helpers_test.go`, e.g. `newTestServer(t)`, its `do(...)` and `seedUser(...)` methods, and `checkStatus`/`checkDiff`/`decode`.
+- **Shared helpers:** keep them in `internal/server/helpers_test.go`, e.g. `newTestServer(t)`, its `do(...)` and `seedUser(...)` methods, `newFamilyFixture(t, bobRole)`, and `checkStatus`/`checkBody`/`checkErrorCode`/`checkDiff`/`decode`.
 
 ## Coverage
 

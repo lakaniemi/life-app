@@ -219,6 +219,64 @@ func checkDiff[T any](t *testing.T, label string, want, got T) {
 	}
 }
 
+// A placeholder stands in a checkBody want for a value the server generates.
+// It matches any JSON string of its kind, so the key and the format are still
+// checked.
+type placeholder string
+
+const (
+	anyString    placeholder = "<any non-empty string>"
+	anyUUID      placeholder = "<any UUID>"
+	anyTimestamp placeholder = "<any RFC 3339 timestamp>"
+)
+
+func (p placeholder) matches(value any) bool {
+	text, ok := value.(string)
+	if !ok {
+		return false
+	}
+	switch p {
+	case anyString:
+		return text != ""
+	case anyUUID:
+		return uuid.Validate(text) == nil
+	case anyTimestamp:
+		_, err := time.Parse(time.RFC3339Nano, text)
+		return err == nil
+	default:
+		return false
+	}
+}
+
+// matchPlaceholders makes cmp.Diff compare a placeholder with
+// placeholder.matches instead of ==. cmp requires the comparison to give the
+// same answer with its arguments swapped, hence both orders.
+var matchPlaceholders = cmp.FilterValues(
+	func(x, y any) bool {
+		_, xIsPlaceholder := x.(placeholder)
+		_, yIsPlaceholder := y.(placeholder)
+		return xIsPlaceholder || yIsPlaceholder
+	},
+	cmp.Comparer(func(x, y any) bool {
+		if p, ok := x.(placeholder); ok {
+			return p.matches(y)
+		}
+		return y.(placeholder).matches(x)
+	}),
+)
+
+// checkBody compares the response's raw JSON with want. Unlike decoding into
+// the server's response structs, it fails when a field is renamed, so every
+// endpoint's happy path uses it. In want, write objects as map[string]any,
+// arrays as []any, and generated values as a placeholder (e.g. anyTimestamp).
+func checkBody(t *testing.T, rec *httptest.ResponseRecorder, want map[string]any) {
+	t.Helper()
+	got := decode[map[string]any](t, rec)
+	if diff := cmp.Diff(want, got, matchPlaceholders); diff != "" {
+		t.Errorf("body mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func checkStatus(t *testing.T, rec *httptest.ResponseRecorder, want int) {
 	t.Helper()
 	if rec.Code != want {

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -79,10 +78,10 @@ func TestCreateFamily(t *testing.T) {
 		rec := server.do(t, http.MethodPost, "/families", token, map[string]any{"name": "  Smiths  "})
 
 		checkStatus(t, rec, http.StatusCreated)
+		checkBody(t, rec, map[string]any{
+			"family": map[string]any{"id": anyUUID, "name": "Smiths", "role": "admin"},
+		})
 		created := decode[familyEnvelope](t, rec).Family
-		if created.Name != "Smiths" || created.Role != family.RoleAdmin {
-			t.Errorf("family = %+v, want name %q and role %q", created, "Smiths", family.RoleAdmin)
-		}
 		rec = server.do(t, http.MethodGet, "/families/"+created.ID.String()+"/members", token, nil)
 		checkStatus(t, rec, http.StatusOK)
 		members := decode[listMembersResponse](t, rec).Members
@@ -107,8 +106,12 @@ func TestCreateFamily(t *testing.T) {
 			rec := server.do(t, http.MethodPost, "/families", token, map[string]any{"name": tt.name})
 
 			checkStatus(t, rec, http.StatusBadRequest)
-			want := []fieldError{{Field: "name", Rule: tt.wantRule}}
-			checkDiff(t, fmt.Sprintf("name %q: fields", tt.name), want, decode[errorResponse](t, rec).Error.Fields)
+			// The one place that pins the error envelope's raw JSON.
+			checkBody(t, rec, map[string]any{"error": map[string]any{
+				"code":    "invalid_body",
+				"message": anyString,
+				"fields":  []any{map[string]any{"field": "name", "rule": tt.wantRule}},
+			}})
 		}
 	})
 
@@ -187,11 +190,10 @@ func TestListFamilies(t *testing.T) {
 		rec := server.do(t, http.MethodGet, "/families", token, nil)
 
 		checkStatus(t, rec, http.StatusOK)
-		want := listFamiliesResponse{Families: []familyResponse{
-			{ID: joneses.ID, Name: "Joneses", Role: family.RoleAdmin},
-			{ID: smiths.ID, Name: "Smiths", Role: family.RoleMember},
-		}}
-		checkDiff(t, "body", want, decode[listFamiliesResponse](t, rec))
+		checkBody(t, rec, map[string]any{"families": []any{
+			map[string]any{"id": joneses.ID.String(), "name": "Joneses", "role": "admin"},
+			map[string]any{"id": smiths.ID.String(), "name": "Smiths", "role": "member"},
+		}})
 	})
 
 	t.Run("is an empty list without families", func(t *testing.T) {
@@ -202,7 +204,7 @@ func TestListFamilies(t *testing.T) {
 		rec := server.do(t, http.MethodGet, "/families", token, nil)
 
 		checkStatus(t, rec, http.StatusOK)
-		checkDiff(t, "body", map[string]any{"families": []any{}}, decode[map[string]any](t, rec))
+		checkBody(t, rec, map[string]any{"families": []any{}})
 	})
 }
 
@@ -213,10 +215,9 @@ func TestGetFamily(t *testing.T) {
 	rec := fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	want := map[string]any{"family": map[string]any{
-		"id": fixture.family.ID.String(), "name": "Smiths", "role": family.RoleMember,
-	}}
-	checkDiff(t, "body", want, decode[map[string]any](t, rec))
+	checkBody(t, rec, map[string]any{"family": map[string]any{
+		"id": fixture.family.ID.String(), "name": "Smiths", "role": "member",
+	}})
 }
 
 func TestListFamilyMembers(t *testing.T) {
@@ -227,16 +228,11 @@ func TestListFamilyMembers(t *testing.T) {
 	rec := fixture.do(t, http.MethodGet, fixture.familyPath()+"/members", "Bob", nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	got := decode[listMembersResponse](t, rec).Members
-	if len(got) != 2 {
-		t.Fatalf("members = %+v, want Alice and Bob", got)
-	}
-	// JoinedAt is set by the database, so it's checked by order alone.
-	want := []memberResponse{
-		{ID: alice.ID, Name: "Alice", Role: family.RoleAdmin, JoinedAt: got[0].JoinedAt},
-		{ID: bob.ID, Name: "Bob", Role: family.RoleMember, JoinedAt: got[1].JoinedAt},
-	}
-	checkDiff(t, "members", want, got)
+	// In the order they joined.
+	checkBody(t, rec, map[string]any{"members": []any{
+		map[string]any{"id": alice.ID.String(), "name": "Alice", "role": "admin", "joinedAt": anyTimestamp},
+		map[string]any{"id": bob.ID.String(), "name": "Bob", "role": "member", "joinedAt": anyTimestamp},
+	}})
 }
 
 func TestPatchFamily(t *testing.T) {
@@ -249,8 +245,9 @@ func TestPatchFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.familyPath(), "Alice", map[string]any{"name": " Smithsons "})
 
 		checkStatus(t, rec, http.StatusOK)
-		want := familyEnvelope{Family: familyResponse{ID: fixture.family.ID, Name: "Smithsons", Role: family.RoleAdmin}}
-		checkDiff(t, "body", want, decode[familyEnvelope](t, rec))
+		checkBody(t, rec, map[string]any{"family": map[string]any{
+			"id": fixture.family.ID.String(), "name": "Smithsons", "role": "admin",
+		}})
 		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
 		if got := decode[familyEnvelope](t, rec).Family.Name; got != "Smithsons" {
 			t.Errorf("GET name = %q, want %q", got, "Smithsons")
@@ -315,10 +312,9 @@ func TestPatchFamilyMember(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.memberPath("Bob"), "Alice", map[string]any{"role": "admin"})
 
 		checkStatus(t, rec, http.StatusOK)
-		member := decode[patchMemberResponse](t, rec).Member
-		if member.ID != fixture.users["Bob"].ID || member.Name != "Bob" || member.Role != family.RoleAdmin {
-			t.Errorf("member = %+v, want Bob as admin", member)
-		}
+		checkBody(t, rec, map[string]any{"member": map[string]any{
+			"id": fixture.users["Bob"].ID.String(), "name": "Bob", "role": "admin", "joinedAt": anyTimestamp,
+		}})
 		want := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleAdmin}
 		checkDiff(t, "members", want, fixture.memberRoles(t, "Alice"))
 	})

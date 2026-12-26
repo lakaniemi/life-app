@@ -17,11 +17,9 @@ func TestGetMe(t *testing.T) {
 	rec := server.do(t, http.MethodGet, "/me", token, nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	got := decode[map[string]any](t, rec)
-	want := map[string]any{
+	checkBody(t, rec, map[string]any{
 		"user": map[string]any{"id": user.ID.String(), "name": "Alice"},
-	}
-	checkDiff(t, "body", want, got)
+	})
 }
 
 func TestPatchMe(t *testing.T) {
@@ -35,8 +33,9 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": "  Alicia  "})
 
 		checkStatus(t, rec, http.StatusOK)
-		want := userEnvelope{User: userResponse{ID: user.ID, Name: "Alicia"}}
-		checkDiff(t, "body", want, decode[userEnvelope](t, rec))
+		checkBody(t, rec, map[string]any{
+			"user": map[string]any{"id": user.ID.String(), "name": "Alicia"},
+		})
 		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", token, nil))
 		if me.User.Name != "Alicia" {
 			t.Errorf("GET /me name = %q, want %q", me.User.Name, "Alicia")
