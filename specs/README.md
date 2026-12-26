@@ -31,7 +31,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
 2. **Specify:** in a session without code, the idea becomes a feature spec. Open questions are listed explicitly rather than guessed.
 3. **Roadmap:** the spec's next PR-sized slices are added to the roadmap above, in order.
 4. **Plan:** a slice starts in plan mode with a technical plan, re-checking library and vendor docs then. The plan estimates the logic lines and lists the PRs, each about 300 lines or less and able to stand on its own (see `CLAUDE.md`, Pull requests). The plan isn't committed. Its outcome lands in code, docs and the PR descriptions. A slice of several PRs starts with a docs PR, so that each later PR can be built in a new session from the repo alone: it updates the specs, records the design decisions, and lists the PRs as a checklist under the slice in the roadmap.
-5. **Implement:** one PR at a time, in the planned order. Each PR ticks its line in the checklist. If behavior changes while building it, the spec changes in the same PR. When the slice's last PR lands, the slice leaves the roadmap, and the spec's status and Implementation section are updated.
+5. **Implement:** one PR at a time, in the planned order. Each PR ticks its line in the checklist. If behavior changes while building it, the spec changes in the same PR. When the slice's last PR lands, the slice leaves the roadmap, and the spec's status and Implementation section are updated. That PR also re-reads what the docs say about the slice against the code (the spec, the architecture doc, the READMEs), so that nothing still describes it as planned, or as built when it isn't.
 
 Open questions are resolved, or explicitly deferred, before the slice that needs them.
 
@@ -54,6 +54,7 @@ Business rules the API enforces.
 
 ## Acceptance criteria
 Testable statements. They map to endpoint tests, and later to app tests.
+Once built, each group names the tests that cover it (a file or a folder), and says which criteria have none.
 
 ## UI
 Screens and their states: empty, loading, error, edge cases.
@@ -63,5 +64,5 @@ Screens and their states: empty, loading, error, edge cases.
 ## Open questions
 
 ## Implementation
-Links to the code and technical docs, filled in as slices land.
+Pointers, filled in as slices land: the feature folders, the API package, the design docs, and what the folders don't make obvious. Not a list of files, which goes stale on the first rename.
 ```

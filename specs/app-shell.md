@@ -28,7 +28,7 @@ Features share one frame: how the app is navigated, where personal settings live
   - If the download fails, the screen says so and offers **Retry** and a link to the APK on GitHub.
   - It's a banner, not a snackbar: a snackbar is feedback that goes away, while an available update stays true until it's installed.
   - The first install from the app needs a one-time system setting, "Install unknown apps" for this app. Nothing asks for it at launch: Android's installer sends the user to it, on the first update only.
-- **Update required.** If the app is too old for the API, a blocking screen asks the user to update. It offers the same **Install**, with progress. If the download fails, the screen falls back to a link to the latest APK on GitHub.
+- **Update required.** If the app is too old for the API, a blocking screen asks the user to update. It offers the same **Install**, with progress, and downloads nothing before it's pressed. If the download fails, the screen falls back to a link to the latest APK on GitHub.
 
 ## Rules
 
@@ -37,6 +37,8 @@ Features share one frame: how the app is navigated, where personal settings live
 - No "Saved" messages: a change appearing is the confirmation.
 
 ## Acceptance criteria
+
+Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, and being turned away as too old), and by `api/internal/server/compat_test.go` on the API's side. One gap: pulling down is tested on the family screen, but reloading when a screen opens or the app returns has no test.
 
 - The account panel opens from the avatar in the top app bar, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
 - A new name shows at once in the panel, and in the top app bar's avatar when the panel closes. An empty name can't be saved.
@@ -75,10 +77,9 @@ Every screen uses the same states:
 
 - Technical design: [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
 - API: the minimum compatibility level is enforced by `api/internal/server/compat.go`.
-- App: most of this is built (the App baseline, App updates and App sign-in slices). The active family comes from `app/src/features/families/active-family.tsx`. Not yet: settings.
-  - The account panel is `app/src/features/session/account-panel.tsx`, shown by the `account` route, which puts the family row from `app/src/features/families/family-row.tsx` into it. Its name is edited in `app/src/ui/name-dialog.tsx` and saved by `useRenameCurrentUser` in `session/api.ts`. The avatar that opens it is `account-button.tsx`, set as Home's `headerRight` in `app/src/app/index.tsx`.
-  - Releases: `.github/workflows/app-release.yml` publishes the signed APK as `life-app.apk` on a GitHub release whenever `app/version.json` is bumped on `main`, together with `latest.json` (`version` and `versionCode`), which the app reads to find a newer release. `.github/scripts/check-app-version.sh` checks the bump on pull requests. The signing is `app/plugins/with-release-signing.ts`, and how to release is in [`app/README.md`](../app/README.md#releasing).
-  - The shared screen states are in `app/src/ui/` (`loading-state.tsx`, `empty-state.tsx`, `error-state.tsx`), and the snackbar host is `app/src/ui/snackbar.tsx` (#23).
-  - The compatibility level, the header and the "outdated" flag are in `app/src/api/compat.ts` and `client.ts`. The gate that shows "Update required" (`update-gate.tsx`) renders the same Install update screen as the banner, in its `required` mode: it waits for **Install** instead of downloading at once.
-  - The check for a newer release and the Home banner are in `app/src/features/app-update/` (`latest-release.ts`, `update-banner.tsx`). **Install** opens the `update` route, whose screen (`install-update-screen.tsx`) downloads and installs the APK through `install-apk.ts`.
-  - The API client, error copy and query setup are in `app/src/api/`: the persisted cache and "Couldn't refresh" in `query-client.ts` and `query-provider.tsx`, refetching on focus and reconnect in `managers.ts` and `use-api-query.ts`, and the offline first load in `query-state.ts`. The offline banner is `app/src/ui/offline-banner.tsx`, shown by `Screen` (#24).
+- App: built, except settings.
+  - `app/src/api`: the API client, error copy, query setup and cache, and the compatibility level.
+  - `app/src/ui`: the shared screen states, the snackbar host and the offline banner.
+  - `app/src/features/session`: the account panel and the avatar that opens it. The avatar is put in Home's header by the route file (`app/src/app/index.tsx`), and the `account` route file puts the family's row from `app/src/features/families` into the panel.
+  - `app/src/features/app-update`: the check for a newer release, the banner, the Install update screen and the "Update required" gate, which is mounted in `app/src/app/_layout.tsx`.
+  - Releases are published by `.github/workflows/app-release.yml`, and `.github/scripts/check-app-version.sh` checks the version bump on pull requests. How to release is in [`app/README.md`](../app/README.md#releasing).

@@ -44,7 +44,7 @@ API (covered by `api/internal/server/families_test.go` and `invites_test.go`):
 - Repeating the request with the same id returns the existing family, with the caller's current role, and creates nothing.
 - An id that belongs to a family the caller isn't in gives 409 `id_taken`. This is an accepted exception to rule 3: someone who already knows the id, such as a removed member, can learn that the family still exists, but nothing else about it. Ids are random UUIDs, so nobody can guess one.
 
-App (App families slice):
+App, family setup and the family screen (covered by the screen and hook tests in `app/src/features/families/`, the account panel's tests in `app/src/features/session/`, and the navigation tests of the root layout):
 
 - A user without a family is asked to set one up after signing in. A user with one never is, also when the app starts offline with cached data, or when they got the family on another phone.
 - Family setup offers sign-out whatever state it's in: loading, offline, failed or ready.
@@ -59,7 +59,7 @@ App (App families slice):
 - Leaving or deleting shows progress in the dialog until the server confirms, then family setup. A failure stays in the dialog with a message.
 - A user removed by someone else sees "You're no longer in X", then family setup.
 
-App, joining and inviting (App invites slice):
+App, joining and inviting (covered by the screen tests in `app/src/features/families/` and the navigation tests of the root layout):
 
 - An invite link opened while signed out leads to its preview after signing in, whether the app was closed or running. It opens once: signing out and in again doesn't bring it back while the app stays running. Two rare cases are accepted: Android can bring back the link that started the app when it's reopened from Recents after being killed, and a link opened with an expired session has to be opened again after signing in.
 - The preview names the family, and nothing is joined before the user presses "Join".
@@ -105,4 +105,4 @@ App, joining and inviting (App invites slice):
 
 - API: `api/internal/family` (rules, authorization and locking in the package doc), with handlers in `api/internal/server/families.go` and `invites.go`.
 - Invite links are `lifeapp://join?token=…`. The API deals only in tokens; the link format is the app's concern.
-- App: `app/src/features/families`: family setup (`family-setup-screen.tsx`), creating a family (`create-family-screen.tsx`, the `create-family` route), the active family (`active-family.tsx`), which the route guard in `app/src/app/_layout.tsx` decides by, and the family screen (`family-screen.tsx`, the `family` route) with its row in the account panel (`family-row.tsx`), the admins' member menu (`member-menu.tsx`), leaving and deleting the family (`family-actions.tsx`), inviting a member (`invite-screen.tsx`, the `invite` route), and joining from an invite link (`join-screen.tsx`, the `join` route), also when it was opened while signed out (`use-open-invite-after-sign-in.ts`), from a scanned QR code (`scan-invite-screen.tsx`, the `scan-invite` route), or from a pasted link (`join-with-invite-screen.tsx`, the `join-with-invite` route). Losing access is noticed in `lost-access.ts`, from the 403s and 404s that `apiFetch` reports (`app/src/api/client.ts`). The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md).
+- App: `app/src/features/families`, with a screen file for each route. The route guard that decides by the active family is in `app/src/app/_layout.tsx`, and the account panel that shows the family's row is in `app/src/features/session`. The design is in [`app/docs/ARCHITECTURE.md`](../app/docs/ARCHITECTURE.md): the active family and its guard, deep links and invites under App shell and navigation, and losing access under Session lifecycle.
