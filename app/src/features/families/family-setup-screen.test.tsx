@@ -14,6 +14,13 @@ jest.mock("@/features/session/session-provider", () => ({
   useSession: jest.fn(),
 }));
 
+const mockRouter = { push: jest.fn() };
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("expo-router"),
+  useIsFocused: () => true,
+  useRouter: () => mockRouter,
+}));
+
 let mockUuidCount = 0;
 jest.mock("expo-crypto", () => ({
   randomUUID: () => `uuid-${++mockUuidCount}`,
@@ -65,6 +72,7 @@ afterEach(() => {
   jest.mocked(apiFetch).mockReset();
   listFamilies.mockReset();
   signOut.mockReset();
+  mockRouter.push.mockReset();
   onlineManager.setOnline(true);
 });
 
@@ -128,6 +136,28 @@ describe("FamilySetupScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
 
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("joining with an invite", () => {
+  const joinButton = () =>
+    screen.getByRole("button", { name: "Join with an invite" });
+
+  test("opens its own screen", async () => {
+    await renderForm();
+
+    await fireEvent.press(joinButton());
+
+    expect(mockRouter.push).toHaveBeenCalledWith("/join-with-invite");
+  });
+
+  test("isn't possible while a family is being created", async () => {
+    await renderForm();
+    await fireEvent.changeText(nameField(), "Nostromo");
+
+    await fireEvent.press(createButton());
+
+    await waitFor(() => expect(joinButton()).toBeDisabled());
   });
 });
 

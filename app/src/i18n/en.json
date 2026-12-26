@@ -84,6 +84,7 @@
     "familyName": "Family name",
     "suggestedName": "{{name}}'s family",
     "create": "Create family",
+    "joinWithInvite": "Join with an invite",
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {
