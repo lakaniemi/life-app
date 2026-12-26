@@ -45,7 +45,7 @@ jobs:
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
-          if grep -qE '^(app/package(-lock)?\.json$|\.github/actions/build-apk/)' <<< "$files"; then
+          if grep -qE '^(app/(package(-lock)?\.json$|\.nvmrc$|app\.config\.ts$|assets/|modules/|plugins/)|\.github/actions/build-apk/)' <<< "$files"; then
             echo "apk=true" >> "$GITHUB_OUTPUT"
           else
             echo "apk=false" >> "$GITHUB_OUTPUT"

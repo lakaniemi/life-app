@@ -24,7 +24,7 @@ Routine updates wait 7 days after an upstream release (`cooldown`), so a hijacke
 
 - `api`: lint, `sqlc diff`, build and tests against Postgres, on the Go version in the Dockerfile.
 - `app`: `expo install --check`, lint, typecheck and tests.
-- `app-build`: builds the APK when app dependencies change, because the other checks never compile native code.
+- `app-build`: builds the APK when a PR changes something the native build depends on, because the other checks never compile native code. That's the app's dependencies, `app.config.ts`, `plugins/`, `modules/`, `assets/`, the Node version and the build-apk action.
 
 An app update lands on `main` only. Users get it with the next APK release.
 
