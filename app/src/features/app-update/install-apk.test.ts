@@ -82,7 +82,7 @@ describe("downloadAndInstall", () => {
     expect(mockFile.delete).toHaveBeenCalled();
   });
 
-  test("reports the fraction downloaded, or null without a size", async () => {
+  test("reports the fraction downloaded, or undefined without a size", async () => {
     const onProgress = jest.fn();
     await downloadAndInstall({
       onProgress,
@@ -92,7 +92,7 @@ describe("downloadAndInstall", () => {
     taskOptions().onProgress({ bytesWritten: 50, totalBytes: 200 });
     taskOptions().onProgress({ bytesWritten: 50, totalBytes: -1 });
 
-    expect(onProgress.mock.calls).toEqual([[0.25], [null]]);
+    expect(onProgress.mock.calls).toEqual([[0.25], [undefined]]);
   });
 
   test("doesn't open the installer when the download didn't finish", async () => {
@@ -120,7 +120,7 @@ describe("useApkInstall", () => {
     });
     expect(result.current.state).toEqual({
       status: "downloading",
-      progress: null,
+      progress: undefined,
     });
 
     await act(async () => {

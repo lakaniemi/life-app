@@ -104,9 +104,9 @@ const CreateFamilyForm = ({ userName }: { userName: string | undefined }) => {
   const createFamily = useCreateFamily();
   // Kept across attempts, so that trying again never creates a second family.
   const [familyId] = useState(() => randomUUID());
-  // Null until the user types, so that a name that loads late can still fill
-  // in the suggestion, but never replaces what was typed.
-  const [typedName, setTypedName] = useState<string | null>(null);
+  // Undefined until the user types, so that a name that loads late can still
+  // fill in the suggestion, but never replaces what was typed.
+  const [typedName, setTypedName] = useState<string>();
 
   const firstName = userName?.trim().split(/\s+/)[0];
   const suggestedName = firstName

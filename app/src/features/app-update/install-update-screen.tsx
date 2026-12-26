@@ -110,11 +110,11 @@ const InstallStateView = ({ state, onInstall }: InstallStateViewProps) => {
       return (
         <View style={styles.progress}>
           <ProgressBar
-            indeterminate={state.progress === null}
+            indeterminate={state.progress === undefined}
             progress={state.progress ?? 0}
           />
           <Text variant="bodyMedium" style={styles.text}>
-            {state.progress === null
+            {state.progress === undefined
               ? t("appUpdate.downloading")
               : t("appUpdate.downloadingProgress", {
                   percent: Math.round(state.progress * 100),

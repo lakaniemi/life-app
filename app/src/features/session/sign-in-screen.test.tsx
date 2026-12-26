@@ -13,12 +13,12 @@ const signInWithButton = jest.fn();
 const mockSignInState = (state: {
   isPending?: boolean;
   isGoogleOpen?: boolean;
-  error?: string | null;
+  error?: string;
 }) =>
   jest.mocked(useGoogleSignIn).mockReturnValue({
     isPending: false,
     isGoogleOpen: false,
-    error: null,
+    error: undefined,
     signInAutomatically,
     signInWithButton,
     ...state,

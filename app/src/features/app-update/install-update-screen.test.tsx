@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 test("starts the download when it opens", async () => {
-  withState({ status: "downloading", progress: null });
+  withState({ status: "downloading", progress: undefined });
 
   await renderWithQueryClient(<InstallUpdateScreen />);
 
@@ -96,7 +96,7 @@ describe("when the update is required", () => {
 });
 
 test("shows the versions", async () => {
-  withState({ status: "downloading", progress: null });
+  withState({ status: "downloading", progress: undefined });
 
   await renderWithQueryClient(<InstallUpdateScreen />);
 
@@ -114,7 +114,7 @@ test("shows the progress as a percentage", async () => {
 });
 
 test("shows progress without a percentage when the size is unknown", async () => {
-  withState({ status: "downloading", progress: null });
+  withState({ status: "downloading", progress: undefined });
 
   await renderWithQueryClient(<InstallUpdateScreen />);
 

@@ -46,7 +46,7 @@ describe("useGoogleSignIn", () => {
     );
     expect(loginWithGoogle).toHaveBeenCalledWith("id-token");
     expect(mockSignIn).toHaveBeenCalledWith("session-token");
-    expect(result.current.error).toBeNull();
+    expect(result.current.error).toBeUndefined();
     expect(result.current.isPending).toBe(false);
   });
 
@@ -131,7 +131,7 @@ describe("useGoogleSignIn", () => {
 
       await act(() => result.current.signInWithButton());
 
-      expect(result.current.error).toBeNull();
+      expect(result.current.error).toBeUndefined();
       expect(mockSignIn).not.toHaveBeenCalled();
     });
 
@@ -192,7 +192,7 @@ describe("useGoogleSignIn", () => {
 
       await act(() => result.current.signInWithButton());
 
-      expect(result.current.error).toBeNull();
+      expect(result.current.error).toBeUndefined();
     });
   });
 
@@ -206,7 +206,7 @@ describe("useGoogleSignIn", () => {
 
       await act(() => result.current.signInAutomatically());
 
-      expect(result.current.error).toBeNull();
+      expect(result.current.error).toBeUndefined();
     });
 
     test("stays silent without a connection", async () => {
@@ -217,7 +217,7 @@ describe("useGoogleSignIn", () => {
 
       await act(() => result.current.signInAutomatically());
 
-      expect(result.current.error).toBeNull();
+      expect(result.current.error).toBeUndefined();
     });
 
     test("shows a failure after the user picked an account", async () => {
