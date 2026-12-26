@@ -13,7 +13,7 @@ export const useOpenInviteAfterSignIn = () => {
   const landingPath = useHasFamily() ? "/" : "/family-setup";
   const hasLanded = usePathname() === landingPath;
   const router = useRouter();
-  const pendingToken = useRef<string | null>(null);
+  const pendingToken = useRef<string | undefined>(undefined);
 
   const rememberInvite = useEffectEvent((url: string | null | undefined) => {
     if (!isSignedIn && url) {
@@ -35,12 +35,12 @@ export const useOpenInviteAfterSignIn = () => {
   // Not before the guards have finished redirecting: a redirect replaces the
   // screen on top, which would be the invite.
   useEffect(() => {
-    if (isSignedIn && hasLanded && pendingToken.current !== null) {
+    if (isSignedIn && hasLanded && pendingToken.current !== undefined) {
       router.push({
         pathname: "/join",
         params: { token: pendingToken.current },
       });
-      pendingToken.current = null;
+      pendingToken.current = undefined;
     }
   }, [isSignedIn, hasLanded, router]);
 };

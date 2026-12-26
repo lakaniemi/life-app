@@ -20,7 +20,7 @@ export const JoinWithInviteScreen = () => {
 
   const openInvite = () => {
     const token = parseInviteToken(text);
-    if (token === null) {
+    if (token === undefined) {
       setHasNoLink(true);
       return;
     }

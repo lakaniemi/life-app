@@ -18,6 +18,6 @@ describe("parseInviteToken", () => {
     ["a link to another screen", "lifeapp://update?token=t0k3n"],
     ["another app's link", "https://example.com/join?token=t0k3n"],
   ])("finds nothing in %s", (_, text) => {
-    expect(parseInviteToken(text)).toBeNull();
+    expect(parseInviteToken(text)).toBeUndefined();
   });
 });
