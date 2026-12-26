@@ -18,6 +18,7 @@ jest.mock("expo-crypto", () => ({
 
 type NewFamily = { id: string; name: string };
 
+const listFamilies = jest.fn();
 let answerMe: (userName: string) => void;
 // Each POST waits until the test answers it.
 let posts: {
@@ -31,11 +32,15 @@ beforeEach(() => {
     answerMe = (name) => resolve({ user: { id: "u1", name } });
   });
   posts = [];
+  listFamilies.mockResolvedValue({ families: [] });
   jest.mocked(apiFetch).mockImplementation((path, _schema, options) => {
     if (path === "/me") {
       return me;
     }
-    const body = options?.body as NewFamily;
+    if (options?.method !== "POST") {
+      return listFamilies();
+    }
+    const body = options.body as NewFamily;
     return new Promise((resolve, reject) => {
       posts.push({
         body,
@@ -48,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.mocked(apiFetch).mockReset();
+  listFamilies.mockReset();
 });
 
 const nameField = () => screen.getByLabelText("Family name");
@@ -111,6 +117,28 @@ describe("CreateFamilyScreen", () => {
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [{ ...posts[0].body, role: "admin" }],
     });
+  });
+
+  test("can't create before a new answer says there's no family, even with a fresh list", async () => {
+    let answerFamilies: () => void = () => undefined;
+    listFamilies.mockReturnValue(
+      new Promise((resolve) => {
+        answerFamilies = () => resolve({ families: [] });
+      }),
+    );
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryDefaults(familyKeys.list(), { staleTime: Infinity });
+    queryClient.setQueryData(familyKeys.list(), { families: [] });
+    await renderScreen(queryClient);
+
+    await fireEvent.changeText(nameField(), "Nostromo");
+    expect(createButton()).toBeDisabled();
+    await fireEvent(nameField(), "submitEditing");
+    expect(posts).toHaveLength(0);
+
+    await act(async () => answerFamilies());
+
+    await waitFor(() => expect(createButton()).toBeEnabled());
   });
 
   test("can't be submitted again while the family is being created", async () => {

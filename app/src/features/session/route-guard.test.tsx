@@ -280,6 +280,25 @@ describe("RootLayout's family guard", () => {
     expect(router.canGoBack()).toBe(false);
   });
 
+  test("opens Home from the create page when an earlier attempt did create the family", async () => {
+    jest.mocked(apiFetch).mockImplementation(
+      async (path) => (path === "/me" ? me : { families: [] }) as never,
+    );
+    mockSetStatus("signedIn");
+    const app = await renderApp("/");
+    await screen.findByText("Family setup");
+    jest.mocked(apiFetch).mockImplementation(
+      async (path) =>
+        (path === "/me" ? me : { families: [nostromo] }) as never,
+    );
+
+    await act(async () => router.push("/create-family"));
+
+    expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/");
+    expect(router.canGoBack()).toBe(false);
+  });
+
   test("doesn't let a user with a family create another", async () => {
     mockSetStatus("signedIn");
     cacheFamilies([nostromo]);

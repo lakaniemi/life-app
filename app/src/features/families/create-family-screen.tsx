@@ -5,7 +5,7 @@ import { StyleSheet } from "react-native";
 import { Button, HelperText, TextInput } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
-import { useCreateFamily } from "@/features/families/api";
+import { useCreateFamily, useFamilies } from "@/features/families/api";
 import {
   FamilySetupPage,
   FamilySetupStep,
@@ -17,6 +17,11 @@ import { maxNameLength } from "@/ui/name-dialog";
 export const CreateFamilyScreen = () => {
   const { t } = useTranslation();
   const userName = useCurrentUser().data?.user.name;
+  // An earlier attempt may have created a family although its answer was lost.
+  // If so, the route guard opens Home.
+  const { isFetching: isCheckingFamilies } = useFamilies({
+    alwaysRefetchOnMount: true,
+  });
   const createFamily = useCreateFamily();
   // Kept across attempts, so that trying again never creates a second family.
   const [familyId] = useState(() => randomUUID());
@@ -31,8 +36,11 @@ export const CreateFamilyScreen = () => {
   const text = typedName ?? suggestedName;
   const name = text.trim();
 
+  const canCreate =
+    name !== "" && !isCheckingFamilies && !createFamily.isPending;
+
   const create = () => {
-    if (name !== "") {
+    if (canCreate) {
       createFamily.mutate({ id: familyId, name });
     }
   };
@@ -66,7 +74,7 @@ export const CreateFamilyScreen = () => {
           mode="contained"
           onPress={create}
           loading={createFamily.isPending}
-          disabled={createFamily.isPending || name === ""}
+          disabled={!canCreate}
           style={styles.create}
         >
           {t("createFamily.create")}

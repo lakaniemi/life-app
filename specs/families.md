@@ -50,7 +50,7 @@ App (App families slice):
 - Family setup offers sign-out whatever state it's in: loading, offline, failed or ready.
 - Family setup offers creating a family and joining one as equal choices, once it's known that the user has no family.
 - The family name field starts as "‹first name›'s family", or empty if the user's name isn't available. What the user has typed is never replaced.
-- While a family is being created, the button shows progress, and it can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family.
+- While a family is being created, the button shows progress, and it can't be pressed again. A failure keeps the typed name and shows a message, and trying again never creates a second family. Opening the page again first checks that an earlier attempt didn't create one after all.
 - The account panel shows the family's name, and tapping it opens the family screen. Going back from there returns to the panel.
 - A member sees no way to rename the family, change roles, remove anyone or delete the family.
 - A rename, role change or removal shows at once. If saving fails, it's undone and a snackbar offers Retry.
