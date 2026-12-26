@@ -34,7 +34,11 @@ export const ConfirmDialog = ({
         <Dialog.Content style={styles.content}>
           <Text variant="bodyMedium">{message}</Text>
           {error !== undefined && (
-            <Text variant="bodyMedium" style={{ color: colors.error }}>
+            <Text
+              variant="bodyMedium"
+              accessibilityLiveRegion="polite"
+              style={{ color: colors.error }}
+            >
               {error}
             </Text>
           )}

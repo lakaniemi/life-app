@@ -125,7 +125,11 @@ const InstallStateView = ({ state, onInstall }: InstallStateViewProps) => {
     case "failed":
       return (
         <>
-          <Text variant="bodyLarge" style={styles.text}>
+          <Text
+            variant="bodyLarge"
+            accessibilityLiveRegion="polite"
+            style={styles.text}
+          >
             {t("appUpdate.downloadFailed")}
           </Text>
           <Button mode="contained" onPress={onInstall}>
