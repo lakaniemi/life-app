@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +17,14 @@ export const JoinWithInviteScreen = () => {
   const changeText = (newText: string) => {
     setText(newText);
     setHasNoLink(false);
+  };
+
+  // Only when asked to: reading the clipboard is the user's call, and Android
+  // shows a message about it.
+  const pasteFromClipboard = async () => {
+    const copiedText = await Clipboard.getStringAsync().catch(() => "");
+    setText(copiedText);
+    setHasNoLink(parseInviteToken(copiedText) === undefined);
   };
 
   const openInvite = () => {
@@ -56,13 +65,18 @@ export const JoinWithInviteScreen = () => {
             </HelperText>
           )}
         </View>
-        <Button
-          mode="contained"
-          onPress={openInvite}
-          disabled={text.trim() === ""}
-        >
-          {t("joinWithInvite.continue")}
-        </Button>
+        <View style={styles.actions}>
+          <Button mode="outlined" onPress={() => void pasteFromClipboard()}>
+            {t("joinWithInvite.paste")}
+          </Button>
+          <Button
+            mode="contained"
+            onPress={openInvite}
+            disabled={text.trim() === ""}
+          >
+            {t("joinWithInvite.continue")}
+          </Button>
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -72,5 +86,8 @@ const styles = StyleSheet.create({
   form: {
     padding: 24,
     gap: 24,
+  },
+  actions: {
+    gap: 8,
   },
 });

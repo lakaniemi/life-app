@@ -113,7 +113,8 @@
     "title": "Join with an invite",
     "description": "Paste the invite link, or the whole message it came in.",
     "link": "Invite link",
-    "noLink": "There's no invite link in this text.",
+    "noLink": "No invite link found.",
+    "paste": "Paste from clipboard",
     "continue": "Continue"
   },
   "offline": {
