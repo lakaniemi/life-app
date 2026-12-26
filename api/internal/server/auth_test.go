@@ -89,7 +89,10 @@ func TestGoogleLogin(t *testing.T) {
 		t.Parallel()
 		server := newTestServer(t)
 
-		checkStatus(t, server.do(t, http.MethodPost, "/auth/google", "", map[string]any{}), http.StatusBadRequest)
+		rec := server.do(t, http.MethodPost, "/auth/google", "", map[string]any{})
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 }
 
@@ -164,7 +167,11 @@ func TestLogout(t *testing.T) {
 
 	checkStatus(t, server.do(t, http.MethodPost, "/auth/logout", token, nil), http.StatusNoContent)
 
-	checkStatus(t, server.do(t, http.MethodGet, "/me", token, nil), http.StatusUnauthorized)
+	rec := server.do(t, http.MethodGet, "/me", token, nil)
+	checkStatus(t, rec, http.StatusUnauthorized)
+	checkErrorCode(t, rec, "unauthorized")
 	checkStatus(t, server.do(t, http.MethodGet, "/me", otherDeviceToken, nil), http.StatusOK)
-	checkStatus(t, server.do(t, http.MethodPost, "/auth/logout", "", nil), http.StatusUnauthorized)
+	rec = server.do(t, http.MethodPost, "/auth/logout", "", nil)
+	checkStatus(t, rec, http.StatusUnauthorized)
+	checkErrorCode(t, rec, "unauthorized")
 }

@@ -58,6 +58,7 @@ func TestPatchMe(t *testing.T) {
 			rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": tt.name})
 
 			checkStatus(t, rec, http.StatusBadRequest)
+			checkErrorCode(t, rec, "invalid_body")
 			want := []fieldError{{Field: "name", Rule: tt.wantRule}}
 			checkDiff(t, fmt.Sprintf("name %q: fields", tt.name), want, decode[errorResponse](t, rec).Error.Fields)
 		}
@@ -79,7 +80,10 @@ func TestPatchMe(t *testing.T) {
 		server := newTestServer(t)
 		_, _, token := server.seedUser(t, "Alice")
 
-		checkStatus(t, server.do(t, http.MethodPatch, "/me", token, "not an object"), http.StatusBadRequest)
+		rec := server.do(t, http.MethodPatch, "/me", token, "not an object")
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 
 	t.Run("rejects an oversize body", func(t *testing.T) {
@@ -100,5 +104,6 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", "", map[string]any{"name": "Mallory"})
 
 		checkStatus(t, rec, http.StatusUnauthorized)
+		checkErrorCode(t, rec, "unauthorized")
 	})
 }

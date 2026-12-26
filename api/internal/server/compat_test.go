@@ -42,7 +42,7 @@ func TestRequireAppCompat(t *testing.T) {
 
 			checkStatus(t, rec, tt.wantStatus)
 			if tt.wantCode != "" {
-				checkDiff(t, "error code", tt.wantCode, decode[errorResponse](t, rec).Error.Code)
+				checkErrorCode(t, rec, tt.wantCode)
 			}
 		})
 	}

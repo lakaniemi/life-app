@@ -47,6 +47,7 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("%s without a token: status = %d, want 401", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "unauthorized")
 
 		if !tt.familyScoped {
 			continue
@@ -55,11 +56,13 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s as non-member: status = %d, want 404", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "not_found")
 		malformedPath := strings.Replace(tt.path, familyPath, "/families/not-a-uuid", 1)
 		rec = fixture.do(t, tt.method, malformedPath, "Alice", tt.body)
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s with malformed family ID: status = %d, want 404", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "not_found")
 	}
 
 	// The requests above must not have changed anything.
@@ -156,7 +159,9 @@ func TestCreateFamily(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusConflict)
 		checkErrorCode(t, rec, "id_taken")
-		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Mallory", nil), http.StatusNotFound)
+		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Mallory", nil)
+		checkStatus(t, rec, http.StatusNotFound)
+		checkErrorCode(t, rec, "not_found")
 	})
 
 	t.Run("rejects a malformed id", func(t *testing.T) {
@@ -271,6 +276,7 @@ func TestPatchFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.familyPath(), "Alice", map[string]any{"name": " "})
 
 		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 }
 
@@ -284,7 +290,9 @@ func TestDeleteFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodDelete, fixture.familyPath(), "Alice", nil)
 
 		checkStatus(t, rec, http.StatusNoContent)
-		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Alice", nil), http.StatusNotFound)
+		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Alice", nil)
+		checkStatus(t, rec, http.StatusNotFound)
+		checkErrorCode(t, rec, "not_found")
 		rec = fixture.do(t, http.MethodGet, "/families", "Bob", nil)
 		if families := decode[listFamiliesResponse](t, rec).Families; len(families) != 0 {
 			t.Errorf("Bob's families = %+v, want none", families)
@@ -298,6 +306,7 @@ func TestDeleteFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodDelete, fixture.familyPath(), "Bob", nil)
 
 		checkStatus(t, rec, http.StatusForbidden)
+		checkErrorCode(t, rec, "forbidden")
 		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil), http.StatusOK)
 	})
 }
@@ -458,6 +467,9 @@ func TestDeleteFamilyMember(t *testing.T) {
 			rec = fixture.do(t, http.MethodGet, fixture.familyPath(), tt.target, nil)
 			if rec.Code != tt.wantTargetGet {
 				t.Errorf("%s's GET on the family afterwards: status = %d, want %d", tt.target, rec.Code, tt.wantTargetGet)
+			}
+			if tt.wantTargetGet == http.StatusNotFound {
+				checkErrorCode(t, rec, "not_found")
 			}
 		})
 	}

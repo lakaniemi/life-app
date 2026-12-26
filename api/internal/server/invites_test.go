@@ -51,6 +51,7 @@ func TestCreateInvite(t *testing.T) {
 		rec := fixture.do(t, http.MethodPost, fixture.familyPath()+"/invites", "Bob", nil)
 
 		checkStatus(t, rec, http.StatusForbidden)
+		checkErrorCode(t, rec, "forbidden")
 	})
 }
 
@@ -87,6 +88,7 @@ func TestPreviewInvite(t *testing.T) {
 			rec := fixture.do(t, http.MethodGet, "/invites/"+token, "Mallory", nil)
 
 			checkStatus(t, rec, http.StatusNotFound)
+			checkErrorCode(t, rec, "not_found")
 		})
 	}
 }
@@ -130,6 +132,7 @@ func TestAcceptInvite(t *testing.T) {
 			rec := fixture.do(t, http.MethodPost, "/invites/"+token+"/accept", "Mallory", nil)
 
 			checkStatus(t, rec, http.StatusNotFound)
+			checkErrorCode(t, rec, "not_found")
 		}
 		want := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}
 		checkDiff(t, "members", want, fixture.memberRoles(t, "Alice"))
