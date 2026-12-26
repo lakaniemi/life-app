@@ -60,6 +60,8 @@ const NameDialogContent = ({
         <TextInput
           mode="outlined"
           label={label}
+          // Paper's label isn't read by screen readers.
+          accessibilityLabel={label}
           value={text}
           onChangeText={setText}
           onSubmitEditing={save}
