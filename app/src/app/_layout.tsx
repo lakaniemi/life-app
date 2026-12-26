@@ -60,6 +60,7 @@ const RootStack = () => {
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />
+          <Stack.Screen name="join-with-invite" />
         </Stack.Protected>
         <Stack.Screen
           name="join"

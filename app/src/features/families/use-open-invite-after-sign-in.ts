@@ -1,8 +1,9 @@
-import { usePathname, useRouter, type Href } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { Linking } from "react-native";
 
 import { useHasFamily } from "@/features/families/active-family";
+import { parseInviteToken } from "@/features/families/invite-link";
 import { useSession } from "@/features/session/session-provider";
 
 // The sign-in guard drops an invite link opened while signed out. This opens
@@ -12,11 +13,11 @@ export const useOpenInviteAfterSignIn = () => {
   const landingPath = useHasFamily() ? "/" : "/family-setup";
   const hasLanded = usePathname() === landingPath;
   const router = useRouter();
-  const pendingInvite = useRef<Href | null>(null);
+  const pendingToken = useRef<string | undefined>(undefined);
 
   const rememberInvite = useEffectEvent((url: string | null | undefined) => {
     if (!isSignedIn && url) {
-      pendingInvite.current = inviteHref(url) ?? pendingInvite.current;
+      pendingToken.current = parseInviteToken(url) ?? pendingToken.current;
     }
   });
 
@@ -34,14 +35,12 @@ export const useOpenInviteAfterSignIn = () => {
   // Not before the guards have finished redirecting: a redirect replaces the
   // screen on top, which would be the invite.
   useEffect(() => {
-    if (isSignedIn && hasLanded && pendingInvite.current !== null) {
-      router.push(pendingInvite.current);
-      pendingInvite.current = null;
+    if (isSignedIn && hasLanded && pendingToken.current !== undefined) {
+      router.push({
+        pathname: "/join",
+        params: { token: pendingToken.current },
+      });
+      pendingToken.current = undefined;
     }
   }, [isSignedIn, hasLanded, router]);
-};
-
-const inviteHref = (url: string): Href | null => {
-  const query = /^[^:]+:\/\/join\?(.+)$/.exec(url)?.[1];
-  return query === undefined ? null : `/join?${query}`;
 };

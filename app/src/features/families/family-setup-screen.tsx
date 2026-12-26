@@ -1,4 +1,5 @@
 import { randomUUID } from "expo-crypto";
+import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -99,6 +100,7 @@ const FamilySetup = ({ userName }: { userName: string | undefined }) => {
 const CreateFamilyForm = ({ userName }: { userName: string | undefined }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const router = useRouter();
   const createFamily = useCreateFamily();
   // Kept across attempts, so that trying again never creates a second family.
   const [familyId] = useState(() => randomUUID());
@@ -158,15 +160,22 @@ const CreateFamilyForm = ({ userName }: { userName: string | undefined }) => {
           </HelperText>
         )}
       </View>
-      <Button
-        mode="contained"
-        onPress={create}
-        loading={createFamily.isPending}
-        disabled={createFamily.isPending || name === ""}
-        style={styles.fullWidth}
-      >
-        {t("familySetup.create")}
-      </Button>
+      <View style={[styles.fullWidth, styles.actions]}>
+        <Button
+          mode="contained"
+          onPress={create}
+          loading={createFamily.isPending}
+          disabled={createFamily.isPending || name === ""}
+        >
+          {t("familySetup.create")}
+        </Button>
+        <Button
+          onPress={() => router.push("/join-with-invite")}
+          disabled={createFamily.isPending}
+        >
+          {t("familySetup.joinWithInvite")}
+        </Button>
+      </View>
     </ScrollView>
   );
 };
@@ -201,5 +210,8 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     alignSelf: "stretch",
+  },
+  actions: {
+    gap: 8,
   },
 });

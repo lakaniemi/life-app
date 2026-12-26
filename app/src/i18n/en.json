@@ -20,6 +20,7 @@
   },
   "common": {
     "cancel": "Cancel",
+    "clear": "Clear",
     "close": "Close",
     "loading": "Loading",
     "ok": "OK",
@@ -84,6 +85,7 @@
     "familyName": "Family name",
     "suggestedName": "{{name}}'s family",
     "create": "Create family",
+    "joinWithInvite": "Join with an invite",
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {
@@ -107,6 +109,14 @@
       "title": "This invite has expired or isn't valid",
       "description": "Ask for a new one."
     }
+  },
+  "joinWithInvite": {
+    "title": "Join with an invite",
+    "description": "Paste the invite link, or the whole message it came in.",
+    "link": "Invite link",
+    "noLink": "No invite link found.",
+    "paste": "Paste from clipboard",
+    "continue": "Continue"
   },
   "offline": {
     "banner": "Offline · showing cached data"

@@ -13,6 +13,7 @@ import { apiFetch } from "@/api/client";
 import { createTestQueryClient } from "@/api/test-utils";
 import RootLayout from "@/app/_layout";
 import JoinRoute from "@/app/join";
+import JoinWithInviteRoute from "@/app/join-with-invite";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys } from "@/features/families/api";
 import { SnackbarProvider } from "@/ui/snackbar";
@@ -108,6 +109,7 @@ const renderApp = (initialUrl: string) =>
       index: HomeProbe,
       "family-setup": () => <Text>Family setup</Text>,
       join: JoinRoute,
+      "join-with-invite": JoinWithInviteRoute,
       update: () => <Text>Update</Text>,
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
@@ -377,6 +379,53 @@ describe("RootLayout's family guard", () => {
 
       expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
       expect(router.canGoBack()).toBe(false);
+    });
+
+    describe("pasted into the app", () => {
+      const pastedText = "Join us: lifeapp://join?token=t0k3n";
+
+      const pasteAndContinue = async () => {
+        mockApi([]);
+        const app = await renderApp("/");
+        await screen.findByText("Family setup");
+        await act(async () => router.push("/join-with-invite"));
+        await fireEvent.changeText(
+          screen.getByLabelText("Invite link"),
+          pastedText,
+        );
+        await press("Continue");
+        expect(app.getPathnameWithParams()).toBe("/join?token=t0k3n");
+        return app;
+      };
+
+      test("ends on Home alone after joining", async () => {
+        const app = await pasteAndContinue();
+
+        await press("Join");
+
+        expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
+        expect(app.getPathname()).toBe("/");
+        expect(router.canGoBack()).toBe(false);
+      });
+
+      test("closes to the pasted text", async () => {
+        const app = await pasteAndContinue();
+
+        await press("Close");
+
+        expect(app.getPathname()).toBe("/join-with-invite");
+        expect(screen.getByLabelText("Invite link")).toHaveDisplayValue(
+          pastedText,
+        );
+      });
+
+      test("isn't offered to a user with a family", async () => {
+        mockApi([nostromo]);
+        cacheFamilies([nostromo]);
+        const app = await renderApp("/join-with-invite");
+
+        expect(app.getPathname()).toBe("/");
+      });
     });
   });
 
