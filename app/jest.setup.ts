@@ -63,6 +63,8 @@ jest.mock(
 // Screen tests render a screen on its own, outside a route tree, where
 // useIsFocused (used by useApiQuery) would throw. A test of focus behavior
 // can render a route tree with expo-router/testing-library and requireActual.
+// The router itself stays real here, for the tests that render a route tree. A
+// screen test that needs `useRouter` mocks it with src/testing/mock-router.ts.
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
   useIsFocused: () => true,

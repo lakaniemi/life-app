@@ -65,6 +65,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "clearMocks": true,
     "moduleNameMapper": {
       "^@/modules/(.*)$": "<rootDir>/modules/$1",
       "^@/assets/(.*)$": "<rootDir>/assets/$1"
