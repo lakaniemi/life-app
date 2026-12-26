@@ -1,7 +1,15 @@
+import { useRouter } from "expo-router";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { Divider, IconButton, List, Text, useTheme } from "react-native-paper";
+import {
+  Button,
+  Divider,
+  IconButton,
+  List,
+  Text,
+  useTheme,
+} from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
@@ -25,7 +33,8 @@ import { UserAvatar } from "@/ui/user-avatar";
 // query is doing. Pulling down anywhere refreshes both.
 export const FamilyScreen = () => {
   const { t } = useTranslation();
-  const { id: familyId } = useActiveFamily();
+  const router = useRouter();
+  const { id: familyId, role } = useActiveFamily();
   const refreshFamily = useRefreshFamily(familyId);
   // Not the queries' isRefetching, which is also true for silent background
   // refetches.
@@ -52,6 +61,16 @@ export const FamilyScreen = () => {
         <FamilyName />
         <List.Subheader>{t("family.members")}</List.Subheader>
         <Members />
+        {role === "admin" && (
+          <Button
+            mode="contained-tonal"
+            icon="account-plus-outline"
+            onPress={() => router.push("/invite")}
+            style={styles.invite}
+          >
+            {t("invite.title")}
+          </Button>
+        )}
         <FamilyActions />
       </ScrollView>
     </Screen>
@@ -193,6 +212,10 @@ const styles = StyleSheet.create({
   },
   divider: {
     marginStart: 72,
+  },
+  invite: {
+    marginTop: 16,
+    marginHorizontal: 16,
   },
   // The menu button brings its own space around the icon.
   rowWithMenu: {
