@@ -28,6 +28,15 @@ const latestReleaseDownloads =
 const googleWebClientId =
   "869111607553-6j8r61ndql21a9set5aa5mklfss0qhmq.apps.googleusercontent.com";
 
+// Requested by Expo's template and expo-file-system, and used by nothing in
+// the released app: updates download into the app's own storage. Development
+// builds keep them, because React Native's debug overlays draw over the app.
+const unusedPermissions = [
+  "android.permission.SYSTEM_ALERT_WINDOW",
+  "android.permission.READ_EXTERNAL_STORAGE",
+  "android.permission.WRITE_EXTERNAL_STORAGE",
+];
+
 type Variant = keyof typeof variants;
 
 const selectedVariant = (): Variant => {
@@ -65,6 +74,8 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     permissions: ["android.permission.REQUEST_INSTALL_PACKAGES"],
+    blockedPermissions:
+      variantName === "production" ? unusedPermissions : undefined,
   },
   plugins: [
     "expo-router",
