@@ -1,6 +1,6 @@
 # App testing
 
-The goal is tests that state a behavior, fail when it breaks, and are cheap to change with the code. Shared helpers are in `src/testing/`. `src/features/families/join-screen.test.tsx` and `family-screen.test.tsx` are the models to copy. Test files written before the helpers don't use them yet.
+The goal is tests that state a behavior, fail when it breaks, and are cheap to change with the code. Shared helpers are in `src/testing/`. `src/features/families/join-screen.test.tsx` and `family-screen.test.tsx` are the models to copy.
 
 ## Principles
 
@@ -25,12 +25,17 @@ The goal is tests that state a behavior, fail when it breaks, and are cheap to c
   - `api.on(route, handler)` replaces a handler, `api.once` answers only the next request (fail, then Retry), and `api.requests(route)` lists the bodies sent.
   - **A request the test answers itself is a controlled route:** `controlled(answer)`, then `api.pending(route)[0].succeed()` or `.fail(error)` inside `act`. That is how optimistic changes, rollback and Retry are tested without timers.
   - A handler throws an `ApiError` or `NetworkError` to fail a request, and returns `never()` to keep it loading.
-- **Other fetches** (the release check's `latest.json`) assign `globalThis.fetch = jest.fn()` in `beforeEach`.
+- **Other fetches go through `fetch`, stubbed in one way each.**
+  - The release check's `latest.json` is answered with `mockRelease(versionCode)`, `mockNoRelease()`, `mockReleaseCheck(body, status)` or `mockReleaseCheckFailure()` (`mock-release.ts`). Each returns the `fetch` mock. The running build that the check compares with comes from `mockExpoApplication()` in the same file.
+  - The tests of `src/api/client.ts` itself spy on `fetch` and answer with a real `Response`. Nothing else does: a feature's `api.ts` is tested through `mockApi`.
 
 ## Shared helpers
 
 - **Render with `renderScreen`** (`render-screen.tsx`), which provides the query client, Paper and the snackbar, and returns the query client. A feature's own provider, such as `ActiveFamilyProvider`, goes around the screen in the test. Never rebuild the providers or call `new QueryClient` in a test file; pass `createTestQueryClient()` to start with cached data.
-- **Fixtures come from the typed builders** (`fixtures.ts`): `user()`, `family()`, `member()`, with overrides. No untyped object literals for API data, and no `as never`.
+  - A hook without a screen is rendered with `renderHookWithProviders`, in the same providers.
+  - A test that renders a route tree with `renderRouter` wraps its layout in `TestProviders`.
+  - `press(name)` presses the button with that name.
+- **Fixtures come from the typed builders** (`fixtures.ts`): `user()`, `family()`, `member()`, `health()`, with overrides. No untyped object literals for API data, and no `as never`.
 - **`deferred()` and `never()`** (`promises.ts`) replace hand-built promises for what isn't an API request.
 - **A helper needed in a second file moves to `src/testing/`**, which may import from any layer. App code never imports it (enforced by lint).
 
