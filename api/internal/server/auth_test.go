@@ -97,24 +97,28 @@ func TestGoogleLoginRejects(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		idToken func(t *testing.T, server testServer) string
+		name     string
+		idToken  func(t *testing.T, server testServer) string
+		wantCode string
 	}{
 		{
-			name:    "token Google didn't issue",
-			idToken: func(*testing.T, testServer) string { return "forged" },
+			name:     "token Google didn't issue",
+			idToken:  func(*testing.T, testServer) string { return "forged" },
+			wantCode: "invalid_id_token",
 		},
 		{
 			name: "token without nonce",
 			idToken: func(_ *testing.T, server testServer) string {
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice"})
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "nonce we never issued",
 			idToken: func(_ *testing.T, server testServer) string {
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice", Nonce: rand.Text()})
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "replayed token",
@@ -123,6 +127,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 				checkStatus(t, server.login(t, idToken), http.StatusOK)
 				return idToken
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "expired nonce",
@@ -134,6 +139,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 				}
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice", Nonce: nonce})
 			},
+			wantCode: "invalid_nonce",
 		},
 	}
 
@@ -145,6 +151,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 			rec := server.login(t, tt.idToken(t, server))
 
 			checkStatus(t, rec, http.StatusUnauthorized)
+			checkErrorCode(t, rec, tt.wantCode)
 		})
 	}
 }
