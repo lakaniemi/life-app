@@ -137,9 +137,9 @@ Shared components in `ui/`, used the same way on every screen:
 
 ## 8. Quality
 
-- **Unit tests:** Jest with the `jest-expo` preset, for pure logic such as schemas, error-code mapping, active-family resolution and query keys.
-- **Screen tests:** React Native Testing Library, rendering a screen with a real QueryClient and a mocked `src/api` client. They cover loading, empty and error states, and optimistic updates with rollback. Queries go by role and text, as with RTL on the web.
-- Both are written within each slice, like the API's endpoint tests.
+- **Tests:** Jest with the `jest-expo` preset and React Native Testing Library, written within each slice like the API's endpoint tests. How to write them is in [`TESTING.md`](TESTING.md).
+  - **Screens are tested with a real QueryClient and a faked API client**, so caching, optimistic updates and rollback run as in the app. The fake parses every answer with the request's real schema and fails the test on a request it has no route for, so tests can't drift from the contract unnoticed.
+  - **Where the user ends up is tested through the real router and root layout**, not through router-mock calls in screen tests: the guards decide it, and only a route tree runs them.
 - **End-to-end tests are an option, not a decision.** If adopted, Maestro (YAML flows on a real emulator) is the candidate, being simpler than Detox. Google sign-in can't be automated, so it would need a way to start with a dev session (`make dev-session` in `api/`), which is a security design question of its own.
 - **Language:** English only, but i18n-ready from day one: all copy goes through i18next (`react-i18next`), so a second language is translation work, not a refactor.
   - The copy is bundled (`i18n/en.json`), so i18next initializes synchronously and the first render has its text. `t()` keys are typed against the English copy, so a mistyped key fails typecheck.
