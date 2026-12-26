@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -29,12 +30,25 @@ func withMiddlewares(mws ...middleware) middleware {
 
 type statusRecorder struct {
 	http.ResponseWriter
-	status int
+	status      int
+	wroteHeader bool
+}
+
+func newStatusRecorder(w http.ResponseWriter) *statusRecorder {
+	// Handlers that never call WriteHeader implicitly send 200.
+	return &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 }
 
 func (rec *statusRecorder) WriteHeader(status int) {
 	rec.status = status
+	rec.wroteHeader = true
 	rec.ResponseWriter.WriteHeader(status)
+}
+
+// Write sends the header first if WriteHeader wasn't called.
+func (rec *statusRecorder) Write(body []byte) (int, error) {
+	rec.wroteHeader = true
+	return rec.ResponseWriter.Write(body)
 }
 
 // Unwrap lets http.ResponseController reach the underlying writer.
@@ -42,24 +56,91 @@ func (rec *statusRecorder) Unwrap() http.ResponseWriter {
 	return rec.ResponseWriter
 }
 
-func newLogRequests(logger *slog.Logger) middleware {
+// routeOf returns the pattern of the route r matches, e.g.
+// "GET /invites/{token}". Logs identify a request by its route and never by
+// its path, because an invite's path holds its token. A request that matches
+// no route gets a placeholder for the same reason: "/invites/<token>/" matches
+// none.
+//
+// It asks the mux instead of reading r.Pattern, which the mux sets only on the
+// copy of the request that reaches it (newAttachLogger makes one).
+func routeOf(mux *http.ServeMux, r *http.Request) string {
+	_, pattern := mux.Handler(r)
+	if pattern == "" {
+		return "unmatched"
+	}
+	return pattern
+}
+
+func newLogRequests(logger *slog.Logger, mux *http.ServeMux) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
-			// Handlers that never call WriteHeader implicitly send 200.
-			rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+			rec := newStatusRecorder(w)
+
+			// Deferred so that the request is logged even when a panic passes
+			// through here (newRecoverPanics lets http.ErrAbortHandler continue).
+			defer func() {
+				logger.InfoContext(r.Context(), "request",
+					"method", r.Method,
+					"route", routeOf(mux, r),
+					"status", rec.status,
+					"app_compat_level", r.Header.Get(appCompatLevelHeader),
+					"duration", time.Since(start).String(),
+				)
+			}()
 
 			next.ServeHTTP(rec, r)
-
-			logger.InfoContext(r.Context(), "request",
-				"method", r.Method,
-				"path", r.URL.Path,
-				"status", rec.status,
-				"app_compat_level", r.Header.Get(appCompatLevelHeader),
-				"duration", time.Since(start).String(),
-			)
 		})
 	}
+}
+
+// newRecoverPanics turns a panic in a handler into a logged 500. Without it,
+// net/http recovers the panic itself and closes the connection without a
+// response.
+func newRecoverPanics(logger *slog.Logger, mux *http.ServeMux) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			rec := newStatusRecorder(w)
+
+			defer func() {
+				recovered := recover()
+				if recovered == nil {
+					return
+				}
+				// A handler panics with http.ErrAbortHandler to make net/http
+				// abort the response, so that one is passed on.
+				if isAbortHandler(recovered) {
+					panic(recovered)
+				}
+
+				logger.ErrorContext(r.Context(), "handler panic",
+					"method", r.Method,
+					"route", routeOf(mux, r),
+					"panic", recovered,
+					"stack", string(debug.Stack()),
+				)
+
+				// It's too late for an error response once the handler has
+				// started its own. Aborting lets the client see a broken
+				// response instead of a truncated one that looks complete.
+				if rec.wroteHeader {
+					panic(http.ErrAbortHandler)
+				}
+				if err := writeJSON(rec, http.StatusInternalServerError, errorResponse{Error: internalErrorBody}); err != nil {
+					logger.ErrorContext(r.Context(), "encode error response", "err", err)
+				}
+			}()
+
+			next.ServeHTTP(rec, r)
+		})
+	}
+}
+
+// isAbortHandler takes what recover returned, which can be any value.
+func isAbortHandler(recovered any) bool {
+	err, ok := recovered.(error)
+	return ok && errors.Is(err, http.ErrAbortHandler)
 }
 
 type authSession struct {

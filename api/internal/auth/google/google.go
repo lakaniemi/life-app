@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 )
@@ -17,6 +19,10 @@ const (
 	// Google's signing keys in JWK format. They rotate; go-oidc caches them and
 	// refetches when a token is signed with a key it hasn't seen.
 	jwksURL = "https://www.googleapis.com/oauth2/v3/certs"
+	// Without a timeout, one hung key fetch would stall every later login that
+	// needs new keys, until a restart: go-oidc shares a single in-flight fetch
+	// between verifications, and it runs on New's context, not on a request's.
+	keyFetchTimeout = 10 * time.Second
 )
 
 // Identity is what a verified ID token tells us about the user.
@@ -42,6 +48,9 @@ func New(ctx context.Context, clientIDs []string) (*Verifier, error) {
 	if len(clientIDs) == 0 {
 		return nil, errors.New("no Google client IDs configured (GOOGLE_CLIENT_IDS)")
 	}
+	// go-oidc fetches with the client in the context, or with
+	// http.DefaultClient, which has no timeout.
+	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: keyFetchTimeout})
 	return newVerifier(oidc.NewRemoteKeySet(ctx, jwksURL), clientIDs), nil
 }
 

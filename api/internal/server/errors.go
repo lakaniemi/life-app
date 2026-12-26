@@ -65,7 +65,8 @@ var domainErrors = []struct {
 func writeErrorResponse(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err error) {
 	body, status := errorBodyFor(err)
 	if status == http.StatusInternalServerError {
-		logger.ErrorContext(r.Context(), "internal error", "err", err)
+		// The route pattern and not the path, which can hold a token (routeOf).
+		logger.ErrorContext(r.Context(), "internal error", "method", r.Method, "route", r.Pattern, "err", err)
 	}
 	if err := writeJSON(w, status, errorResponse{Error: body}); err != nil {
 		logger.ErrorContext(r.Context(), "encode error response", "err", err)
@@ -82,5 +83,7 @@ func errorBodyFor(err error) (errorBody, int) {
 			return errorBody{Code: mapping.code, Message: mapping.err.Error()}, mapping.status
 		}
 	}
-	return errorBody{Code: "internal", Message: "internal server error"}, http.StatusInternalServerError
+	return internalErrorBody, http.StatusInternalServerError
 }
+
+var internalErrorBody = errorBody{Code: "internal", Message: "internal server error"}
