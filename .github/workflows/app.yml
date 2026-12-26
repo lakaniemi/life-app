@@ -45,6 +45,7 @@ jobs:
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
+          # Keep in step with the native inputs hashed in the build job.
           if grep -qE '^(app/(package(-lock)?\.json$|\.nvmrc$|app\.config\.ts$|assets/|modules/|plugins/)|\.github/actions/build-apk/)' <<< "$files"; then
             echo "apk=true" >> "$GITHUB_OUTPUT"
           else
@@ -93,6 +94,11 @@ jobs:
   # The checks above never compile native code, so a dependency bump that
   # breaks the Android build would otherwise go unnoticed until the next
   # release. Debug-signed and thrown away.
+  #
+  # Each set of native inputs is built once per PR. A successful build saves a
+  # marker in the Actions cache, keyed by the inputs' hash, and later pushes
+  # that find it skip the build. If the hash or the lookup fails, or the marker
+  # has been evicted, the APK is built again.
   build:
     name: app-build
     needs: changes
@@ -101,4 +107,37 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/build-apk
+      # Keep the paths in step with the pattern in the changes job. The list has
+      # each file's path and content hash, and a path that no longer exists
+      # fails the step.
+      - name: Hash the native inputs
+        id: inputs
+        continue-on-error: true
+        shell: bash
+        run: |
+          git ls-files -s --error-unmatch -- \
+            app/package.json app/package-lock.json app/.nvmrc app/app.config.ts \
+            app/assets app/modules app/plugins .github/actions/build-apk \
+            | tee "$RUNNER_TEMP/native-inputs"
+          hash=$(sha256sum "$RUNNER_TEMP/native-inputs" | cut -d' ' -f1)
+          echo "key=app-build-$hash" >> "$GITHUB_OUTPUT"
+      - name: Look for an earlier build of the same inputs
+        id: built
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/native-inputs
+          key: ${{ steps.inputs.outputs.key }}
+          lookup-only: true
+      - if: steps.built.outputs.cache-hit == 'true'
+        run: echo "::notice::Skipped the APK build, because the same native inputs were already built."
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: ./.github/actions/build-apk
+      # Not reached when the build fails or is cancelled, so neither counts as
+      # built.
+      - name: Record the build
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/native-inputs
+          key: ${{ steps.inputs.outputs.key }}
