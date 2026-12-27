@@ -4,6 +4,7 @@ import { useIsFocused } from "expo-router";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 
 import { ScanInviteScreen } from "@/features/families/scan-invite-screen";
+import { scanQrCode } from "@/testing/camera";
 import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { mockRouter } from "@/testing/mock-router";
@@ -18,13 +19,10 @@ jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn", signOut: jest.fn() }),
 }));
 
-jest.mock("expo-camera", () => {
-  const { View } = jest.requireActual("react-native");
-  return {
-    CameraView: (props: object) => <View {...props} />,
-    useCameraPermissions: jest.fn(),
-  };
-});
+jest.mock("expo-camera", () => ({
+  ...jest.requireActual("@/testing/camera").mockExpoCamera(),
+  useCameraPermissions: jest.fn(),
+}));
 
 const requestPermission = jest.fn();
 const refreshPermission = jest.fn();
@@ -61,8 +59,6 @@ const renderScanInvite = () => renderScreen(<ScanInviteScreen />);
 
 const camera = () => screen.getByLabelText("Camera");
 const queryCamera = () => screen.queryByLabelText("Camera");
-
-const scan = (data: string) => fireEvent(camera(), "barcodeScanned", { data });
 
 const invite = "lifeapp://join?token=t0k3n";
 const notAnInvite = "This QR code isn't an invite.";
@@ -130,8 +126,8 @@ describe("ScanInviteScreen", () => {
     test("opens an invite once, in place of the camera", async () => {
       await renderScanInvite();
 
-      await scan(invite);
-      await scan(invite);
+      await scanQrCode(invite);
+      await scanQrCode(invite);
 
       expect(mockRouter.replace).toHaveBeenCalledTimes(1);
     });
@@ -140,12 +136,12 @@ describe("ScanInviteScreen", () => {
       await renderScanInvite();
       expect(screen.queryByText(notAnInvite)).toBeNull();
 
-      await scan("https://example.com");
+      await scanQrCode("https://example.com");
 
       expect(screen.getByText(notAnInvite)).toBeOnTheScreen();
       expect(mockRouter.replace).not.toHaveBeenCalled();
 
-      await scan(invite);
+      await scanQrCode(invite);
 
       expect(mockRouter.replace).toHaveBeenCalledTimes(1);
     });

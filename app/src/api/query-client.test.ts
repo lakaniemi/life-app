@@ -131,7 +131,6 @@ describe("subscribeToRefreshErrors", () => {
     unsubscribe();
     // The client's gc timers would otherwise keep Jest from exiting.
     queryClient.clear();
-    onRefreshError.mockReset();
   });
 
   test("doesn't call back when a query fails with nothing cached", async () => {

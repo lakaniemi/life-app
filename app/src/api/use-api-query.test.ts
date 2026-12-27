@@ -1,14 +1,9 @@
-import {
-  focusManager,
-  QueryClientProvider,
-  QueryObserver,
-} from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { focusManager, QueryObserver } from "@tanstack/react-query";
+import { act, waitFor } from "@testing-library/react-native";
 import { useIsFocused } from "expo-router";
-import type { ReactNode } from "react";
 
 import { useApiQuery } from "@/api/use-api-query";
-import { createTestQueryClient } from "@/testing/query-client";
+import { renderHookWithProviders } from "@/testing/render-screen";
 
 jest.mock("expo-router", () => ({ useIsFocused: jest.fn() }));
 
@@ -17,16 +12,8 @@ const fetchItems = jest.fn<Promise<string[]>, []>();
 // The hook on a focused screen, with its first answer in.
 const renderOnFocusedScreen = async () => {
   jest.mocked(useIsFocused).mockReturnValue(true);
-  const queryClient = createTestQueryClient();
-  const hook = await renderHook(
-    () => useApiQuery({ queryKey: ["items"], queryFn: fetchItems }),
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      ),
-    },
+  const hook = await renderHookWithProviders(() =>
+    useApiQuery({ queryKey: ["items"], queryFn: fetchItems }),
   );
   await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
 
@@ -35,7 +22,7 @@ const renderOnFocusedScreen = async () => {
     return hook.rerender(undefined);
   };
 
-  return { queryClient, changeScreenFocus };
+  return { queryClient: hook.queryClient, changeScreenFocus };
 };
 
 beforeEach(() => {
