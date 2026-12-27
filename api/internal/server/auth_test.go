@@ -35,10 +35,13 @@ func TestCreateNonce(t *testing.T) {
 	t.Parallel()
 	server := newTestServer(t)
 
-	first, second := server.newNonce(t), server.newNonce(t)
+	rec := server.do(t, http.MethodPost, "/auth/nonce", "", nil)
 
-	if first == "" || first == second {
-		t.Errorf("nonces = %q, %q, want distinct non-empty values", first, second)
+	checkStatus(t, rec, http.StatusOK)
+	checkBody(t, rec, map[string]any{"nonce": anyString})
+	first, second := decode[nonceResponse](t, rec).Nonce, server.newNonce(t)
+	if first == second {
+		t.Errorf("two requests got the same nonce %q, want distinct values", first)
 	}
 }
 
@@ -53,10 +56,11 @@ func TestGoogleLogin(t *testing.T) {
 		rec := server.login(t, idToken)
 
 		checkStatus(t, rec, http.StatusOK)
+		checkBody(t, rec, map[string]any{
+			"token": anyString,
+			"user":  map[string]any{"id": anyUUID, "name": "Alice"},
+		})
 		got := decode[googleLoginResponse](t, rec)
-		if got.Token == "" || got.User.Name != "Alice" {
-			t.Fatalf("response = %+v, want a token and user Alice", got)
-		}
 		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", got.Token, nil))
 		if me.User != got.User {
 			t.Errorf("GET /me user = %+v, want %+v", me.User, got.User)
@@ -85,7 +89,10 @@ func TestGoogleLogin(t *testing.T) {
 		t.Parallel()
 		server := newTestServer(t)
 
-		checkStatus(t, server.do(t, http.MethodPost, "/auth/google", "", map[string]any{}), http.StatusBadRequest)
+		rec := server.do(t, http.MethodPost, "/auth/google", "", map[string]any{})
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 }
 
@@ -93,24 +100,28 @@ func TestGoogleLoginRejects(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		idToken func(t *testing.T, server testServer) string
+		name     string
+		idToken  func(t *testing.T, server testServer) string
+		wantCode string
 	}{
 		{
-			name:    "token Google didn't issue",
-			idToken: func(*testing.T, testServer) string { return "forged" },
+			name:     "token Google didn't issue",
+			idToken:  func(*testing.T, testServer) string { return "forged" },
+			wantCode: "invalid_id_token",
 		},
 		{
 			name: "token without nonce",
 			idToken: func(_ *testing.T, server testServer) string {
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice"})
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "nonce we never issued",
 			idToken: func(_ *testing.T, server testServer) string {
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice", Nonce: rand.Text()})
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "replayed token",
@@ -119,6 +130,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 				checkStatus(t, server.login(t, idToken), http.StatusOK)
 				return idToken
 			},
+			wantCode: "invalid_nonce",
 		},
 		{
 			name: "expired nonce",
@@ -130,6 +142,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 				}
 				return server.newGoogleToken(google.Identity{Subject: "sub-1", Name: "Alice", Nonce: nonce})
 			},
+			wantCode: "invalid_nonce",
 		},
 	}
 
@@ -141,6 +154,7 @@ func TestGoogleLoginRejects(t *testing.T) {
 			rec := server.login(t, tt.idToken(t, server))
 
 			checkStatus(t, rec, http.StatusUnauthorized)
+			checkErrorCode(t, rec, tt.wantCode)
 		})
 	}
 }
@@ -153,7 +167,11 @@ func TestLogout(t *testing.T) {
 
 	checkStatus(t, server.do(t, http.MethodPost, "/auth/logout", token, nil), http.StatusNoContent)
 
-	checkStatus(t, server.do(t, http.MethodGet, "/me", token, nil), http.StatusUnauthorized)
+	rec := server.do(t, http.MethodGet, "/me", token, nil)
+	checkStatus(t, rec, http.StatusUnauthorized)
+	checkErrorCode(t, rec, "unauthorized")
 	checkStatus(t, server.do(t, http.MethodGet, "/me", otherDeviceToken, nil), http.StatusOK)
-	checkStatus(t, server.do(t, http.MethodPost, "/auth/logout", "", nil), http.StatusUnauthorized)
+	rec = server.do(t, http.MethodPost, "/auth/logout", "", nil)
+	checkStatus(t, rec, http.StatusUnauthorized)
+	checkErrorCode(t, rec, "unauthorized")
 }

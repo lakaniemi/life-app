@@ -17,11 +17,9 @@ func TestGetMe(t *testing.T) {
 	rec := server.do(t, http.MethodGet, "/me", token, nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	got := decode[map[string]any](t, rec)
-	want := map[string]any{
+	checkBody(t, rec, map[string]any{
 		"user": map[string]any{"id": user.ID.String(), "name": "Alice"},
-	}
-	checkDiff(t, "body", want, got)
+	})
 }
 
 func TestPatchMe(t *testing.T) {
@@ -35,8 +33,9 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": "  Alicia  "})
 
 		checkStatus(t, rec, http.StatusOK)
-		want := userEnvelope{User: userResponse{ID: user.ID, Name: "Alicia"}}
-		checkDiff(t, "body", want, decode[userEnvelope](t, rec))
+		checkBody(t, rec, map[string]any{
+			"user": map[string]any{"id": user.ID.String(), "name": "Alicia"},
+		})
 		me := decode[userEnvelope](t, server.do(t, http.MethodGet, "/me", token, nil))
 		if me.User.Name != "Alicia" {
 			t.Errorf("GET /me name = %q, want %q", me.User.Name, "Alicia")
@@ -59,6 +58,7 @@ func TestPatchMe(t *testing.T) {
 			rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": tt.name})
 
 			checkStatus(t, rec, http.StatusBadRequest)
+			checkErrorCode(t, rec, "invalid_body")
 			want := []fieldError{{Field: "name", Rule: tt.wantRule}}
 			checkDiff(t, fmt.Sprintf("name %q: fields", tt.name), want, decode[errorResponse](t, rec).Error.Fields)
 		}
@@ -80,7 +80,10 @@ func TestPatchMe(t *testing.T) {
 		server := newTestServer(t)
 		_, _, token := server.seedUser(t, "Alice")
 
-		checkStatus(t, server.do(t, http.MethodPatch, "/me", token, "not an object"), http.StatusBadRequest)
+		rec := server.do(t, http.MethodPatch, "/me", token, "not an object")
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 
 	t.Run("rejects an oversize body", func(t *testing.T) {
@@ -91,9 +94,7 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", token, map[string]any{"name": strings.Repeat("a", maxRequestBodyBytes)})
 
 		checkStatus(t, rec, http.StatusRequestEntityTooLarge)
-		if got := decode[errorResponse](t, rec).Error.Code; got != "body_too_large" {
-			t.Errorf("error code = %q, want %q", got, "body_too_large")
-		}
+		checkErrorCode(t, rec, "body_too_large")
 	})
 
 	t.Run("requires auth", func(t *testing.T) {
@@ -103,5 +104,6 @@ func TestPatchMe(t *testing.T) {
 		rec := server.do(t, http.MethodPatch, "/me", "", map[string]any{"name": "Mallory"})
 
 		checkStatus(t, rec, http.StatusUnauthorized)
+		checkErrorCode(t, rec, "unauthorized")
 	})
 }

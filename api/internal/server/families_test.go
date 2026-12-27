@@ -1,87 +1,15 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/family"
 )
-
-type seededUser struct {
-	db.User
-	token string
-}
-
-// familyFixture is a family with Alice as admin and Bob in bobRole, plus
-// Mallory, who belongs to no family.
-type familyFixture struct {
-	server testServer
-	family db.Family
-	users  map[string]seededUser
-}
-
-// newFamilyFixture seeds a familyFixture on a fresh database. An empty bobRole
-// leaves Bob out of the family, so Alice is its only member.
-func newFamilyFixture(t *testing.T, bobRole string) familyFixture {
-	t.Helper()
-	server := newTestServer(t)
-	users := map[string]seededUser{}
-	for _, name := range []string{"Alice", "Bob", "Mallory"} {
-		user, _, token := server.seedUser(t, name)
-		users[name] = seededUser{User: user, token: token}
-	}
-	smiths := server.seedFamily(t, "Smiths")
-	server.seedMember(t, smiths.ID, users["Alice"].User, family.RoleAdmin)
-	if bobRole != "" {
-		server.seedMember(t, smiths.ID, users["Bob"].User, bobRole)
-	}
-	return familyFixture{server: server, family: smiths, users: users}
-}
-
-// do sends a request as the named user.
-func (fixture familyFixture) do(t *testing.T, method, path, as string, body any) *httptest.ResponseRecorder {
-	t.Helper()
-	return fixture.server.do(t, method, path, fixture.users[as].token, body)
-}
-
-func (fixture familyFixture) familyPath() string {
-	return "/families/" + fixture.family.ID.String()
-}
-
-func (fixture familyFixture) memberPath(name string) string {
-	return fixture.familyPath() + "/members/" + fixture.users[name].ID.String()
-}
-
-// memberRoles returns the family's members as name → role, read through
-// GET /families/{familyID}/members as the named member.
-func (fixture familyFixture) memberRoles(t *testing.T, as string) map[string]string {
-	t.Helper()
-	rec := fixture.do(t, http.MethodGet, fixture.familyPath()+"/members", as, nil)
-	checkStatus(t, rec, http.StatusOK)
-	return rolesByName(decode[listMembersResponse](t, rec).Members)
-}
-
-func rolesByName(members []memberResponse) map[string]string {
-	roles := map[string]string{}
-	for _, member := range members {
-		roles[member.Name] = member.Role
-	}
-	return roles
-}
-
-func checkErrorCode(t *testing.T, rec *httptest.ResponseRecorder, want string) {
-	t.Helper()
-	if got := decode[errorResponse](t, rec).Error.Code; got != want {
-		t.Errorf("error code = %q, want %q", got, want)
-	}
-}
 
 // TestFamilyRoutesAuthorization checks every family and invite route's access
 // control in one place. Add new family routes here.
@@ -119,6 +47,7 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("%s without a token: status = %d, want 401", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "unauthorized")
 
 		if !tt.familyScoped {
 			continue
@@ -127,11 +56,13 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s as non-member: status = %d, want 404", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "not_found")
 		malformedPath := strings.Replace(tt.path, familyPath, "/families/not-a-uuid", 1)
 		rec = fixture.do(t, tt.method, malformedPath, "Alice", tt.body)
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s with malformed family ID: status = %d, want 404", route, rec.Code)
 		}
+		checkErrorCode(t, rec, "not_found")
 	}
 
 	// The requests above must not have changed anything.
@@ -150,10 +81,10 @@ func TestCreateFamily(t *testing.T) {
 		rec := server.do(t, http.MethodPost, "/families", token, map[string]any{"name": "  Smiths  "})
 
 		checkStatus(t, rec, http.StatusCreated)
+		checkBody(t, rec, map[string]any{
+			"family": map[string]any{"id": anyUUID, "name": "Smiths", "role": "admin"},
+		})
 		created := decode[familyEnvelope](t, rec).Family
-		if created.Name != "Smiths" || created.Role != family.RoleAdmin {
-			t.Errorf("family = %+v, want name %q and role %q", created, "Smiths", family.RoleAdmin)
-		}
 		rec = server.do(t, http.MethodGet, "/families/"+created.ID.String()+"/members", token, nil)
 		checkStatus(t, rec, http.StatusOK)
 		members := decode[listMembersResponse](t, rec).Members
@@ -178,8 +109,12 @@ func TestCreateFamily(t *testing.T) {
 			rec := server.do(t, http.MethodPost, "/families", token, map[string]any{"name": tt.name})
 
 			checkStatus(t, rec, http.StatusBadRequest)
-			want := []fieldError{{Field: "name", Rule: tt.wantRule}}
-			checkDiff(t, fmt.Sprintf("name %q: fields", tt.name), want, decode[errorResponse](t, rec).Error.Fields)
+			// The one place that pins the error envelope's raw JSON.
+			checkBody(t, rec, map[string]any{"error": map[string]any{
+				"code":    "invalid_body",
+				"message": anyString,
+				"fields":  []any{map[string]any{"field": "name", "rule": tt.wantRule}},
+			}})
 		}
 	})
 
@@ -224,7 +159,9 @@ func TestCreateFamily(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusConflict)
 		checkErrorCode(t, rec, "id_taken")
-		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Mallory", nil), http.StatusNotFound)
+		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Mallory", nil)
+		checkStatus(t, rec, http.StatusNotFound)
+		checkErrorCode(t, rec, "not_found")
 	})
 
 	t.Run("rejects a malformed id", func(t *testing.T) {
@@ -258,11 +195,10 @@ func TestListFamilies(t *testing.T) {
 		rec := server.do(t, http.MethodGet, "/families", token, nil)
 
 		checkStatus(t, rec, http.StatusOK)
-		want := listFamiliesResponse{Families: []familyResponse{
-			{ID: joneses.ID, Name: "Joneses", Role: family.RoleAdmin},
-			{ID: smiths.ID, Name: "Smiths", Role: family.RoleMember},
-		}}
-		checkDiff(t, "body", want, decode[listFamiliesResponse](t, rec))
+		checkBody(t, rec, map[string]any{"families": []any{
+			map[string]any{"id": joneses.ID.String(), "name": "Joneses", "role": "admin"},
+			map[string]any{"id": smiths.ID.String(), "name": "Smiths", "role": "member"},
+		}})
 	})
 
 	t.Run("is an empty list without families", func(t *testing.T) {
@@ -273,7 +209,7 @@ func TestListFamilies(t *testing.T) {
 		rec := server.do(t, http.MethodGet, "/families", token, nil)
 
 		checkStatus(t, rec, http.StatusOK)
-		checkDiff(t, "body", map[string]any{"families": []any{}}, decode[map[string]any](t, rec))
+		checkBody(t, rec, map[string]any{"families": []any{}})
 	})
 }
 
@@ -284,10 +220,9 @@ func TestGetFamily(t *testing.T) {
 	rec := fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	want := map[string]any{"family": map[string]any{
-		"id": fixture.family.ID.String(), "name": "Smiths", "role": family.RoleMember,
-	}}
-	checkDiff(t, "body", want, decode[map[string]any](t, rec))
+	checkBody(t, rec, map[string]any{"family": map[string]any{
+		"id": fixture.family.ID.String(), "name": "Smiths", "role": "member",
+	}})
 }
 
 func TestListFamilyMembers(t *testing.T) {
@@ -298,16 +233,11 @@ func TestListFamilyMembers(t *testing.T) {
 	rec := fixture.do(t, http.MethodGet, fixture.familyPath()+"/members", "Bob", nil)
 
 	checkStatus(t, rec, http.StatusOK)
-	got := decode[listMembersResponse](t, rec).Members
-	if len(got) != 2 {
-		t.Fatalf("members = %+v, want Alice and Bob", got)
-	}
-	// JoinedAt is set by the database, so it's checked by order alone.
-	want := []memberResponse{
-		{ID: alice.ID, Name: "Alice", Role: family.RoleAdmin, JoinedAt: got[0].JoinedAt},
-		{ID: bob.ID, Name: "Bob", Role: family.RoleMember, JoinedAt: got[1].JoinedAt},
-	}
-	checkDiff(t, "members", want, got)
+	// In the order they joined.
+	checkBody(t, rec, map[string]any{"members": []any{
+		map[string]any{"id": alice.ID.String(), "name": "Alice", "role": "admin", "joinedAt": anyTimestamp},
+		map[string]any{"id": bob.ID.String(), "name": "Bob", "role": "member", "joinedAt": anyTimestamp},
+	}})
 }
 
 func TestPatchFamily(t *testing.T) {
@@ -320,8 +250,9 @@ func TestPatchFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.familyPath(), "Alice", map[string]any{"name": " Smithsons "})
 
 		checkStatus(t, rec, http.StatusOK)
-		want := familyEnvelope{Family: familyResponse{ID: fixture.family.ID, Name: "Smithsons", Role: family.RoleAdmin}}
-		checkDiff(t, "body", want, decode[familyEnvelope](t, rec))
+		checkBody(t, rec, map[string]any{"family": map[string]any{
+			"id": fixture.family.ID.String(), "name": "Smithsons", "role": "admin",
+		}})
 		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil)
 		if got := decode[familyEnvelope](t, rec).Family.Name; got != "Smithsons" {
 			t.Errorf("GET name = %q, want %q", got, "Smithsons")
@@ -345,6 +276,7 @@ func TestPatchFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.familyPath(), "Alice", map[string]any{"name": " "})
 
 		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
 	})
 }
 
@@ -358,7 +290,9 @@ func TestDeleteFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodDelete, fixture.familyPath(), "Alice", nil)
 
 		checkStatus(t, rec, http.StatusNoContent)
-		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Alice", nil), http.StatusNotFound)
+		rec = fixture.do(t, http.MethodGet, fixture.familyPath(), "Alice", nil)
+		checkStatus(t, rec, http.StatusNotFound)
+		checkErrorCode(t, rec, "not_found")
 		rec = fixture.do(t, http.MethodGet, "/families", "Bob", nil)
 		if families := decode[listFamiliesResponse](t, rec).Families; len(families) != 0 {
 			t.Errorf("Bob's families = %+v, want none", families)
@@ -372,6 +306,7 @@ func TestDeleteFamily(t *testing.T) {
 		rec := fixture.do(t, http.MethodDelete, fixture.familyPath(), "Bob", nil)
 
 		checkStatus(t, rec, http.StatusForbidden)
+		checkErrorCode(t, rec, "forbidden")
 		checkStatus(t, fixture.do(t, http.MethodGet, fixture.familyPath(), "Bob", nil), http.StatusOK)
 	})
 }
@@ -386,10 +321,9 @@ func TestPatchFamilyMember(t *testing.T) {
 		rec := fixture.do(t, http.MethodPatch, fixture.memberPath("Bob"), "Alice", map[string]any{"role": "admin"})
 
 		checkStatus(t, rec, http.StatusOK)
-		member := decode[patchMemberResponse](t, rec).Member
-		if member.ID != fixture.users["Bob"].ID || member.Name != "Bob" || member.Role != family.RoleAdmin {
-			t.Errorf("member = %+v, want Bob as admin", member)
-		}
+		checkBody(t, rec, map[string]any{"member": map[string]any{
+			"id": fixture.users["Bob"].ID.String(), "name": "Bob", "role": "admin", "joinedAt": anyTimestamp,
+		}})
 		want := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleAdmin}
 		checkDiff(t, "members", want, fixture.memberRoles(t, "Alice"))
 	})
@@ -464,48 +398,58 @@ func TestDeleteFamilyMember(t *testing.T) {
 		// wantRoles is the membership afterwards, read as wantRolesAs.
 		wantRoles   map[string]string
 		wantRolesAs string
+		// wantTargetGet is the status the target gets for GET on the family
+		// afterwards. The app notices it lost access to a family by that 404.
+		wantTargetGet int
 	}{
 		{
 			name:    "admin removes a member",
 			bobRole: family.RoleMember, actor: "Alice", target: "Bob",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "member leaves",
 			bobRole: family.RoleMember, actor: "Bob", target: "Bob",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "admin leaves while another admin remains",
 			bobRole: family.RoleAdmin, actor: "Alice", target: "Alice",
 			wantStatus: http.StatusNoContent,
 			wantRoles:  map[string]string{"Bob": family.RoleAdmin}, wantRolesAs: "Bob",
+			wantTargetGet: http.StatusNotFound,
 		},
 		{
 			name:    "member can't remove someone else",
 			bobRole: family.RoleMember, actor: "Bob", target: "Alice",
 			wantStatus: http.StatusForbidden, wantCode: "forbidden",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "sole admin can't leave while others remain",
 			bobRole: family.RoleMember, actor: "Alice", target: "Alice",
 			wantStatus: http.StatusConflict, wantCode: "sole_admin",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "sole member can't leave",
 			bobRole: "", actor: "Alice", target: "Alice",
 			wantStatus: http.StatusConflict, wantCode: "sole_member",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusOK,
 		},
 		{
 			name:    "non-member target is not found",
 			bobRole: family.RoleMember, actor: "Alice", target: "Mallory",
 			wantStatus: http.StatusNotFound, wantCode: "not_found",
 			wantRoles: map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}, wantRolesAs: "Alice",
+			wantTargetGet: http.StatusNotFound,
 		},
 	}
 	for _, tt := range tests {
@@ -520,6 +464,13 @@ func TestDeleteFamilyMember(t *testing.T) {
 				checkErrorCode(t, rec, tt.wantCode)
 			}
 			checkDiff(t, "members", tt.wantRoles, fixture.memberRoles(t, tt.wantRolesAs))
+			rec = fixture.do(t, http.MethodGet, fixture.familyPath(), tt.target, nil)
+			if rec.Code != tt.wantTargetGet {
+				t.Errorf("%s's GET on the family afterwards: status = %d, want %d", tt.target, rec.Code, tt.wantTargetGet)
+			}
+			if tt.wantTargetGet == http.StatusNotFound {
+				checkErrorCode(t, rec, "not_found")
+			}
 		})
 	}
 }

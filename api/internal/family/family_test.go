@@ -3,6 +3,7 @@ package family_test
 import (
 	"errors"
 	"log/slog"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,6 +12,86 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/dbtest"
 	"github.com/lakaniemi/life-app/api/internal/family"
 )
+
+func seedUser(t *testing.T, queries *db.Queries, name string) db.User {
+	t.Helper()
+	created, err := queries.CreateUser(t.Context(), db.CreateUserParams{GoogleSub: "sub-" + name, Name: name})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	return created
+}
+
+// TestConcurrentSelfDemotionsKeepOneAdmin catches a missing family lock.
+// Without it, two admins who demote themselves at the same time both read
+// "two admins" before either writes, both pass the sole-admin check, and the
+// family ends up with no admin. Timing decides whether the two calls overlap,
+// so the test repeats on a new family each round.
+func TestConcurrentSelfDemotionsKeepOneAdmin(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	pool := dbtest.New(t)
+	queries := db.New(pool)
+	familyService := family.NewService(slog.New(slog.DiscardHandler), pool)
+	alice, bob := seedUser(t, queries, "Alice"), seedUser(t, queries, "Bob")
+
+	for round := range 20 {
+		smiths, err := familyService.Create(ctx, uuid.New(), alice.ID, "Smiths")
+		if err != nil {
+			t.Fatalf("create family: %v", err)
+		}
+		err = queries.AddFamilyMember(ctx, db.AddFamilyMemberParams{FamilyID: smiths.ID, UserID: bob.ID, Role: family.RoleAdmin})
+		if err != nil {
+			t.Fatalf("add Bob as admin: %v", err)
+		}
+		var admins []db.FamilyMember
+		for _, user := range []db.User{alice, bob} {
+			membership, err := familyService.Membership(ctx, smiths.ID, user.ID)
+			if err != nil {
+				t.Fatalf("get membership: %v", err)
+			}
+			admins = append(admins, membership)
+		}
+
+		// Each goroutine writes only its own element, so errs needs no mutex.
+		errs := make([]error, len(admins))
+		var demotions sync.WaitGroup
+		for i, admin := range admins {
+			demotions.Go(func() {
+				_, errs[i] = familyService.ChangeRole(ctx, admin, admin.UserID, family.RoleMember)
+			})
+		}
+		demotions.Wait()
+
+		succeeded, refused := 0, 0
+		for _, err := range errs {
+			switch {
+			case err == nil:
+				succeeded++
+			case errors.Is(err, family.ErrSoleAdmin):
+				refused++
+			default:
+				t.Fatalf("round %d: demotion failed: %v", round, err)
+			}
+		}
+		if succeeded != 1 || refused != 1 {
+			t.Fatalf("round %d: %d demotions succeeded and %d got ErrSoleAdmin, want 1 and 1", round, succeeded, refused)
+		}
+		members, err := familyService.ListMembers(ctx, admins[0])
+		if err != nil {
+			t.Fatalf("list members: %v", err)
+		}
+		adminCount := 0
+		for _, member := range members {
+			if member.Role == family.RoleAdmin {
+				adminCount++
+			}
+		}
+		if adminCount != 1 {
+			t.Fatalf("round %d: family has %d admins, want 1", round, adminCount)
+		}
+	}
+}
 
 // TestAdminActionsCheckTheCurrentRole covers an admin demoted after their
 // membership was read, which happens when the demotion lands between the
@@ -23,14 +104,7 @@ func TestAdminActionsCheckTheCurrentRole(t *testing.T) {
 	queries := db.New(pool)
 	familyService := family.NewService(slog.New(slog.DiscardHandler), pool)
 
-	seedUser := func(name string) db.User {
-		created, err := queries.CreateUser(ctx, db.CreateUserParams{GoogleSub: "sub-" + name, Name: name})
-		if err != nil {
-			t.Fatalf("create user: %v", err)
-		}
-		return created
-	}
-	alice, bob, carol := seedUser("Alice"), seedUser("Bob"), seedUser("Carol")
+	alice, bob, carol := seedUser(t, queries, "Alice"), seedUser(t, queries, "Bob"), seedUser(t, queries, "Carol")
 	smiths, err := familyService.Create(ctx, uuid.New(), alice.ID, "Smiths")
 	if err != nil {
 		t.Fatalf("create family: %v", err)

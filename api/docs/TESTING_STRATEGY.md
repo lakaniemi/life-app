@@ -16,10 +16,13 @@ In priority order:
    - **Arrange:** seed data directly with sqlc queries. It's fast and makes the setup explicit.
    - **Act and assert:** through HTTP.
      - Check the status code.
-     - Decode the JSON body and compare it with `checkDiff` (a `cmp.Diff` wrapper). Use `cmpopts` with `cmp.Diff` directly to ignore generated IDs and timestamps.
+     - Each endpoint's happy path asserts the raw JSON with `checkBody`, so a renamed field or enum value fails the test. Decoding into the server's own response structs can't catch that, because the struct tags change with the encoder. Write enum values as literals (`"admin"`), not the Go constants.
+     - For a value the server generates (an ID, token or timestamp), put a placeholder in `want`: `anyUUID`, `anyString` or `anyTimestamp`. That still checks the key and the format. Don't copy the value from the response into `want`.
+     - Other cases may decode into the response structs and compare with `checkDiff` (a `cmp.Diff` wrapper).
+     - Error cases assert `error.code` with `checkErrorCode`, not only the status: the app acts on the code, and a request rejected for the wrong reason should fail.
    - **Side effects:** check a write through a follow-up request when the API exposes the result. Query the database only when it doesn't.
 2. **Unit tests.** For pure functions with real branching, such as config loading, validation and domain calculations. No HTTP and no database.
-3. **Domain tests against the database.** Only for behavior endpoints can't reach deterministically, such as a concurrent change landing between the middleware and a service call (e.g. `internal/family`'s stale-role test).
+3. **Domain tests against the database.** Only for behavior endpoints can't reach deterministically, such as a concurrent change landing between the middleware and a service call (e.g. `internal/family`'s stale-role test). A rule enforced by a lock gets one concurrent test here, checked once by hand to fail with the lock removed (`TestConcurrentSelfDemotionsKeepOneAdmin`).
 4. **Direct query tests.** Only for non-trivial SQL that is awkward to reach through HTTP, such as aggregations or tricky NULL and ordering semantics. A plain CRUD query is covered by the endpoint that uses it.
 5. **Migrations** need no tests of their own. Every database test applies all of them.
 
@@ -34,6 +37,7 @@ Write one case per behavior, not one per input combination:
 - **Authorization**, which is the most critical category. This applies to every endpoint that requires auth or acts on owned data, not just one feature:
   - An unauthenticated request is rejected (401).
   - A caller without access is rejected (403 or 404, whichever the API's convention is). This covers another user's or another family's data, and actions that need a role the caller doesn't have.
+  - For a route with a child ID under `/families/{familyID}`, a member of family A who uses A's path with family B's resource ID gets 404, and B's data is unchanged. Only members have such routes so far; shopping lists will be the first family-owned resource.
 
   A missing authorization check is a bug class to test for in every new endpoint.
 
@@ -56,7 +60,7 @@ Don't use test doubles for the database. Use them only for external services and
 - **Naming:** subtest names describe behavior, e.g. `"other family's list is not found"`.
 - **Context and failures:** use `t.Context()`. Use `t.Fatalf` only when the rest of the test can't meaningfully run. Otherwise use `t.Errorf`.
 - **Assertions:** use the stdlib, plus `github.com/google/go-cmp` for comparing structs and decoded bodies. Don't add assertion frameworks.
-- **Shared helpers:** keep them in `internal/server/helpers_test.go`, e.g. `newTestServer(t)`, its `do(...)` and `seedUser(...)` methods, and `checkStatus`/`checkDiff`/`decode`.
+- **Shared helpers:** keep them in `internal/server/helpers_test.go`, e.g. `newTestServer(t)`, its `do(...)` and `seedUser(...)` methods, `newFamilyFixture(t, bobRole)`, and `checkStatus`/`checkBody`/`checkErrorCode`/`checkDiff`/`decode`.
 
 ## Coverage
 
