@@ -23,7 +23,6 @@ const loadModule = () => {
 
 beforeEach(() => {
   mockStorage.clear();
-  jest.clearAllMocks();
 });
 
 describe("loadSessionToken", () => {

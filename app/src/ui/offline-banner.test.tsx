@@ -1,27 +1,24 @@
 import {
   onlineManager,
-  QueryClient,
-  QueryClientProvider,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, screen } from "@testing-library/react-native";
 
+import { createTestQueryClient } from "@/api/test-utils";
 import { createExternalStore, useExternalStore } from "@/lib/external-store";
+import { renderScreen } from "@/testing/render-screen";
 import { OfflineBanner } from "@/ui/offline-banner";
 
 const bannerText = "Offline · showing cached data";
 
-// No garbage collection, whose timers would keep Jest from exiting.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { gcTime: Infinity } },
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  queryClient = createTestQueryClient();
 });
 
-const renderBanner = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <OfflineBanner />
-    </QueryClientProvider>,
-  );
+const renderBanner = () => renderScreen(<OfflineBanner />, { queryClient });
 
 // Adds a query to the cache while it renders, as a component's first useQuery
 // does.
@@ -36,7 +33,6 @@ const NewQuery = () => {
 
 afterEach(() => {
   onlineManager.setOnline(true);
-  queryClient.clear();
   newQueryShown.set(false);
   jest.restoreAllMocks();
 });
@@ -54,10 +50,10 @@ describe("OfflineBanner", () => {
     queryClient.setQueryData(["item"], "cached");
     await renderBanner();
 
-    await act(() => onlineManager.setOnline(false));
+    await act(async () => onlineManager.setOnline(false));
     expect(screen.getByText(bannerText)).toBeOnTheScreen();
 
-    await act(() => onlineManager.setOnline(true));
+    await act(async () => onlineManager.setOnline(true));
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
   });
 
@@ -69,7 +65,7 @@ describe("OfflineBanner", () => {
     });
     await renderBanner();
 
-    await act(() => onlineManager.setOnline(false));
+    await act(async () => onlineManager.setOnline(false));
 
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
   });
@@ -77,10 +73,12 @@ describe("OfflineBanner", () => {
   test("is hidden while offline with nothing cached, and shows once data arrives", async () => {
     await renderBanner();
 
-    await act(() => onlineManager.setOnline(false));
+    await act(async () => onlineManager.setOnline(false));
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
 
-    await act(() => queryClient.setQueryData(["item"], "cached"));
+    await act(async () => {
+      queryClient.setQueryData(["item"], "cached");
+    });
     expect(await screen.findByText(bannerText)).toBeOnTheScreen();
   });
 
@@ -89,14 +87,15 @@ describe("OfflineBanner", () => {
   test("doesn't update while another component creates a query", async () => {
     const consoleError = jest.spyOn(console, "error");
     queryClient.setQueryData(["item"], "cached");
-    await render(
-      <QueryClientProvider client={queryClient}>
+    await renderScreen(
+      <>
         <NewQuery />
         <OfflineBanner />
-      </QueryClientProvider>,
+      </>,
+      { queryClient },
     );
 
-    await act(() => {
+    await act(async () => {
       queryClient.clear();
       newQueryShown.set(true);
     });

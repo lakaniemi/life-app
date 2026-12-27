@@ -1,7 +1,6 @@
 import { IsRestoringProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, screen } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
-import * as SplashScreen from "expo-splash-screen";
 import { Pressable, Text } from "react-native";
 
 import {
@@ -16,7 +15,8 @@ import {
   useSession,
 } from "@/features/session/session-provider";
 import GoogleSignIn from "@/modules/google-sign-in";
-import { SnackbarProvider, useSnackbar } from "@/ui/snackbar";
+import { press, renderScreen } from "@/testing/render-screen";
+import { useSnackbar } from "@/ui/snackbar";
 
 jest.mock("expo-secure-store", () => {
   const stored = new Map<string, string>();
@@ -61,16 +61,11 @@ const Probe = () => {
   );
 };
 
-const press = (name: string) =>
-  fireEvent.press(screen.getByRole("button", { name }));
-
 const renderProvider = () =>
-  render(
-    <SnackbarProvider>
-      <SessionProvider>
-        <Probe />
-      </SessionProvider>
-    </SnackbarProvider>,
+  renderScreen(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
   );
 
 beforeEach(() => {
@@ -80,42 +75,24 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  jest.clearAllMocks();
   await clearSessionToken();
 });
 
+// Reading the stored token when the app starts is tested in
+// session-provider-loading.test.tsx: the token module reads storage only
+// once, so that test needs a file, and so a copy of the module, of its own.
 describe("SessionProvider", () => {
-  // Must run first: the token module reads storage only while loading. Later
-  // tests set the token directly.
-  test("renders nothing, under the splash screen, until the stored token is read", async () => {
-    let finishRead: (value: string | null) => void = () => undefined;
-    jest
-      .mocked(SecureStore.getItemAsync)
-      .mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)));
-
-    await renderProvider();
-    expect(screen.queryByText("signedIn")).toBeNull();
-    expect(SplashScreen.hide).not.toHaveBeenCalled();
-
-    await act(async () => finishRead("stored-token"));
-
-    expect(screen.getByText("signedIn")).toBeOnTheScreen();
-    expect(SplashScreen.hide).toHaveBeenCalled();
-  });
-
   test("renders nothing until the cache is restored", async () => {
     await setSessionToken("stored-token");
     const renderRestoring = (isRestoring: boolean) => (
       <IsRestoringProvider value={isRestoring}>
-        <SnackbarProvider>
-          <SessionProvider>
-            <Probe />
-          </SessionProvider>
-        </SnackbarProvider>
+        <SessionProvider>
+          <Probe />
+        </SessionProvider>
       </IsRestoringProvider>
     );
 
-    const { rerender } = await render(renderRestoring(true));
+    const { rerender } = await renderScreen(renderRestoring(true));
     expect(screen.queryByText("signedIn")).toBeNull();
 
     await rerender(renderRestoring(false));

@@ -2,47 +2,35 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 
-import { apiFetch } from "@/api/client";
 import { NetworkError } from "@/api/errors";
-import { renderWithQueryClient } from "@/api/test-utils";
 import { FamilySetupScreen } from "@/features/families/family-setup-screen";
-import { useSession } from "@/features/session/session-provider";
+import { user } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { mockRouter } from "@/testing/mock-router";
+import { never } from "@/testing/promises";
+import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () =>
+  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+);
+
+const mockSignOut = jest.fn();
 jest.mock("@/features/session/session-provider", () => ({
-  useSession: jest.fn(),
+  useSession: () => ({ status: "signedIn", signOut: mockSignOut }),
 }));
 
-const mockRouter = { push: jest.fn() };
-jest.mock("expo-router", () => ({
-  ...jest.requireActual("expo-router"),
-  useIsFocused: () => true,
-  useRouter: () => mockRouter,
-}));
-
-const signOut = jest.fn();
-const listFamilies = jest.fn();
-
-let answerMe: (userName: string) => void;
+// Ellen Ripley, without a family. Her name arrives when the test says so.
+let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  jest
-    .mocked(useSession)
-    .mockReturnValue({ status: "signedIn", signIn: jest.fn(), signOut });
-  listFamilies.mockResolvedValue({ families: [] });
-  const me = new Promise((resolve) => {
-    answerMe = (name) => resolve({ user: { id: "u1", name } });
+  api = mockApi({
+    "GET /me": controlled(() => ({ user: user({ name: "Ellen Ripley" }) })),
+    "GET /families": () => ({ families: [] }),
   });
-  jest
-    .mocked(apiFetch)
-    .mockImplementation((path) => (path === "/me" ? me : listFamilies()));
 });
 
 afterEach(() => {
-  jest.mocked(apiFetch).mockReset();
-  listFamilies.mockReset();
-  signOut.mockReset();
-  mockRouter.push.mockReset();
   onlineManager.setOnline(true);
 });
 
@@ -51,9 +39,9 @@ const joinCard = "Join a family";
 
 describe("FamilySetupScreen", () => {
   test("shows loading, not the choice, until the families are known", async () => {
-    listFamilies.mockReturnValue(new Promise(() => {}));
+    api.on("GET /families", never);
 
-    await renderWithQueryClient(<FamilySetupScreen />);
+    await renderScreen(<FamilySetupScreen />);
 
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
     expect(screen.queryByText(createCard)).toBeNull();
@@ -61,9 +49,11 @@ describe("FamilySetupScreen", () => {
   });
 
   test("shows an error, not the choice, when loading fails, and Retry loads again", async () => {
-    listFamilies.mockRejectedValueOnce(new NetworkError("no response"));
+    api.once("GET /families", () => {
+      throw new NetworkError("no response");
+    });
 
-    await renderWithQueryClient(<FamilySetupScreen />);
+    await renderScreen(<FamilySetupScreen />);
 
     const retry = await screen.findByRole("button", { name: "Retry" });
     expect(screen.queryByText(createCard)).toBeNull();
@@ -77,40 +67,40 @@ describe("FamilySetupScreen", () => {
   test("says it's offline, and loads once back online", async () => {
     onlineManager.setOnline(false);
 
-    await renderWithQueryClient(<FamilySetupScreen />);
+    await renderScreen(<FamilySetupScreen />);
 
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
     expect(screen.queryByText(createCard)).toBeNull();
     expect(screen.queryByText(joinCard)).toBeNull();
 
-    await act(() => onlineManager.setOnline(true));
+    await act(async () => onlineManager.setOnline(true));
 
     expect(await screen.findByText(createCard)).toBeOnTheScreen();
   });
 
   test("offers sign-out and shows the banner, also before the families are known", async () => {
-    listFamilies.mockReturnValue(new Promise(() => {}));
+    api.on("GET /families", never);
 
-    await renderWithQueryClient(
+    await renderScreen(
       <FamilySetupScreen banner={<Text>Update available</Text>} />,
     );
-    await act(async () => answerMe("Ellen Ripley"));
+    await act(async () => api.pending("GET /me")[0].succeed());
 
     expect(screen.getByText("Update available")).toBeOnTheScreen();
     expect(
       await screen.findByText("Signed in as Ellen Ripley"),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    await press("Sign out");
 
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
   test.each([
     { card: createCard, path: "/create-family" },
     { card: joinCard, path: "/scan-invite" },
   ])('opens $path from "$card"', async ({ card, path }) => {
-    await renderWithQueryClient(<FamilySetupScreen />);
+    await renderScreen(<FamilySetupScreen />);
 
     await fireEvent.press(await screen.findByText(card));
 

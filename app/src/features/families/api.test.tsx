@@ -1,13 +1,6 @@
-import {
-  dehydrate,
-  hydrate,
-  QueryClientProvider,
-  type QueryClient,
-} from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
+import { act, waitFor } from "@testing-library/react-native";
 
-import { apiFetch } from "@/api/client";
 import { shouldPersistQuery } from "@/api/query-client";
 import { createTestQueryClient } from "@/api/test-utils";
 import {
@@ -18,38 +11,35 @@ import {
   useInvitePreview,
   useNewInvite,
 } from "@/features/families/api";
+import { family, member } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { renderHookWithProviders } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
-jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 
-const apiFetchMock = jest.mocked(apiFetch);
+let api: ReturnType<typeof mockApi>;
 
-const family = { id: "f1", name: "Ripley's family", role: "admin" };
-
-afterEach(() => {
-  apiFetchMock.mockReset();
+beforeEach(() => {
+  api = mockApi({
+    "GET /families": () => ({ families: [family()] }),
+    "GET /invites/t0k3n": () => ({ family: { id: "f2", name: "Sulaco" } }),
+    "POST /families/f1/invites": () => ({ invite: { token: "t0k3n" } }),
+  });
 });
 
 describe("familiesSchema", () => {
   test("parses a role the app doesn't know yet as unknown", () => {
     expect(
-      familiesSchema.parse({ families: [{ ...family, role: "viewer" }] }),
-    ).toEqual({ families: [{ ...family, role: "unknown" }] });
+      familiesSchema.parse({ families: [{ ...family(), role: "viewer" }] }),
+    ).toEqual({ families: [family({ role: "unknown" })] });
   });
 });
 
 describe("membersSchema", () => {
   test("parses a role the app doesn't know yet as unknown", () => {
-    const member = {
-      id: "u1",
-      name: "Ellen",
-      role: "viewer",
-      joinedAt: "2026-12-01T10:00:00Z",
-    };
-
-    expect(membersSchema.parse({ members: [member] })).toEqual({
-      members: [{ ...member, role: "unknown" }],
-    });
+    expect(
+      membersSchema.parse({ members: [{ ...member(), role: "viewer" }] }),
+    ).toEqual({ members: [member({ role: "unknown" })] });
   });
 });
 
@@ -61,20 +51,10 @@ const persist = (queryClient: QueryClient) =>
     ),
   );
 
-const withQueryClient = (queryClient: QueryClient) => ({
-  wrapper: ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  ),
-});
-
 describe("useInvitePreview", () => {
   test("never persists the invite's token", async () => {
-    apiFetchMock.mockResolvedValue({ family: { id: "f1", name: "Sulaco" } });
-    const queryClient = createTestQueryClient();
-
-    const { result } = await renderHook(
-      () => useInvitePreview("t0k3n"),
-      withQueryClient(queryClient),
+    const { result, queryClient } = await renderHookWithProviders(() =>
+      useInvitePreview("t0k3n"),
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -84,11 +64,9 @@ describe("useInvitePreview", () => {
 
 describe("useNewInvite", () => {
   const createInvite = async (queryClient: QueryClient) => {
-    apiFetchMock.mockResolvedValue({ invite: { token: "t0k3n" } });
-    const { result } = await renderHook(
-      () => useNewInvite("f1"),
-      withQueryClient(queryClient),
-    );
+    const { result } = await renderHookWithProviders(() => useNewInvite("f1"), {
+      queryClient,
+    });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   };
 
@@ -113,14 +91,10 @@ describe("useNewInvite", () => {
 });
 
 describe("useFamilies", () => {
-  const render = (queryClient: QueryClient) =>
-    renderHook(() => useFamilies(), withQueryClient(queryClient));
-
   test("persists a list with a family in it", async () => {
-    apiFetchMock.mockResolvedValue({ families: [family] });
-    const queryClient = createTestQueryClient();
-
-    const { result } = await render(queryClient);
+    const { result, queryClient } = await renderHookWithProviders(() =>
+      useFamilies(),
+    );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(persist(queryClient).queries).toHaveLength(1);
@@ -128,20 +102,20 @@ describe("useFamilies", () => {
 
   test("doesn't persist an empty list, also when it replaces a restored one", async () => {
     const earlierLaunch = createTestQueryClient();
-    earlierLaunch.setQueryData(familyKeys.list(), { families: [family] });
+    earlierLaunch.setQueryData(familyKeys.list(), { families: [family()] });
     const queryClient = createTestQueryClient();
     hydrate(queryClient, persist(earlierLaunch));
-    let answerRefetch = (_: { families: never[] }) => {};
-    apiFetchMock.mockReturnValue(
-      new Promise((resolve) => {
-        answerRefetch = resolve;
-      }),
+    api.on(
+      "GET /families",
+      controlled(() => ({ families: [] })),
     );
 
-    const { result } = await render(queryClient);
+    const { result } = await renderHookWithProviders(() => useFamilies(), {
+      queryClient,
+    });
     expect(result.current.data?.families).toHaveLength(1);
 
-    await act(async () => answerRefetch({ families: [] }));
+    await act(async () => api.pending("GET /families")[0].succeed());
     expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);

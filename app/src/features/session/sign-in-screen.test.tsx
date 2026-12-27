@@ -26,8 +26,6 @@ const mockSignInState = (state: {
 
 beforeEach(() => mockSignInState({}));
 
-afterEach(() => jest.clearAllMocks());
-
 const button = () => screen.getByRole("button", { name: "Sign in with Google" });
 
 describe("SignInScreen", () => {
@@ -41,7 +39,7 @@ describe("SignInScreen", () => {
   test("signs in with the button", async () => {
     await render(<SignInScreen />);
 
-    fireEvent.press(button());
+    await fireEvent.press(button());
 
     expect(signInWithButton).toHaveBeenCalled();
   });

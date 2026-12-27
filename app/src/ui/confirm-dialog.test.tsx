@@ -1,24 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
 
+import { press, renderScreen } from "@/testing/render-screen";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
-import { TestPaperProvider } from "@/ui/test-utils";
 
 const renderDialog = async (
   props: Partial<Parameters<typeof ConfirmDialog>[0]> = {},
 ) => {
   const onConfirm = jest.fn();
   const onClose = jest.fn();
-  await render(
-    <TestPaperProvider>
-      <ConfirmDialog
-        title="Remove Dallas?"
-        message="They lose access to the family."
-        confirmLabel="Remove"
-        onConfirm={onConfirm}
-        onClose={onClose}
-        {...props}
-      />
-    </TestPaperProvider>,
+  await renderScreen(
+    <ConfirmDialog
+      title="Remove Dallas?"
+      message="They lose access to the family."
+      confirmLabel="Remove"
+      onConfirm={onConfirm}
+      onClose={onClose}
+      {...props}
+    />,
   );
   return { onConfirm, onClose };
 };
@@ -36,7 +34,7 @@ describe("ConfirmDialog", () => {
   test("confirms", async () => {
     const { onConfirm, onClose } = await renderDialog();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Remove" }));
+    await press("Remove");
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
@@ -45,7 +43,7 @@ describe("ConfirmDialog", () => {
   test("closes on Cancel", async () => {
     const { onConfirm, onClose } = await renderDialog();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    await press("Cancel");
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -56,8 +54,8 @@ describe("ConfirmDialog", () => {
 
     expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
-    await fireEvent.press(screen.getByRole("button", { name: "Remove" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    await press("Remove");
+    await press("Cancel");
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();

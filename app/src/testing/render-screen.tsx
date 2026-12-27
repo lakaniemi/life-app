@@ -1,29 +1,63 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react-native";
+import type { ReactElement, ReactNode } from "react";
 
 import { createTestQueryClient } from "@/api/test-utils";
 import { SnackbarProvider } from "@/ui/snackbar";
 import { TestPaperProvider } from "@/ui/test-utils";
 
+type TestQueryClient = ReturnType<typeof createTestQueryClient>;
+
 type RenderScreenOptions = {
   // To start with cached data. Otherwise each render gets an empty cache.
-  queryClient?: ReturnType<typeof createTestQueryClient>;
+  queryClient?: TestQueryClient;
 };
 
-// Renders inside the providers every screen has in the app. A feature's own
-// provider, such as ActiveFamilyProvider, goes in `ui`.
+type TestProvidersProps = {
+  queryClient: TestQueryClient;
+  children: ReactNode;
+};
+
+// The providers every screen has in the app. Used directly only by a test that
+// renders a route tree, as its layout.
+export const TestProviders = ({ queryClient, children }: TestProvidersProps) => (
+  <QueryClientProvider client={queryClient}>
+    <TestPaperProvider>
+      <SnackbarProvider>{children}</SnackbarProvider>
+    </TestPaperProvider>
+  </QueryClientProvider>
+);
+
+const providersWith = (queryClient: TestQueryClient) => {
+  const Providers = ({ children }: { children: ReactNode }) => (
+    <TestProviders queryClient={queryClient}>{children}</TestProviders>
+  );
+  return Providers;
+};
+
+// Renders inside the providers, and so does the `rerender` it returns. A
+// feature's own provider, such as ActiveFamilyProvider, goes in `ui`.
 export const renderScreen = async (
   ui: ReactElement,
   { queryClient = createTestQueryClient() }: RenderScreenOptions = {},
 ) => {
-  const result = await render(
-    <QueryClientProvider client={queryClient}>
-      <TestPaperProvider>
-        <SnackbarProvider>{ui}</SnackbarProvider>
-      </TestPaperProvider>
-    </QueryClientProvider>,
-  );
+  const result = await render(ui, { wrapper: providersWith(queryClient) });
+  return { ...result, queryClient };
+};
+
+// The same for a hook that has no screen of its own.
+export const renderHookWithProviders = async <Result,>(
+  hook: () => Result,
+  { queryClient = createTestQueryClient() }: RenderScreenOptions = {},
+) => {
+  const result = await renderHook(hook, {
+    wrapper: providersWith(queryClient),
+  });
   return { ...result, queryClient };
 };
 
