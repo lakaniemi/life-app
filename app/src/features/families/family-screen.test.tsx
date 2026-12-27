@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -7,154 +7,79 @@ import {
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import { apiFetch } from "@/api/client";
 import { ApiError, NetworkError } from "@/api/errors";
-import { createTestQueryClient, renderWithQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/api/test-utils";
 import {
   ActiveFamilyProvider,
   useHasFamily,
 } from "@/features/families/active-family";
-import { familyKeys } from "@/features/families/api";
+import {
+  familyKeys,
+  type Families,
+  type Family,
+  type Member,
+} from "@/features/families/api";
 import { FamilyScreen } from "@/features/families/family-screen";
-import { useSession } from "@/features/session/session-provider";
-import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
+import { family, member, user } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { mockRouter } from "@/testing/mock-router";
+import { never } from "@/testing/promises";
+import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () =>
+  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+);
 jest.mock("@/features/session/session-provider", () => ({
-  useSession: jest.fn(),
+  useSession: () => ({ status: "signedIn" }),
 }));
 
-const mockRouter = { push: jest.fn() };
-jest.mock("expo-router", () => ({
-  ...jest.requireActual("expo-router"),
-  useIsFocused: () => true,
-  useRouter: () => mockRouter,
-}));
+const ripleys = family({ name: "Ripley's family" });
+const ellen = member({ id: "u1", name: "Ellen", role: "admin" });
+const dallas = member({ id: "u2", name: "Dallas", role: "member" });
+const kane = member({ id: "u3", name: "Kane", role: "admin" });
 
-const apiFetchMock = jest.mocked(apiFetch);
+const renameFamily = "PATCH /families/f1";
+const deleteFamily = "DELETE /families/f1";
+const changeDallasRole = "PATCH /families/f1/members/u2";
+const removeDallas = "DELETE /families/f1/members/u2";
+const leaveFamily = "DELETE /families/f1/members/u1";
 
-const ellen = {
-  id: "u1",
-  name: "Ellen",
-  role: "admin",
-  joinedAt: "2026-12-01T10:00:00Z",
-};
-const dallas = {
-  id: "u2",
-  name: "Dallas",
-  role: "member",
-  joinedAt: "2026-12-02T10:00:00Z",
-};
-
-const kane = {
-  id: "u3",
-  name: "Kane",
-  role: "admin",
-  joinedAt: "2026-12-03T10:00:00Z",
-};
-
-type MemberRequest = {
-  method: string | undefined;
-  memberId: string;
-  succeed: () => void;
-  fail: (error?: Error) => void;
-};
-
-// An API that keeps the family's name and the members. Each PATCH
-// and DELETE waits until the test answers it.
-let savedName: string;
-let role: string;
-let members: (typeof ellen)[];
-let listMembers: jest.Mock;
-let patches: { name: string; succeed: () => void; fail: () => void }[];
-let memberRequests: MemberRequest[];
-let familyDeletes: { succeed: () => void; fail: (error: Error) => void }[];
-let isDeleted: boolean;
-
-const answerMemberRequest = (
-  memberId: string,
-  options: { method?: string; body?: unknown } | undefined,
-) =>
-  new Promise((resolve, reject) => {
-    memberRequests.push({
-      method: options?.method,
-      memberId,
-      succeed: () => {
-        if (options?.method === "DELETE") {
-          members = members.filter(({ id }) => id !== memberId);
-          resolve(undefined);
-          return;
-        }
-        const { role: newRole } = options?.body as { role: string };
-        members = members.map((member) =>
-          member.id === memberId ? { ...member, role: newRole } : member,
-        );
-        resolve({ member: members.find(({ id }) => id === memberId) });
-      },
-      fail: (error = new ApiError(500, "internal", "Internal error")) =>
-        reject(error),
-    });
-  });
+// An API that keeps Ellen's families and the family's members. Each change
+// waits until the test answers it, and is saved when it succeeds.
+let api: ReturnType<typeof mockApi>;
+let families: Family[];
+let members: Member[];
 
 beforeEach(() => {
-  jest.mocked(useSession).mockReturnValue({
-    status: "signedIn",
-    signIn: jest.fn(),
-    signOut: jest.fn(),
-  });
-  savedName = "Ripley's family";
-  role = "admin";
+  families = [ripleys];
   members = [ellen, dallas];
-  patches = [];
-  memberRequests = [];
-  familyDeletes = [];
-  isDeleted = false;
-  listMembers = jest.fn(() => Promise.resolve({ members }));
-  apiFetchMock.mockImplementation((path, _schema, options) => {
-    if (path === "/me") {
-      return Promise.resolve({ user: { id: "u1", name: "Ellen" } });
-    }
-    if (path === "/families") {
-      const isMember = !isDeleted && members.some(({ id }) => id === "u1");
-      return Promise.resolve({
-        families: isMember ? [{ id: "f1", name: savedName, role }] : [],
-      });
-    }
-    if (path === "/families/f1" && options?.method === "DELETE") {
-      return new Promise((resolve, reject) => {
-        familyDeletes.push({
-          succeed: () => {
-            isDeleted = true;
-            resolve(undefined);
-          },
-          fail: reject,
-        });
-      });
-    }
-    if (path === "/families/f1/members") {
-      return listMembers();
-    }
-    const memberId = /^\/families\/f1\/members\/(\w+)$/.exec(path)?.[1];
-    if (memberId !== undefined) {
-      return answerMemberRequest(memberId, options);
-    }
-    const { name } = options?.body as { name: string };
-    return new Promise((resolve, reject) => {
-      patches.push({
-        name,
-        succeed: () => {
-          savedName = name;
-          resolve({ family: { id: "f1", name, role } });
-        },
-        fail: () => reject(new ApiError(500, "internal", "Internal error")),
-      });
-    });
+  api = mockApi({
+    "GET /me": () => ({ user: user({ id: "u1", name: "Ellen" }) }),
+    "GET /families": () => ({ families }),
+    "GET /families/f1/members": () => ({ members }),
+    [renameFamily]: controlled(({ body }) => {
+      families = [{ ...ripleys, ...(body as Pick<Family, "name">) }];
+      return { family: families[0] };
+    }),
+    [deleteFamily]: controlled(() => {
+      families = [];
+    }),
+    [changeDallasRole]: controlled(({ body }) => {
+      const changed = { ...dallas, ...(body as Pick<Member, "role">) };
+      members = [ellen, changed];
+      return { member: changed };
+    }),
+    [removeDallas]: controlled(() => {
+      members = [ellen];
+    }),
+    [leaveFamily]: controlled(() => {
+      families = [];
+    }),
   });
 });
 
 afterEach(() => {
-  apiFetchMock.mockReset();
   onlineManager.setOnline(true);
 });
 
@@ -162,26 +87,23 @@ afterEach(() => {
 const BehindFamilyGuard = ({ children }: { children: ReactNode }) =>
   useHasFamily() ? children : null;
 
-const renderScreen = (queryClient = createTestQueryClient()) =>
-  renderWithQueryClient(
-    <TestPaperProvider>
-      <SnackbarProvider>
-        <ActiveFamilyProvider>
-          <BehindFamilyGuard>
-            <FamilyScreen />
-          </BehindFamilyGuard>
-        </ActiveFamilyProvider>
-      </SnackbarProvider>
-    </TestPaperProvider>,
-    queryClient,
+const renderFamily = (queryClient?: QueryClient) =>
+  renderScreen(
+    <ActiveFamilyProvider>
+      <BehindFamilyGuard>
+        <FamilyScreen />
+      </BehindFamilyGuard>
+    </ActiveFamilyProvider>,
+    { queryClient },
   );
 
-const press = (name: string) =>
-  fireEvent.press(screen.getByRole("button", { name }));
+const asMember = () => {
+  families = [{ ...ripleys, role: "member" }];
+};
 
 describe("FamilyScreen", () => {
   test("lists the members with their roles, marking you", async () => {
-    await renderScreen();
+    await renderFamily();
 
     expect(await screen.findByText("Ellen (you)")).toBeOnTheScreen();
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
@@ -192,10 +114,8 @@ describe("FamilyScreen", () => {
   });
 
   test("shows no role for one the app doesn't know", async () => {
-    listMembers.mockResolvedValue({
-      members: [{ ...dallas, role: "unknown" }],
-    });
-    await renderScreen();
+    members = [{ ...dallas, role: "unknown" }];
+    await renderFamily();
 
     expect(await screen.findByText("Dallas")).toBeOnTheScreen();
     expect(screen.queryByText("Member")).toBeNull();
@@ -203,15 +123,15 @@ describe("FamilyScreen", () => {
   });
 
   test("offers renaming only to admins", async () => {
-    role = "member";
-    await renderScreen();
+    asMember();
+    await renderFamily();
     await screen.findByText("Ellen (you)");
 
     expect(screen.queryByRole("button", { name: "Rename family" })).toBeNull();
   });
 
   test("opens inviting a member for an admin", async () => {
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Dallas");
 
     await fireEvent.press(screen.getByText("Invite a member"));
@@ -220,16 +140,16 @@ describe("FamilyScreen", () => {
   });
 
   test("doesn't offer inviting to a member", async () => {
-    role = "member";
-    await renderScreen();
+    asMember();
+    await renderFamily();
     await screen.findByText("Dallas");
 
     expect(screen.queryByText("Invite a member")).toBeNull();
   });
 
   test("shows loading below the name until the members load", async () => {
-    listMembers.mockReturnValue(new Promise(() => {}));
-    await renderScreen();
+    api.on("GET /families/f1/members", never);
+    await renderFamily();
 
     expect(await screen.findByText("Ripley's family")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
@@ -237,12 +157,10 @@ describe("FamilyScreen", () => {
 
   test("says so when offline with no members cached", async () => {
     const queryClient = createTestQueryClient();
-    queryClient.setQueryData(familyKeys.list(), {
-      families: [{ id: "f1", name: savedName, role }],
-    });
+    queryClient.setQueryData<Families>(familyKeys.list(), { families });
     onlineManager.setOnline(false);
 
-    await renderScreen(queryClient);
+    await renderFamily(queryClient);
 
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
     expect(
@@ -253,8 +171,10 @@ describe("FamilyScreen", () => {
   });
 
   test("shows an error when loading fails, and Retry loads again", async () => {
-    listMembers.mockRejectedValueOnce(new NetworkError("no response"));
-    await renderScreen();
+    api.once("GET /families/f1/members", () => {
+      throw new NetworkError("no response");
+    });
+    await renderFamily();
     await screen.findByText(/Couldn't connect/);
 
     await press("Retry");
@@ -263,10 +183,10 @@ describe("FamilyScreen", () => {
   });
 
   test("refreshes the name and the members when pulled down", async () => {
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Ellen (you)");
-    savedName = "Nostromo";
-    listMembers.mockResolvedValue({ members: [ellen] });
+    families = [{ ...ripleys, name: "Nostromo" }];
+    members = [ellen];
 
     // The scroll view's first child is the refresh control, whose test mock
     // drops a testID.
@@ -291,25 +211,25 @@ describe("renaming the family", () => {
   };
 
   test("shows the new name at once and keeps it when saved", async () => {
-    await renderScreen();
+    await renderFamily();
 
     await rename("Nostromo");
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
-    expect(patches.map(({ name }) => name)).toEqual(["Nostromo"]);
+    expect(api.requests(renameFamily)).toEqual([{ body: { name: "Nostromo" } }]);
 
-    await act(async () => patches[0].succeed());
+    await act(async () => api.pending(renameFamily)[0].succeed());
 
     expect(screen.getByText("Nostromo")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't rename the family.")).toBeNull();
   });
 
   test("restores the name when saving fails, and Retry saves it again", async () => {
-    await renderScreen();
+    await renderFamily();
     await rename("Nostromo");
     await screen.findByText("Nostromo");
 
-    await act(async () => patches[0].fail());
+    await act(async () => api.pending(renameFamily)[0].fail());
 
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't rename the family.")).toBeOnTheScreen();
@@ -317,7 +237,9 @@ describe("renaming the family", () => {
     await press("Retry");
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
-    expect(patches[1].name).toBe("Nostromo");
+    expect(api.requests(renameFamily)[1]).toEqual({
+      body: { name: "Nostromo" },
+    });
   });
 });
 
@@ -331,8 +253,8 @@ const choose = (item: string) => fireEvent.press(screen.getByText(item));
 
 describe("the member menu", () => {
   test("isn't offered to a member", async () => {
-    role = "member";
-    await renderScreen();
+    asMember();
+    await renderFamily();
     await screen.findByText("Dallas");
 
     expect(
@@ -341,7 +263,7 @@ describe("the member menu", () => {
   });
 
   test("offers an admin to change someone else's role or remove them", async () => {
-    await renderScreen();
+    await renderFamily();
 
     await openMenu("Dallas");
 
@@ -351,7 +273,7 @@ describe("the member menu", () => {
 
   test("offers removing the admin role from another admin", async () => {
     members = [ellen, kane];
-    await renderScreen();
+    await renderFamily();
 
     await openMenu("Kane");
 
@@ -360,21 +282,17 @@ describe("the member menu", () => {
   });
 
   test("isn't offered until you're known, as your own row can't be told apart", async () => {
-    const me = jest.fn(() => new Promise(() => {}));
-    const fetchApi = apiFetchMock.getMockImplementation();
-    apiFetchMock.mockImplementation((path, schema, options) =>
-      path === "/me" ? me() : fetchApi!(path, schema, options),
-    );
-    await renderScreen();
+    api.on("GET /me", never);
+    await renderFamily();
     await screen.findByText("Dallas");
 
-    expect(me).toHaveBeenCalled();
+    expect(api.requests("GET /me")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Options for/ })).toBeNull();
   });
 
   test("isn't on your own row, also with another admin", async () => {
     members = [ellen, kane];
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Ellen (you)");
 
     expect(
@@ -385,28 +303,28 @@ describe("the member menu", () => {
 
 describe("changing someone else's role", () => {
   test("shows at once and keeps it when saved", async () => {
-    await renderScreen();
+    await renderFamily();
     await openMenu("Dallas");
 
     await choose("Make admin");
 
     expect(screen.getAllByText("Admin")).toHaveLength(2);
-    expect(memberRequests).toMatchObject([
-      { method: "PATCH", memberId: "u2" },
+    expect(api.requests(changeDallasRole)).toEqual([
+      { body: { role: "admin" } },
     ]);
 
-    await act(async () => memberRequests[0].succeed());
+    await act(async () => api.pending(changeDallasRole)[0].succeed());
 
     expect(screen.getAllByText("Admin")).toHaveLength(2);
     expect(screen.queryByText("Couldn't change the role.")).toBeNull();
   });
 
   test("is undone when saving fails, and Retry saves it again", async () => {
-    await renderScreen();
+    await renderFamily();
     await openMenu("Dallas");
     await choose("Make admin");
 
-    await act(async () => memberRequests[0].fail());
+    await act(async () => api.pending(changeDallasRole)[0].fail());
 
     expect(screen.getAllByText("Admin")).toHaveLength(1);
     expect(screen.getByText("Couldn't change the role.")).toBeOnTheScreen();
@@ -414,42 +332,42 @@ describe("changing someone else's role", () => {
     await press("Retry");
 
     await waitFor(() => expect(screen.getAllByText("Admin")).toHaveLength(2));
-    expect(memberRequests).toHaveLength(2);
+    expect(api.requests(changeDallasRole)).toHaveLength(2);
   });
 });
 
 describe("removing a member", () => {
   test("asks first, then removes them at once", async () => {
-    await renderScreen();
+    await renderFamily();
     await openMenu("Dallas");
 
     await choose("Remove from family");
 
     expect(screen.getByText("Remove Dallas?")).toBeOnTheScreen();
-    expect(memberRequests).toHaveLength(0);
+    expect(api.requests(removeDallas)).toHaveLength(0);
 
     await press("Remove");
 
     expect(screen.queryByText("Dallas")).toBeNull();
     expect(screen.queryByText("Remove Dallas?")).toBeNull();
-    expect(memberRequests).toMatchObject([
-      { method: "DELETE", memberId: "u2" },
-    ]);
+    expect(api.requests(removeDallas)).toHaveLength(1);
 
-    await act(async () => memberRequests[0].succeed());
+    await act(async () => api.pending(removeDallas)[0].succeed());
 
     expect(screen.queryByText("Dallas")).toBeNull();
   });
 
   test("counts a 404 as done, as an earlier attempt removed them", async () => {
-    await renderScreen();
+    await renderFamily();
     await openMenu("Dallas");
     await choose("Remove from family");
     await press("Remove");
 
     members = [ellen];
     await act(async () =>
-      memberRequests[0].fail(new ApiError(404, "not_found", "Not found")),
+      api
+        .pending(removeDallas)[0]
+        .fail(new ApiError(404, "not_found", "Not found")),
     );
 
     expect(screen.queryByText("Dallas")).toBeNull();
@@ -457,14 +375,13 @@ describe("removing a member", () => {
   });
 });
 
-const cachedFamilies = (queryClient: ReturnType<typeof createTestQueryClient>) =>
-  queryClient.getQueryData<{ families: unknown[] }>(familyKeys.list())
-    ?.families;
+const cachedFamilies = (queryClient: QueryClient) =>
+  queryClient.getQueryData<Families>(familyKeys.list())?.families;
 
 describe("leaving the family", () => {
   test("isn't offered to the sole member, who can delete it instead", async () => {
     members = [ellen];
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Ellen (you)");
 
     expect(screen.queryByText("Leave family")).toBeNull();
@@ -472,15 +389,15 @@ describe("leaving the family", () => {
   });
 
   test("isn't offered until the members load", async () => {
-    listMembers.mockReturnValue(new Promise(() => {}));
-    await renderScreen();
+    api.on("GET /families/f1/members", never);
+    await renderFamily();
 
     expect(await screen.findByText("Delete family")).toBeOnTheScreen();
     expect(screen.queryByText("Leave family")).toBeNull();
   });
 
   test("tells the sole admin to make someone else an admin first", async () => {
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Dallas");
 
     await choose("Leave family");
@@ -495,13 +412,12 @@ describe("leaving the family", () => {
     await waitFor(() =>
       expect(screen.queryByText("Make someone else an admin first")).toBeNull(),
     );
-    expect(memberRequests).toHaveLength(0);
+    expect(api.requests(leaveFamily)).toHaveLength(0);
   });
 
   test("asks first, waits for the server, then closes the family", async () => {
     members = [ellen, kane];
-    const queryClient = createTestQueryClient();
-    await renderScreen(queryClient);
+    const { queryClient } = await renderFamily();
     await screen.findByText("Kane");
 
     await choose("Leave family");
@@ -511,15 +427,13 @@ describe("leaving the family", () => {
 
     await press("Leave");
 
-    expect(memberRequests).toMatchObject([
-      { method: "DELETE", memberId: "u1" },
-    ]);
+    expect(api.requests(leaveFamily)).toHaveLength(1);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
     );
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
 
-    await act(async () => memberRequests[0].succeed());
+    await act(async () => api.pending(leaveFamily)[0].succeed());
 
     await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
@@ -527,15 +441,15 @@ describe("leaving the family", () => {
 
   test("keeps the dialog open with a message when leaving fails", async () => {
     members = [ellen, kane];
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Kane");
     await choose("Leave family");
     await press("Leave");
 
     await act(async () =>
-      memberRequests[0].fail(
-        new ApiError(409, "sole_admin", "A family must keep an admin"),
-      ),
+      api
+        .pending(leaveFamily)[0]
+        .fail(new ApiError(409, "sole_admin", "A family must keep an admin")),
     );
 
     expect(
@@ -549,14 +463,15 @@ describe("leaving the family", () => {
 
   test("counts a 404 as done, as an earlier attempt left", async () => {
     members = [ellen, kane];
-    const queryClient = createTestQueryClient();
-    await renderScreen(queryClient);
+    const { queryClient } = await renderFamily();
     await screen.findByText("Kane");
     await choose("Leave family");
     await press("Leave");
 
     await act(async () =>
-      memberRequests[0].fail(new ApiError(404, "not_found", "Not found")),
+      api
+        .pending(leaveFamily)[0]
+        .fail(new ApiError(404, "not_found", "Not found")),
     );
 
     await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
@@ -566,58 +481,59 @@ describe("leaving the family", () => {
 
 describe("deleting the family", () => {
   test("isn't offered to a member", async () => {
-    role = "member";
-    await renderScreen();
+    asMember();
+    await renderFamily();
 
     expect(await screen.findByText("Leave family")).toBeOnTheScreen();
     expect(screen.queryByText("Delete family")).toBeNull();
   });
 
   test("asks first, naming the family, then closes it once deleted", async () => {
-    const queryClient = createTestQueryClient();
-    await renderScreen(queryClient);
+    const { queryClient } = await renderFamily();
     await screen.findByText("Dallas");
 
     await choose("Delete family");
     expect(
       await screen.findByText("Delete Ripley's family?"),
     ).toBeOnTheScreen();
-    expect(familyDeletes).toHaveLength(0);
+    expect(api.requests(deleteFamily)).toHaveLength(0);
 
     await press("Delete");
 
-    expect(familyDeletes).toHaveLength(1);
+    expect(api.requests(deleteFamily)).toHaveLength(1);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
     );
 
-    await act(async () => familyDeletes[0].succeed());
+    await act(async () => api.pending(deleteFamily)[0].succeed());
 
     await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
   });
 
   test("counts a 404 as done, as an earlier attempt deleted it", async () => {
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Dallas");
     await choose("Delete family");
     await press("Delete");
 
     await act(async () =>
-      familyDeletes[0].fail(new ApiError(404, "not_found", "Not found")),
+      api
+        .pending(deleteFamily)[0]
+        .fail(new ApiError(404, "not_found", "Not found")),
     );
 
     await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
   });
 
   test("shows a failure in the dialog, and forgets it once closed", async () => {
-    await renderScreen();
+    await renderFamily();
     await screen.findByText("Dallas");
     await choose("Delete family");
     await press("Delete");
 
     await act(async () =>
-      familyDeletes[0].fail(new NetworkError("no response")),
+      api.pending(deleteFamily)[0].fail(new NetworkError("no response")),
     );
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();

@@ -8,6 +8,7 @@
   - `src/app` holds routes only (Expo Router, file-based routing). Route files stay thin: they render a screen from `src/features/<feature>/` and set route options.
   - `src/api` holds the fetch client and the TanStack Query setup. `src/ui` holds the theme and shared components. `src/i18n` holds the i18next setup and the copy (`en.json`). `src/lib` holds dependency-free utilities and the app's config.
   - Features depend on `api` and `ui`, not on each other's internals; the exceptions are in the architecture doc. Any layer may use `lib` and `i18n`, which import nothing from the app.
+  - `src/testing` holds the test helpers shared across layers. It may import from any layer, and only tests import it.
   - `modules/<name>` holds our own native modules (Expo Modules API), outside `src/`, imported as `@/modules/<name>`.
   - Imports use the `@/*` path alias (e.g. `@/ui/screen`), not relative paths. No barrel `index.ts` files. A native module's `index.ts` is its entry point, which Expo's convention requires, not a barrel.
 - **UI:** Material 3 through React Native Paper, using the theme's color tokens, never hard-coded colors. Layout uses `StyleSheet` and flexbox. Every screen handles its loading, empty and error states explicitly, with the shared components in `src/ui`.
@@ -21,7 +22,7 @@
 - **Missing values are `undefined`.** `null` only where React or a library gives or requires it, such as TanStack Query's `error`. When there's more than one kind of "missing", use a discriminated union.
 - **Copy:** all user-facing text goes through i18n. Errors are shown by the API's error `code`, never its `message`.
 - **Runs as a development build**, not in Expo Go, because native Google sign-in needs our own native module and package id.
-- **Tests** are Jest (`jest-expo` preset) and React Native Testing Library, next to the code they test (`home-screen.test.tsx`), never under `src/app/`, where Expo Router would treat them as routes.
-  - Every test sits in a `describe` named for the unit under test, such as a function, hook or component: one `describe` for each when a file tests several. A screen test can also group its tests in a `describe` per scenario ("when the update is required").
-  - An unexpected `console.error` or `console.warn` fails the test (`jest.setup.ts`). A test that expects one mocks the method itself.
-  - A test that renders Paper components wraps them in `TestPaperProvider` (`src/ui/test-utils.tsx`), where Paper's animations take no time.
+- **Tests:** follow `docs/TESTING.md`. They are Jest (`jest-expo` preset) and React Native Testing Library, next to the code they test (`home-screen.test.tsx`), never under `src/app/`, where Expo Router would treat them as routes.
+  - Pick the lowest level that can see the behavior. Where the user ends up is tested with the real router, not by asserting router-mock calls.
+  - Fake the API only with `mockApi`, render screens with `renderScreen`, and build API data with the fixture builders, all from `src/testing/`.
+  - Every test sits in a `describe` named for the unit under test.

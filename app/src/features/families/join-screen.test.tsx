@@ -1,92 +1,54 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
-import { apiFetch } from "@/api/client";
 import { ApiError, NetworkError } from "@/api/errors";
-import { createTestQueryClient, renderWithQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/api/test-utils";
 import { ActiveFamilyProvider } from "@/features/families/active-family";
 import { familyKeys, inviteKeys } from "@/features/families/api";
 import { JoinScreen } from "@/features/families/join-screen";
-import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
+import { family } from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import { never } from "@/testing/promises";
+import { renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () =>
+  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+);
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
 }));
 
-const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
-const mockRedirect = jest.fn();
-jest.mock("expo-router", () => ({
-  ...jest.requireActual("expo-router"),
-  useIsFocused: () => true,
-  useRouter: () => mockRouter,
-  Redirect: ({ href }: { href: string }) => {
-    mockRedirect(href);
-    return null;
-  },
-}));
-
 const sulaco = { id: "f2", name: "Sulaco" };
-const nostromo = { id: "f1", name: "Nostromo", role: "admin" };
+const nostromo = family({ id: "f1", name: "Nostromo" });
 const notFound = new ApiError(404, "not_found", "invite not found or expired");
 
-const listFamilies = jest.fn();
-const previewInvite = jest.fn();
-const requestedPaths = () =>
-  jest.mocked(apiFetch).mock.calls.map(([path]) => path);
+const failToConnect = () => {
+  throw new NetworkError("no response");
+};
 
-// Each accept waits until the test answers it.
-let accepts: {
-  path: string;
-  succeed: () => void;
-  fail: (error: Error) => void;
-}[];
+// A user without a family, invited to Sulaco.
+let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  accepts = [];
-  listFamilies.mockResolvedValue({ families: [] });
-  previewInvite.mockResolvedValue({ family: sulaco });
-  jest.mocked(apiFetch).mockImplementation((path, _schema, options) => {
-    if (options?.method === "POST") {
-      return new Promise((resolve, reject) => {
-        accepts.push({
-          path,
-          succeed: () => resolve(undefined as never),
-          fail: reject,
-        });
-      });
-    }
-    return path === "/families" ? listFamilies() : previewInvite();
+  api = mockApi({
+    "GET /families": () => ({ families: [] }),
+    "GET /invites/t0k3n": () => ({ family: sulaco }),
+    "POST /invites/t0k3n/accept": controlled(),
   });
 });
 
 afterEach(() => {
-  jest.mocked(apiFetch).mockReset();
-  listFamilies.mockReset();
-  previewInvite.mockReset();
-  mockRouter.push.mockReset();
-  mockRouter.dismissTo.mockReset();
-  mockRedirect.mockReset();
   onlineManager.setOnline(true);
 });
 
-const renderJoin = async (
-  token = "t0k3n",
-  queryClient = createTestQueryClient(),
-) => {
-  await renderWithQueryClient(
-    <TestPaperProvider>
-      <SnackbarProvider>
-        <ActiveFamilyProvider>
-          <JoinScreen token={token} />
-        </ActiveFamilyProvider>
-      </SnackbarProvider>
-    </TestPaperProvider>,
-    queryClient,
+const renderJoin = (token = "t0k3n", queryClient = createTestQueryClient()) =>
+  renderScreen(
+    <ActiveFamilyProvider>
+      <JoinScreen token={token} />
+    </ActiveFamilyProvider>,
+    { queryClient },
   );
-  return queryClient;
-};
 
 const joinButton = () => screen.getByRole("button", { name: "Join" });
 const expectNoJoin = () =>
@@ -99,18 +61,19 @@ describe("JoinScreen", () => {
     expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
     expect(screen.getByText("You've been invited to join")).toBeOnTheScreen();
     expect(joinButton()).toBeEnabled();
-    expect(accepts).toEqual([]);
+    expect(api.requests("POST /invites/t0k3n/accept")).toEqual([]);
   });
 
   test("escapes the token, which can be anything in a link", async () => {
+    api.on("GET /invites/a%2Fb%3Fc", () => ({ family: sulaco }));
+
     await renderJoin("a/b?c");
 
-    await screen.findByText("Sulaco");
-    expect(requestedPaths()).toContain("/invites/a%2Fb%3Fc");
+    expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
   });
 
   test("shows loading, not Join, until the user's families are known", async () => {
-    listFamilies.mockReturnValue(new Promise(() => {}));
+    api.on("GET /families", never);
 
     await renderJoin();
 
@@ -119,10 +82,10 @@ describe("JoinScreen", () => {
   });
 
   test.each([
-    ["the invite", previewInvite],
-    ["the families", listFamilies],
-  ])("offers Retry when loading %s fails", async (_, request) => {
-    request.mockRejectedValueOnce(new NetworkError("no response"));
+    ["the invite", "GET /invites/t0k3n"],
+    ["the families", "GET /families"],
+  ] as const)("offers Retry when loading %s fails", async (_, route) => {
+    api.once(route, failToConnect);
 
     await renderJoin();
 
@@ -146,7 +109,9 @@ describe("JoinScreen", () => {
   });
 
   test("says that an unknown or expired invite isn't valid", async () => {
-    previewInvite.mockRejectedValue(notFound);
+    api.on("GET /invites/t0k3n", () => {
+      throw notFound;
+    });
 
     await renderJoin();
 
@@ -163,13 +128,11 @@ describe("JoinScreen", () => {
     expect(
       screen.getByText("This invite has expired or isn't valid"),
     ).toBeOnTheScreen();
-    expect(previewInvite).not.toHaveBeenCalled();
+    expect(api.requests("GET /invites/")).toEqual([]);
   });
 
   test("offers a member of the family Home instead of Join", async () => {
-    listFamilies.mockResolvedValue({
-      families: [{ ...sulaco, role: "admin" }],
-    });
+    api.on("GET /families", () => ({ families: [family(sulaco)] }));
 
     await renderJoin();
 
@@ -177,33 +140,27 @@ describe("JoinScreen", () => {
       await screen.findByText("You're already in this family."),
     ).toBeOnTheScreen();
     expect(screen.getByText("Sulaco")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeOnTheScreen();
     expectNoJoin();
-
-    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/");
   });
 
   test("tells a member of another family to leave it first", async () => {
-    listFamilies.mockResolvedValue({ families: [nostromo] });
+    api.on("GET /families", () => ({ families: [nostromo] }));
 
     await renderJoin();
 
     expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
     expect(screen.getByText(/leave or delete Nostromo first/)).toBeOnTheScreen();
-    expectNoJoin();
-
-    await fireEvent.press(
+    expect(
       screen.getByRole("button", { name: "Open current family" }),
-    );
-
-    expect(mockRouter.push).toHaveBeenCalledWith("/family");
+    ).toBeOnTheScreen();
+    expectNoJoin();
   });
 
   test("never tells a member of the family to leave another one", async () => {
-    listFamilies.mockResolvedValue({
-      families: [nostromo, { ...sulaco, role: "member" }],
-    });
+    api.on("GET /families", () => ({
+      families: [nostromo, family({ ...sulaco, role: "member" })],
+    }));
 
     await renderJoin();
 
@@ -219,7 +176,9 @@ describe("JoinScreen", () => {
       { family: sulaco },
       { updatedAt: 0 },
     );
-    previewInvite.mockRejectedValue(notFound);
+    api.on("GET /invites/t0k3n", () => {
+      throw notFound;
+    });
 
     await renderJoin("t0k3n", queryClient);
 
@@ -231,42 +190,46 @@ describe("JoinScreen", () => {
 });
 
 describe("joining", () => {
+  const accepts = () => api.pending("POST /invites/t0k3n/accept");
+
   const renderAndJoin = async () => {
-    const queryClient = await renderJoin();
+    const { queryClient } = await renderJoin();
     await screen.findByText("Sulaco");
     await fireEvent.press(joinButton());
     await waitFor(() => expect(joinButton()).toBeDisabled());
     return queryClient;
   };
 
-  test("waits for the server, then adds the family as a member and opens Home", async () => {
+  test("waits for the server, then adds the family as a member", async () => {
     const queryClient = await renderAndJoin();
     await fireEvent.press(joinButton());
 
-    expect(accepts.map(({ path }) => path)).toEqual(["/invites/t0k3n/accept"]);
+    expect(accepts()).toHaveLength(1);
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [],
     });
-    expect(mockRedirect).not.toHaveBeenCalled();
 
-    await act(async () => accepts[0].succeed());
+    await act(async () => accepts()[0].succeed());
 
-    await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith("/"));
-    expect(queryClient.getQueryData(familyKeys.list())).toEqual({
-      families: [{ ...sulaco, role: "member" }],
-    });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(familyKeys.list())).toEqual({
+        families: [{ ...sulaco, role: "member" }],
+      }),
+    );
   });
 
   test("shows a failure, and can be tried again", async () => {
     await renderAndJoin();
 
-    await act(async () => accepts[0].fail(new NetworkError("no response")));
+    await act(async () => accepts()[0].fail(new NetworkError("no response")));
 
     expect(await screen.findByText(/^Couldn't connect/)).toBeOnTheScreen();
 
     await fireEvent.press(joinButton());
 
-    await waitFor(() => expect(accepts).toHaveLength(2));
+    await waitFor(() =>
+      expect(api.requests("POST /invites/t0k3n/accept")).toHaveLength(2),
+    );
     await waitFor(() =>
       expect(screen.queryByText(/^Couldn't connect/)).toBeNull(),
     );
@@ -275,7 +238,7 @@ describe("joining", () => {
   test("says so when the invite has expired since it was opened", async () => {
     await renderAndJoin();
 
-    await act(async () => accepts[0].fail(notFound));
+    await act(async () => accepts()[0].fail(notFound));
 
     expect(
       await screen.findByText("This invite has expired or isn't valid"),
