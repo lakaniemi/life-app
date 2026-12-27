@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useSyncExternalStore, type ReactNode } from "react";
 
-import { createTestQueryClient } from "@/api/test-utils";
+import { TestPaperProvider } from "@/testing/paper-provider";
+import { createTestQueryClient } from "@/testing/query-client";
 import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
 
 // What stands in for the parts around the root layout's navigator in a
 // navigation test (render-app.tsx). `jest.mock` is hoisted within its own

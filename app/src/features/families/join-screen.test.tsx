@@ -2,11 +2,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { ApiError, NetworkError } from "@/api/errors";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { ActiveFamilyProvider } from "@/features/families/active-family";
 import { familyKeys, inviteKeys } from "@/features/families/api";
 import { JoinScreen } from "@/features/families/join-screen";
-import { family } from "@/testing/fixtures";
+import { familyFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
 import { renderScreen } from "@/testing/render-screen";
@@ -20,7 +20,7 @@ jest.mock("@/features/session/session-provider", () => ({
 }));
 
 const sulaco = { id: "f2", name: "Sulaco" };
-const nostromo = family({ id: "f1", name: "Nostromo" });
+const nostromo = familyFixture({ id: "f1", name: "Nostromo" });
 const notFound = new ApiError(404, "not_found", "invite not found or expired");
 
 const failToConnect = () => {
@@ -132,7 +132,7 @@ describe("JoinScreen", () => {
   });
 
   test("offers a member of the family Home instead of Join", async () => {
-    api.on("GET /families", () => ({ families: [family(sulaco)] }));
+    api.on("GET /families", () => ({ families: [familyFixture(sulaco)] }));
 
     await renderJoin();
 
@@ -159,7 +159,7 @@ describe("JoinScreen", () => {
 
   test("never tells a member of the family to leave another one", async () => {
     api.on("GET /families", () => ({
-      families: [nostromo, family({ ...sulaco, role: "member" })],
+      families: [nostromo, familyFixture({ ...sulaco, role: "member" })],
     }));
 
     await renderJoin();

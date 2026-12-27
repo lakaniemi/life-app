@@ -12,7 +12,7 @@ import {
 import { AppState, type AppStateStatus } from "react-native";
 
 import { connectQueryManagers } from "@/api/managers";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { deferred } from "@/testing/promises";
 
 jest.mock("expo-network", () => ({

@@ -3,7 +3,7 @@ import { act, screen } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
 import { HomeScreen } from "@/features/home/home-screen";
-import { health } from "@/testing/fixtures";
+import { healthFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { mockNoRelease, mockRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
@@ -17,7 +17,7 @@ jest.mock("expo-application", () =>
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  api = mockApi({ "GET /health": () => health() });
+  api = mockApi({ "GET /health": () => healthFixture() });
   mockNoRelease();
 });
 
@@ -39,7 +39,7 @@ describe("HomeScreen", () => {
   });
 
   test("shows the API's health", async () => {
-    api.on("GET /health", () => health({ version: "0123456789abcdef" }));
+    api.on("GET /health", () => healthFixture({ version: "0123456789abcdef" }));
 
     await renderScreen(<HomeScreen />);
 

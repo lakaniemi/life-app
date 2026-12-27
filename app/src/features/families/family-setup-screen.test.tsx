@@ -4,7 +4,7 @@ import { Text } from "react-native";
 
 import { NetworkError } from "@/api/errors";
 import { FamilySetupScreen } from "@/features/families/family-setup-screen";
-import { user } from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { mockRouter } from "@/testing/mock-router";
 import { never } from "@/testing/promises";
@@ -25,7 +25,9 @@ let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
   api = mockApi({
-    "GET /me": controlled(() => ({ user: user({ name: "Ellen Ripley" }) })),
+    "GET /me": controlled(() => ({
+      user: userFixture({ name: "Ellen Ripley" }),
+    })),
     "GET /families": () => ({ families: [] }),
   });
 });

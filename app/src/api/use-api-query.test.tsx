@@ -7,8 +7,8 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
 
-import { createTestQueryClient } from "@/api/test-utils";
 import { useApiQuery } from "@/api/use-api-query";
+import { createTestQueryClient } from "@/testing/query-client";
 
 jest.mock("expo-router", () => ({ useIsFocused: jest.fn() }));
 

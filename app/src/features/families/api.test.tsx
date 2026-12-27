@@ -2,7 +2,7 @@ import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react-native";
 
 import { shouldPersistQuery } from "@/api/query-client";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import {
   familiesSchema,
   familyKeys,
@@ -11,7 +11,7 @@ import {
   useInvitePreview,
   useNewInvite,
 } from "@/features/families/api";
-import { family, member } from "@/testing/fixtures";
+import { familyFixture, memberFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { renderHookWithProviders } from "@/testing/render-screen";
 
@@ -21,7 +21,7 @@ let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
   api = mockApi({
-    "GET /families": () => ({ families: [family()] }),
+    "GET /families": () => ({ families: [familyFixture()] }),
     "GET /invites/t0k3n": () => ({ family: { id: "f2", name: "Sulaco" } }),
     "POST /families/f1/invites": () => ({ invite: { token: "t0k3n" } }),
   });
@@ -30,16 +30,20 @@ beforeEach(() => {
 describe("familiesSchema", () => {
   test("parses a role the app doesn't know yet as unknown", () => {
     expect(
-      familiesSchema.parse({ families: [{ ...family(), role: "viewer" }] }),
-    ).toEqual({ families: [family({ role: "unknown" })] });
+      familiesSchema.parse({
+        families: [{ ...familyFixture(), role: "viewer" }],
+      }),
+    ).toEqual({ families: [familyFixture({ role: "unknown" })] });
   });
 });
 
 describe("membersSchema", () => {
   test("parses a role the app doesn't know yet as unknown", () => {
     expect(
-      membersSchema.parse({ members: [{ ...member(), role: "viewer" }] }),
-    ).toEqual({ members: [member({ role: "unknown" })] });
+      membersSchema.parse({
+        members: [{ ...memberFixture(), role: "viewer" }],
+      }),
+    ).toEqual({ members: [memberFixture({ role: "unknown" })] });
   });
 });
 
@@ -102,7 +106,9 @@ describe("useFamilies", () => {
 
   test("doesn't persist an empty list, also when it replaces a restored one", async () => {
     const earlierLaunch = createTestQueryClient();
-    earlierLaunch.setQueryData(familyKeys.list(), { families: [family()] });
+    earlierLaunch.setQueryData(familyKeys.list(), {
+      families: [familyFixture()],
+    });
     const queryClient = createTestQueryClient();
     hydrate(queryClient, persist(earlierLaunch));
     api.on(

@@ -1,5 +1,5 @@
 import { loginWithGoogle, logout, requestNonce } from "@/features/session/api";
-import { user } from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 
 jest.mock("@/api/client");
@@ -15,12 +15,15 @@ describe("requestNonce", () => {
 describe("loginWithGoogle", () => {
   test("exchanges Google's ID token for a session", async () => {
     const api = mockApi({
-      "POST /auth/google": () => ({ token: "session-token", user: user() }),
+      "POST /auth/google": () => ({
+        token: "session-token",
+        user: userFixture(),
+      }),
     });
 
     await expect(loginWithGoogle("id-token")).resolves.toEqual({
       token: "session-token",
-      user: user(),
+      user: userFixture(),
     });
     expect(api.requests("POST /auth/google")).toEqual([
       { body: { idToken: "id-token" } },

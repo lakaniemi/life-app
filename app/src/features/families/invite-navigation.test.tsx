@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import type { Family } from "@/features/families/api";
 import { scanQrCode } from "@/testing/camera";
-import { family, user } from "@/testing/fixtures";
+import { familyFixture, userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { setSession } from "@/testing/mock-app-shell";
 import {
@@ -28,8 +28,8 @@ jest.mock("@/features/session/session-provider", () =>
   jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
 );
 
-const nostromo = family({ id: "f1", name: "Nostromo" });
-const sulaco = family({ id: "f2", name: "Sulaco", role: "member" });
+const nostromo = familyFixture({ id: "f1", name: "Nostromo" });
+const sulaco = familyFixture({ id: "f2", name: "Sulaco", role: "member" });
 
 const invite = "/join?token=t0k3n";
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   setSession("signedIn");
   families = [];
   mockApi({
-    "GET /me": () => ({ user: user() }),
+    "GET /me": () => ({ user: userFixture() }),
     "GET /families": () => ({ families }),
     "GET /invites/t0k3n": () => ({
       family: { id: sulaco.id, name: sulaco.name },

@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Share } from "react-native";
 
 import { NetworkError } from "@/api/errors";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { InviteScreen } from "@/features/families/invite-screen";
 import { mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
@@ -12,7 +12,9 @@ import { renderScreen } from "@/testing/render-screen";
 jest.mock("@/api/client");
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
-    jest.requireActual("@/testing/fixtures").family({ name: "Nostromo" }),
+    jest
+      .requireActual("@/testing/fixtures")
+      .familyFixture({ name: "Nostromo" }),
 }));
 jest.mock("expo-linking", () => ({
   createURL: (path: string, options: { queryParams: { token: string } }) =>

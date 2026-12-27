@@ -4,7 +4,7 @@ import { useIsFocused } from "expo-router";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 
 import { ScanInviteScreen } from "@/features/families/scan-invite-screen";
-import { user } from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { mockRouter } from "@/testing/mock-router";
 import { press, renderScreen } from "@/testing/render-screen";
@@ -49,7 +49,7 @@ const mockPermission = (name: keyof typeof permissions) =>
 let changeAppState: (state: AppStateStatus) => void;
 
 beforeEach(() => {
-  mockApi({ "GET /me": () => ({ user: user() }) });
+  mockApi({ "GET /me": () => ({ user: userFixture() }) });
   jest.mocked(useIsFocused).mockReturnValue(true);
   jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
     changeAppState = listener;

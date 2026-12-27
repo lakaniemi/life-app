@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { act, screen } from "expo-router/testing-library";
 
 import { apiFetch } from "@/api/client";
-import { family } from "@/testing/fixtures";
+import { familyFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { setSession } from "@/testing/mock-app-shell";
 import {
@@ -24,7 +24,7 @@ jest.mock("@/features/session/session-provider", () =>
   jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
 );
 
-const nostromo = family({ name: "Nostromo" });
+const nostromo = familyFixture({ name: "Nostromo" });
 
 beforeEach(() => {
   resetApp();
