@@ -13,7 +13,7 @@ The goal is tests that state a behavior, fail when it breaks, and are cheap to c
 1. **Unit.** Pure functions, zod schemas (such as an enum's unknown-value fallback) and stores. No rendering.
 2. **Hook** (`renderHook`). Logic that has no screen of its own, such as `useOptimisticMutation`.
 3. **Screen.** One screen with a real query client and a faked API. Its states (loading, empty, error, offline), copy, forms, and optimistic changes with rollback and Retry.
-4. **Navigation** (`renderRouter` from `expo-router/testing-library`, with the real `_layout`, as in `route-guard.test.tsx`). Anything about where the user ends up, or what Back does.
+4. **Navigation.** The real root layout and router, rendered with `renderApp` (`src/testing/render-app.tsx`, on `renderRouter` from `expo-router/testing-library`). Anything about where the user ends up, or what Back does. The test file repeats the `jest.mock` lines listed in `src/testing/mock-app-shell.tsx`, switches the session with `setSession`, and fakes the API with `mockApi` like a screen test. The models are `features/session/sign-in-guard.test.tsx` and, in `features/families/`, `family-guard.test.tsx`, `invite-navigation.test.tsx` and `invite-after-sign-in.test.tsx`.
 
 **Where the user ends up is tested only at navigation level.** A screen test doesn't also assert `dismissTo`, `Redirect` or a `push` that follows one: the mock call proves the code was written, not that the user arrives. A plain "pressing X opens Y" `mockRouter.push` assertion in a screen test is fine.
 
@@ -50,7 +50,7 @@ The goal is tests that state a behavior, fail when it breaks, and are cheap to c
 
 - Every test is in a `describe` named for the unit under test: one per unit when a file tests several. A screen test can group by scenario ("when the update is required"). At most one nested level.
 - No `describe.each` crossed with `test.each`: nobody can tell which case failed, or why it exists.
-- Split a file past about 300 lines, by flow. (`family-screen.test.tsx` is still to be split.)
+- Split a file past about 300 lines, by flow or by component. Setup that the split files share goes in a `test-utils.tsx` beside them, as in `features/families/`.
 - `test`, not `it`.
 - No test depends on another having run first. Module state is reset with `jest.isolateModules`.
 
@@ -74,7 +74,7 @@ Assert a full sentence in the one test that owns it, and a stable fragment (`/Co
 
 ## Coverage
 
-There's no threshold. Coverage is for finding untested files and branches, not a number to raise.
+There's no threshold. Coverage is for finding untested files and branches, not a number to raise. Run it with `npm test -- --coverage`. `collectCoverageFrom` in `package.json` counts every source file, so one that no test loads shows as 0% instead of being left out. Route files that only render a screen, and the composition root (`ui/app-providers.tsx`), are expected there.
 
 ## Specs
 

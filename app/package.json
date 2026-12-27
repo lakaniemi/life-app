@@ -72,6 +72,15 @@
     },
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.ts"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "modules/**/*.ts",
+      "plugins/*.ts",
+      "!**/*.test.{ts,tsx}",
+      "!**/*.d.ts",
+      "!src/testing/**",
+      "!**/test-utils.tsx"
     ]
   },
   "expo": {
