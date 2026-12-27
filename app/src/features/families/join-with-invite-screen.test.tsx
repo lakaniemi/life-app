@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { getStringAsync } from "expo-clipboard";
 
 import { JoinWithInviteScreen } from "@/features/families/join-with-invite-screen";
-import { user } from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { mockRouter } from "@/testing/mock-router";
 import { press, renderScreen } from "@/testing/render-screen";
@@ -17,7 +17,7 @@ jest.mock("@/features/session/session-provider", () => ({
 jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn() }));
 
 beforeEach(() => {
-  mockApi({ "GET /me": () => ({ user: user() }) });
+  mockApi({ "GET /me": () => ({ user: userFixture() }) });
 });
 
 const message = "Join us!\nlifeapp://join?token=t0k3n\nSee you";

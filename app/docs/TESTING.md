@@ -1,58 +1,57 @@
 # App testing
 
-The goal is tests that state a behavior, fail when it breaks, and are cheap to change with the code. Shared helpers are in `src/testing/`. `src/features/families/join-screen.test.tsx` and `family-screen.test.tsx` are the models to copy.
+The goal is tests that state a behavior, fail when it breaks, and are cheap to change with the code.
 
 ## Principles
 
 - **Every test names a behavior from the spec, and you can name the bug it would catch.** If you can't, don't write it.
-- **No prop-echo tests for `ui/` components.** "Renders the title it was given" is covered by every screen that uses the component. Test a `ui/` component for logic of its own, such as the snackbar's queue.
-- **Test at the lowest level that can see the behavior**, and only there.
+- **Each behavior is tested at one level**, the one that fails when it breaks.
+- **No prop-echo tests for `ui/` components.** "Renders the title it was given" is covered by every screen that uses the component. Test a `ui/` component for logic of its own, such as a queue.
 
 ## Levels
 
-1. **Unit.** Pure functions, zod schemas (such as an enum's unknown-value fallback) and stores. No rendering.
-2. **Hook** (`renderHook`). Logic that has no screen of its own, such as `useOptimisticMutation`.
-3. **Screen.** One screen with a real query client and a faked API. Its states (loading, empty, error, offline), copy, forms, and optimistic changes with rollback and Retry.
-4. **Navigation.** The real root layout and router, rendered with `renderApp` (`src/testing/render-app.tsx`, on `renderRouter` from `expo-router/testing-library`). Anything about where the user ends up, or what Back does. The test file repeats the `jest.mock` lines listed in `src/testing/mock-app-shell.tsx`, switches the session with `setSession`, and fakes the API with `mockApi` like a screen test. The models are `features/session/sign-in-guard.test.tsx` and, in `features/families/`, `family-guard.test.tsx`, `invite-navigation.test.tsx` and `invite-after-sign-in.test.tsx`.
+**Screen tests are the default**, because most of the app's behavior is a screen reacting to the API.
 
-**Where the user ends up is tested only at navigation level.** A screen test doesn't also assert `dismissTo`, `Redirect` or a `push` that follows one: the mock call proves the code was written, not that the user arrives. A plain "pressing X opens Y" `mockRouter.push` assertion in a screen test is fine.
+- **Screen.** One screen with a real query client and a faked API. Its states (loading, empty, error, offline), copy, forms, and optimistic changes with rollback and Retry.
+- **Unit**, for logic that has no screen or has many input cases: pure functions, zod schemas and stores. No rendering.
+- **Hook**, for logic that screens share and that has no screen of its own.
+- **Navigation**, only for where the user ends up and what Back does. The real root layout and router, rendered with `renderApp`.
+
+**Where the user ends up is tested only at navigation level.** A screen test doesn't assert `dismissTo`, `Redirect` or a `push` that follows one: the mock call proves the code was written, not that the user arrives. A plain "pressing X opens Y" assertion on the router mock is fine in a screen test.
+
+Don't go lower than the behavior lives either: a unit test of something that only breaks when a screen, the cache and a request meet passes while the app is broken.
 
 ## Network
 
-- **Mock only `@/api/client`, through `mockApi`** (`src/testing/mock-api.ts`). The file keeps `jest.mock("@/api/client")`, and `mockApi({ "GET /families": () => ({ families: [family()] }) })` in `beforeEach` installs the routes. Never write a `mockImplementation` that dispatches on the path.
-  - **A request without a route fails the test**, so a method or path is asserted just by routing it. Routes have literal paths, since fixtures have fixed ids.
-  - **Answers are parsed with the request's real schema**, and one that doesn't match fails the test. Fixtures can't drift from the schemas.
-  - `api.on(route, handler)` replaces a handler, `api.once` answers only the next request (fail, then Retry), and `api.requests(route)` lists the bodies sent.
-  - **A request the test answers itself is a controlled route:** `controlled(answer)`, then `api.pending(route)[0].succeed()` or `.fail(error)` inside `act`. That is how optimistic changes, rollback and Retry are tested without timers.
-  - A handler throws an `ApiError` or `NetworkError` to fail a request, and returns `never()` to keep it loading.
-- **Other fetches go through `fetch`, stubbed in one way each.**
-  - The release check's `latest.json` is answered with `mockRelease(versionCode)`, `mockNoRelease()`, `mockReleaseCheck(body, status)` or `mockReleaseCheckFailure()` (`mock-release.ts`). Each returns the `fetch` mock. The running build that the check compares with comes from `mockExpoApplication()` in the same file.
-  - The tests of `src/api/client.ts` itself spy on `fetch` and answer with a real `Response`. Nothing else does: a feature's `api.ts` is tested through `mockApi`.
+- **Fake only `@/api/client`, through `mockApi`.** Never write a `mockImplementation` that dispatches on the path.
+  - A request without a route fails the test, so routing a request is what asserts its method and path.
+  - Answers are parsed with the request's real schema, so test data can't drift from the schemas.
+- **A request the test answers itself is a `controlled` route**, answered inside `act`. That is how optimistic changes, rollback and Retry are tested without timers.
+- **A `fetch` that doesn't go through the API client gets one shared helper**, which answers with a real `Response`. No test builds a response object by hand.
 
-## Shared helpers
+## Helpers
 
-- **Render with `renderScreen`** (`render-screen.tsx`), which provides the query client, Paper and the snackbar, and returns the query client. A feature's own provider, such as `ActiveFamilyProvider`, goes around the screen in the test. Never rebuild the providers or call `new QueryClient` in a test file; pass `createTestQueryClient()` to start with cached data.
-  - A hook without a screen is rendered with `renderHookWithProviders`, in the same providers.
-  - A test that renders a route tree with `renderRouter` wraps its layout in `TestProviders`.
-  - `press(name)` presses the button with that name.
-- **Fixtures come from the typed builders** (`fixtures.ts`): `user()`, `family()`, `member()`, `health()`, with overrides. No untyped object literals for API data, and no `as never`.
-- **`deferred()` and `never()`** (`promises.ts`) replace hand-built promises for what isn't an API request.
-- **A helper needed in a second file moves to `src/testing/`**, which may import from any layer. App code never imports it (enforced by lint).
+- **Shared helpers are in `src/testing/`, and each file documents itself.** Read the folder before writing a test, and use what's there.
+- **Render through the shared helpers** (`renderScreen`, `renderHookWithProviders`, `renderApp`), which provide what every screen has in the app. Never rebuild the providers or call `new QueryClient` in a test file. A feature's own provider goes around the screen in the test.
+- **API data comes from the typed fixture builders**, named `…Fixture`, with overrides. No untyped object literals and no casts for API data.
+- **A helper that one feature's tests share stays beside them**, in a `test-utils.tsx`. It moves to `src/testing/` when a second feature or layer needs it. `src/testing/` may import from any layer. App code imports neither (enforced by lint).
 
 ## What may be mocked
 
 - Native and Expo modules, the API client, the router and the session.
-- **The router:** tests that render a route tree get the real one. A screen test that calls `useRouter` adds the one-line mock described in `src/testing/mock-router.ts` and asserts on `mockRouter`.
+- **The router:** a navigation test gets the real one. A screen test that needs `useRouter` uses the shared router mock.
 - **Mocking a sibling hook of the unit under test needs a comment** saying where that hook is tested.
-- Mock calls are cleared between tests (`clearMocks`), so no file resets them by hand.
+- Mock calls are cleared between tests (`clearMocks`), so no file clears them by hand. Resetting an implementation is still the file's job.
+- `jest.mock` is hoisted above the imports, so a shared mock factory is loaded inside it with `jest.requireActual`.
 
 ## Structure
 
+- **A test file covers one unit.** When a file grows long, check whether it tests several (separate source files, or flows that share no setup) and split along that line. Don't split a file whose tests share one setup just to shorten it.
 - Every test is in a `describe` named for the unit under test: one per unit when a file tests several. A screen test can group by scenario ("when the update is required"). At most one nested level.
 - No `describe.each` crossed with `test.each`: nobody can tell which case failed, or why it exists.
-- Split a file past about 300 lines, by flow or by component. Setup that the split files share goes in a `test-utils.tsx` beside them, as in `features/families/`.
 - `test`, not `it`.
 - No test depends on another having run first. Module state is reset with `jest.isolateModules`.
+- A test that needs a fresh module registry together with React gets its own file. `jest.isolateModules` would load a second copy of React, which breaks hooks.
 
 ## Interaction and async
 
@@ -70,11 +69,11 @@ Assert a full sentence in the one test that owns it, and a stable fragment (`/Co
 - **An `act` that isn't awaited breaks the tests after it.** RNTL logs an error, which fails that test, and later tests in the file fail because their effects never flush.
 - **Paper's `List.Item` rows can't be found by role.** Find them by their text.
 - **An unexpected `console.error` or `console.warn` fails the test** (`jest.setup.ts`). A test that expects one mocks the method itself.
-- **Paper components need `TestPaperProvider`**, where animations take no time. `renderScreen` includes it.
+- **Paper's animations must take no time in a test**, or they run on after it. The shared render helpers see to that.
 
 ## Coverage
 
-There's no threshold. Coverage is for finding untested files and branches, not a number to raise. Run it with `npm test -- --coverage`. `collectCoverageFrom` in `package.json` counts every source file, so one that no test loads shows as 0% instead of being left out. Route files that only render a screen, and the composition root (`ui/app-providers.tsx`), are expected there.
+There's no threshold. Coverage is for finding untested files and branches, not a number to raise. Run it with `npm test -- --coverage`. Every source file is counted, so one that no test loads shows as 0%.
 
 ## Specs
 

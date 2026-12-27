@@ -7,9 +7,9 @@ import {
 } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 
-import { createTestQueryClient } from "@/api/test-utils";
+import { TestPaperProvider } from "@/testing/paper-provider";
+import { createTestQueryClient } from "@/testing/query-client";
 import { SnackbarProvider } from "@/ui/snackbar";
-import { TestPaperProvider } from "@/ui/test-utils";
 
 type TestQueryClient = ReturnType<typeof createTestQueryClient>;
 

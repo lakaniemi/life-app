@@ -8,11 +8,11 @@ import {
 } from "expo-router/testing-library";
 
 import { ApiError } from "@/api/errors";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import AccountRoute from "@/app/account";
 import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
-import { user } from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
 import { press, TestProviders } from "@/testing/render-screen";
@@ -25,13 +25,17 @@ jest.mock("@/features/session/session-provider", () => ({
 }));
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
-    jest.requireActual("@/testing/fixtures").family({ name: "Ripley's family" }),
+    jest
+      .requireActual("@/testing/fixtures")
+      .familyFixture({ name: "Ripley's family" }),
 }));
 
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  api = mockApi({ "GET /me": () => ({ user: user({ name: "Ellen" }) }) });
+  api = mockApi({
+    "GET /me": () => ({ user: userFixture({ name: "Ellen" }) }),
+  });
 });
 
 const renderApp = () => {
@@ -141,12 +145,12 @@ describe("editing the name", () => {
 
   beforeEach(() => {
     savedName = "Ellen";
-    api.on("GET /me", () => ({ user: user({ name: savedName }) }));
+    api.on("GET /me", () => ({ user: userFixture({ name: savedName }) }));
     api.on(
       "PATCH /me",
       controlled(({ body }) => {
         savedName = (body as { name: string }).name;
-        return { user: user({ name: savedName }) };
+        return { user: userFixture({ name: savedName }) };
       }),
     );
   });

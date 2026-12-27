@@ -8,17 +8,25 @@ import {
 } from "@/features/families/active-family";
 import type { Family, Member } from "@/features/families/api";
 import { FamilyScreen } from "@/features/families/family-screen";
-import { family, member, user } from "@/testing/fixtures";
+import {
+  familyFixture,
+  memberFixture,
+  userFixture,
+} from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { renderScreen } from "@/testing/render-screen";
 
 // Shared by the tests of the family screen and of what it holds: the member
 // menu and the family's actions.
 
-export const ripleys = family({ name: "Ripley's family" });
-export const ellen = member({ id: "u1", name: "Ellen", role: "admin" });
-export const dallas = member({ id: "u2", name: "Dallas", role: "member" });
-export const kane = member({ id: "u3", name: "Kane", role: "admin" });
+export const ripleys = familyFixture({ name: "Ripley's family" });
+export const ellen = memberFixture({ id: "u1", name: "Ellen", role: "admin" });
+export const dallas = memberFixture({
+  id: "u2",
+  name: "Dallas",
+  role: "member",
+});
+export const kane = memberFixture({ id: "u3", name: "Kane", role: "admin" });
 
 export const renameFamily = "PATCH /families/f1";
 export const deleteFamily = "DELETE /families/f1";
@@ -49,7 +57,7 @@ export const mockFamilyApi = () => {
   families = [ripleys];
   members = [ellen, dallas];
   return mockApi({
-    "GET /me": () => ({ user: user({ id: "u1", name: "Ellen" }) }),
+    "GET /me": () => ({ user: userFixture({ id: "u1", name: "Ellen" }) }),
     "GET /families": () => ({ families }),
     "GET /families/f1/members": () => ({ members }),
     [renameFamily]: controlled(({ body }) => {

@@ -26,7 +26,7 @@ module.exports = defineConfig([
           paths: [useQueryRestriction],
           patterns: [
             {
-              group: ["@/testing/*", "@/*/test-utils"],
+              group: ["@/testing/*", "@/**/test-utils"],
               message: "Test helpers are for tests only.",
             },
           ],

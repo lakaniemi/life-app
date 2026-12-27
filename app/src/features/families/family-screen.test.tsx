@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { familyKeys, type Families } from "@/features/families/api";
 import {
   asMember,

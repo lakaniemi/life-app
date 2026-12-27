@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import type { Family } from "@/features/families/api";
-import { family, user } from "@/testing/fixtures";
+import { familyFixture, userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { appQueryClient, setSession } from "@/testing/mock-app-shell";
 import { never } from "@/testing/promises";
@@ -25,8 +25,8 @@ jest.mock("@/features/session/session-provider", () =>
   jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
 );
 
-const nostromo = family({ id: "f1", name: "Nostromo" });
-const sulaco = family({ id: "f2", name: "Sulaco", role: "member" });
+const nostromo = familyFixture({ id: "f1", name: "Nostromo" });
+const sulaco = familyFixture({ id: "f2", name: "Sulaco", role: "member" });
 
 // The families the API answers with, which creating one changes.
 let api: ReturnType<typeof mockApi>;
@@ -36,7 +36,7 @@ beforeEach(() => {
   resetApp();
   families = [nostromo];
   api = mockApi({
-    "GET /me": () => ({ user: user() }),
+    "GET /me": () => ({ user: userFixture() }),
     "GET /families": () => ({ families }),
     "POST /families": () => {
       families = [nostromo];

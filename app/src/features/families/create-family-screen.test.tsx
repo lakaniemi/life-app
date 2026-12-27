@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { familyKeys } from "@/features/families/api";
 import { CreateFamilyScreen } from "@/features/families/create-family-screen";
-import { family, user } from "@/testing/fixtures";
+import { familyFixture, userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { renderScreen } from "@/testing/render-screen";
 
@@ -26,10 +26,12 @@ let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
   api = mockApi({
-    "GET /me": controlled(() => ({ user: user({ name: "Ellen Ripley" }) })),
+    "GET /me": controlled(() => ({
+      user: userFixture({ name: "Ellen Ripley" }),
+    })),
     "GET /families": () => ({ families: [] }),
     "POST /families": controlled(({ body }) => ({
-      family: family(body as NewFamily),
+      family: familyFixture(body as NewFamily),
     })),
   });
 });
@@ -99,7 +101,7 @@ describe("CreateFamilyScreen", () => {
     await act(async () => pendingCreates()[0].succeed());
 
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
-      families: [family(sentFamilies()[0])],
+      families: [familyFixture(sentFamilies()[0])],
     });
   });
 

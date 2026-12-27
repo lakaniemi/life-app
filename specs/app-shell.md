@@ -38,7 +38,7 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Acceptance criteria
 
-Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, and being turned away as too old), and by `api/internal/server/compat_test.go` on the API's side. One gap: pulling down is tested on the family screen, but reloading when a screen opens or the app returns has no test.
+Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
 
 - The account panel opens from the avatar in the top app bar, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
 - A new name shows at once in the panel, and in the top app bar's avatar when the panel closes. An empty name can't be saved.

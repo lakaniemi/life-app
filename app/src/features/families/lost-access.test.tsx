@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react-native";
 
 import { onForbiddenOrNotFound } from "@/api/client";
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import {
   familyKeys,
   useFamilies,
@@ -10,14 +10,14 @@ import {
 } from "@/features/families/api";
 import { useNoticeLostAccess } from "@/features/families/lost-access";
 import { createExternalStore, useExternalStore } from "@/lib/external-store";
-import { family } from "@/testing/fixtures";
+import { familyFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 
-const ours = family({ id: "f1", name: "Our family", role: "member" });
-const other = family({ id: "f2", name: "Other family", role: "admin" });
+const ours = familyFixture({ id: "f1", name: "Our family", role: "member" });
+const other = familyFixture({ id: "f2", name: "Other family", role: "admin" });
 
 // Like ActiveFamilyProvider, which loads the list only while signed in.
 const signedIn = createExternalStore(true);

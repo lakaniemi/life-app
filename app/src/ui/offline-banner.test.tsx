@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { act, screen } from "@testing-library/react-native";
 
-import { createTestQueryClient } from "@/api/test-utils";
+import { createTestQueryClient } from "@/testing/query-client";
 import { createExternalStore, useExternalStore } from "@/lib/external-store";
 import { renderScreen } from "@/testing/render-screen";
 import { OfflineBanner } from "@/ui/offline-banner";

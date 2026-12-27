@@ -23,6 +23,6 @@
 - **Copy:** all user-facing text goes through i18n. Errors are shown by the API's error `code`, never its `message`.
 - **Runs as a development build**, not in Expo Go, because native Google sign-in needs our own native module and package id.
 - **Tests:** follow `docs/TESTING.md`. They are Jest (`jest-expo` preset) and React Native Testing Library, next to the code they test (`home-screen.test.tsx`), never under `src/app/`, where Expo Router would treat them as routes.
-  - Pick the lowest level that can see the behavior. Where the user ends up is tested with the real router, not by asserting router-mock calls.
-  - Fake the API only with `mockApi`, render screens with `renderScreen`, and build API data with the fixture builders, all from `src/testing/`.
+  - Screen tests are the default. Go down to a unit test for logic with no screen or many input cases. Where the user ends up is tested with the real router, not by asserting router-mock calls.
+  - Fake the API only with `mockApi`, render screens with `renderScreen`, and build API data with the `…Fixture` builders, all from `src/testing/`.
   - Every test sits in a `describe` named for the unit under test.
