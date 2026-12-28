@@ -21,9 +21,16 @@ Unrefined ideas go in [ideas.md](ideas.md).
 
 The next slices, in order. Each slice is one or more PRs. Its plan sizes and splits it (see Workflow).
 
-1. **Shopping API: catalogue**: catalogue items and the category keys ([shopping.md](shopping.md))
-2. **Shopping API: lists**: lists and items, ticking, and finishing with carry-over ([shopping.md](shopping.md))
-3. **App shopping**: the Home card, the Shopping screen, the list screen, "Add items", finishing, past lists and the catalogue editor ([shopping.md](shopping.md#ui)). The spec's UI is only a baseline, so this slice starts by refining the UX of "Add items" and of the catalogue editor. It may split into several PRs when planned.
+1. **Shopping, first iteration**: grocery lists without names, and a catalogue that builds itself ([shopping.md](shopping.md))
+   - [ ] API: create and read lists, and add items (the migration and `internal/shopping`)
+   - [ ] API: change and remove items, finish a list, and read the catalogue
+   - [ ] App: merge the failure snackbars of changes to the same data into one
+   - [ ] App: the list screen, with ticking
+   - [ ] App: an item's quantity, category and removal, and Finish shopping
+   - [ ] App: the add screen
+   - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
+   - [ ] App release
+2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
 
 ## Workflow
 
