@@ -66,19 +66,21 @@ A fixed set, in the order of a typical walk through the store:
 | Key | Label |
 | --- | ----- |
 | `produce` | Fruit & vegetables |
-| `bread_cheese` | Bread & cheese |
-| `meat_fish` | Meat, fish & ready meals |
-| `dairy` | Milk & yoghurt |
-| `dry_goods` | Pasta, rice & baking |
+| `bread` | Bread |
+| `meat_fish` | Meat & fish |
+| `ready_meals` | Ready meals |
+| `dairy` | Dairy & eggs |
+| `dry_goods` | Dry goods |
+| `canned` | Canned & preserved |
 | `condiments` | Sauces, spices & oils |
-| `breakfast_drinks` | Breakfast & drinks |
+| `drinks` | Drinks |
 | `baby` | Baby |
 | `household` | Household & hygiene |
 | `snacks` | Snacks & sweets |
 | `frozen` | Frozen |
 | `other` | Other |
 
-- Cold cuts belong to `meat_fish`, vegan alternatives to `dairy`, cereal, juices and eggs to `breakfast_drinks`, and toilet paper, cleaning and personal care to `household`.
+- What the labels don't say: cold cuts belong to `meat_fish`, cheese and vegan alternatives to `dairy`, pasta, rice, flour and cereal to `dry_goods`, and toilet paper, cleaning and personal care to `household`.
 - Each category should hold several items. A shelf with only one or two is merged with its neighbor on the route.
 - The set starts coarse, because adding a category later is a compatible API change and removing one isn't. The API stores keys. The labels and the order are the app's.
 
