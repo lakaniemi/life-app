@@ -71,7 +71,6 @@ Every screen uses the same states:
 ## Open questions
 
 - **Settings contents.** What the settings hold. Probably a manual **Check for updates**: it checks at once, ignoring the hourly limit, shows an available update even after **Later** hid the banner, and says "You're up to date" or "Couldn't check" where the automatic check stays silent.
-- **Home without features.** What Home shows before any feature contributes a card.
 
 ## Implementation
 

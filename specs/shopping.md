@@ -4,109 +4,184 @@ Status: specified
 
 ## Why
 
-Most groceries are the same from week to week. Making a list should be as quick as walking past the fridge and cupboards and tapping whatever is missing, with typing needed only rarely. An occasional one-off list, like one for the hardware store, should still be painless. Completed lists are kept as a history of what was bought.
+Families often share grocery needs as chat messages. Something that ran out on Tuesday is forgotten by the weekend, it's hard to remember what else might be missing, and the items are in random order, so the shopper goes around the store several times.
+
+Making a list has to be at least as easy as sending a message, or nobody will use it. So adding an item takes one tap or one typed line, the app remembers what the family buys, and the list follows the order of the store.
+
+It's built in iterations. The first covers grocery lists without names, which is enough to replace the messages. What comes after is under [Later iterations](#later-iterations).
 
 ## Behavior
 
-- **Catalogue:** each family has one catalogue of the items it usually buys, including rarely bought ones like sauces. It starts empty, and any member can add, rename, recategorise and delete its items.
-- **Categories:** a fixed set, in typical store order, ending with "Other":
+### Lists
 
-  | Key | Label |
-  | --- | ----- |
-  | `produce` | Fruit & vegetables |
-  | `bread` | Bread |
-  | `dairy` | Dairy & eggs |
-  | `meat_fish` | Meat & fish |
-  | `frozen` | Frozen |
-  | `dry_goods` | Pasta, rice & baking |
-  | `condiments` | Sauces, spices & oils |
-  | `snacks` | Snacks & sweets |
-  | `drinks` | Drinks |
-  | `baby` | Baby |
-  | `household` | Household & cleaning |
-  | `personal_care` | Personal care |
-  | `other` | Other |
+- Creating a list takes no extra step. With no list open, Home offers "Create a new list", which creates one and goes straight to the add screen. Each open list on Home has its own "Add items", which adds to that list.
+- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct").
+- The whole family adds to a list and ticks its items until someone finishes it. Members see each other's changes when the screen reloads, as described in [app-shell.md](app-shell.md).
+- Any number of lists can be open. If two phones create one at the same moment, both show on Home. That's rare and accepted.
+- An item has a name, a category, a quantity (a whole number, shown as "2× Milk" when it's more than one) and a ticked state.
 
-  The data stores keys, and the app translates them into labels, so making categories editable later is a data migration rather than a rewrite.
-- **Lists:** a family can have any number of active lists. All lists are the same type: a grocery list and a hardware-store list differ only in how their items were added.
-- A list has an optional name. A list without one shows its creation date instead ("List · 12 Oct"). Lists can be renamed.
-- A list item has a name, a category, an optional quantity (a whole number, shown as "2× Milk"), an optional note ("lactose-free") and a ticked state.
-- **Adding items:** "Add items" opens a screen with two tabs:
-  - **Catalogue** (the default) shows the whole catalogue, grouped by category. Tap an item to put it on the list, and tap it again to take it off. Each category ends with "+ Add to ‹category›", which creates a catalogue item and puts it on the list. Where an item ends up depends on where it was typed, so the app never asks "also add to catalogue?".
-  - **Type** has a text field that keeps focus: each Enter adds the text as an item on this list only, then clears the field for the next one. A category chip next to the field sets the category for typed items. It starts as "Other" and keeps its value between entries. If the typed name matches a catalogue item (ignoring case), the item gets that catalogue item's category instead. The items typed during this visit are listed below the field, and each can be removed.
-  - Both tabs edit the same list directly. Every tap and every Enter is saved immediately, so switching tabs never needs merging, and "Done" just closes the screen. In the Catalogue tab, an item shows as selected when the list has an item with the same name (ignoring case), however that item was added. For example, typing "milk" marks Milk as selected, and tapping Milk then takes it off the list.
-  - A list never holds two items with the same name. Adding a name that's already on the list highlights the existing item.
-- **Creating a list** opens "Add items" straight away. For a hardware-store list, you create the list, switch to Type, type the items and tap Done.
-- A list item copies its name and category from the catalogue and doesn't link back to it, so changing or deleting a catalogue item never changes a list.
-- **Shopping:** on the list screen, tapping an item ticks it, and tapping again unticks it. Ticked items stay in place, struck through, so the store order doesn't shift. Each item's ⋮ menu edits its quantity and note, changes its category or removes it.
-- **Finish shopping** completes the list. If every item is ticked, the list completes immediately. Otherwise a sheet says "You didn't tick these off. Select the ones to move to a new list." It lists the unticked items, none of them selected, and offers three actions:
-  - **Move selected**, disabled while nothing is selected
-  - **Move all**
-  - **Don't move**
+### The catalogue
 
-  Each action completes the list, and dismissing the sheet cancels finishing. Moved items go to a new active list with the same name. They're unticked, and they keep their quantity and note.
-- **Completed lists** are read-only, kept indefinitely as history.
-- Several members can edit and tick the same list. As described in [app-shell.md](app-shell.md), they see each other's changes when the screen reloads.
+- Each family has one catalogue of the groceries it buys. It starts empty and builds itself: every item added to a grocery list joins it, with its category.
+- List items are copies. A later change to the catalogue never changes a list.
+
+### Adding items
+
+One screen, with a text field above the catalogue, which is grouped by category:
+
+```
+[ Add an item…                    ]
+ Soy sauce:  (Sauces) (Dairy) (Frozen) …
+ Dairy
+   ✓ Milk                      −  2  +
+     Yoghurt
+ Sauces, spices & oils
+     Ketchup
+```
+
+- **Tapping** an item adds it to the list, and tapping it again removes it. An item on the list has a quantity stepper.
+- **Typing** filters the catalogue. Enter adds the text as an item, clears the field and keeps the focus, so that several items can be typed in a row.
+- A number in front sets the quantity: "2 milk" adds Milk with quantity 2. Otherwise "2 milk" would become a catalogue item of its own.
+- A name that's already in the catalogue, ignoring case, uses the catalogue's name and category.
+- **A new item** goes under Other at once, and a row of category buttons for it appears below the field. Choosing one is optional, and typing can go on without it. The choice is remembered in the catalogue.
+- Every change is saved immediately. There's nothing to confirm when leaving the screen.
+- **A ticked item counts as not on the list here,** and adding it unticks it. Otherwise, when nobody finished the last trip, everything bought then would look already added.
+
+### Shopping
+
+- The list is grouped by category, in store order. Tapping an item ticks it, and tapping it again unticks it. Ticked items stay in place, struck through, so that the order doesn't shift.
+- Each item's ⋮ opens its quantity, its category and **Remove**. Changing the category is remembered in the catalogue.
+
+### Finishing
+
+- **Finish shopping** closes the list. If every item is ticked, it closes at once.
+- Otherwise a sheet asks "Still need these?" and lists the unticked items, all selected. The user deselects those that were bought but not ticked. The selected ones start the next list, and dismissing the sheet cancels finishing.
+- An item that someone else adds while the sheet is open also moves to the next list.
+- Finished lists are kept as history, although no screen shows them yet.
+
+### Categories
+
+A fixed set, in the order of a typical walk through the store:
+
+| Key | Label |
+| --- | ----- |
+| `produce` | Fruit & vegetables |
+| `bread_cheese` | Bread & cheese |
+| `meat_fish` | Meat, fish & ready meals |
+| `dairy` | Milk & yoghurt |
+| `dry_goods` | Pasta, rice & baking |
+| `condiments` | Sauces, spices & oils |
+| `breakfast_drinks` | Breakfast & drinks |
+| `baby` | Baby |
+| `household` | Household & hygiene |
+| `snacks` | Snacks & sweets |
+| `frozen` | Frozen |
+| `other` | Other |
+
+- Cold cuts belong to `meat_fish`, vegan alternatives to `dairy`, cereal, juices and eggs to `breakfast_drinks`, and toilet paper, cleaning and personal care to `household`.
+- Each category should hold several items. A shelf with only one or two is merged with its neighbor on the route.
+- The set starts coarse, because adding a category later is a compatible API change and removing one isn't. The API stores keys. The labels and the order are the app's.
 
 ## Rules
 
 1. Shopping data belongs to the family. Every route answers 404 to non-members, as in [families.md](families.md). All members have the same rights, and nothing is admin-only.
 2. A category must be one of the fixed keys. Any other value gets 400.
-3. Catalogue item names are unique within a family, ignoring case, and a duplicate gets 409. The picker's inline add avoids this: if the name already exists, it selects the existing item.
-4. Item names are unique within a list, ignoring case, and a duplicate gets 409. The app avoids this by highlighting the existing item.
-5. A completed list is read-only. Changing it or its items, or finishing it again, gets 409 `list_completed`.
-6. Finishing a list completes it and creates the carry-over list in one transaction.
-7. Each change adds, updates, ticks or removes a single item. A list is never replaced as a whole, so members editing the same list at once don't overwrite each other's changes.
-8. Any member can delete any list, active or completed.
-9. Names are trimmed and required: a list name (when given) and an item name can be at most 100 characters each. A note can be at most 200 characters, and a quantity, when given, is from 1 to 99.
+3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is from 1 to 99, and 1 when not given.
+4. Item names are unique within a list, and within the catalogue, ignoring case. Adding a name that's already on the list isn't an error: a ticked item is unticked and gets the new quantity, and an unticked one stays as it is. The answer is the existing item, with its own id.
+5. An item added to a grocery list joins the catalogue unless it's there already, and takes its category from there. A new one gets `other`.
+6. Changing the category of an item on a grocery list changes it in the catalogue too, in one transaction. Removing an item from a list doesn't remove it from the catalogue.
+7. Each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
+8. Finishing takes the ids of the items that were bought but not ticked. It ticks them, completes the list and moves the items that are still unticked to a new list with the same name and kind, in one transaction. If nothing is ticked, it changes nothing.
+9. A completed list is closed. Its items can't be changed, and adding to it gets 404.
+10. Creating a list, adding an item and finishing can be repeated safely. An id that's already used for something else gets 409 `id_taken`.
 
 ## Acceptance criteria
 
 API:
 
-- Any member can create, list, rename, recategorise and delete catalogue items. A duplicate name, ignoring case, gets 409.
-- An unknown category gets 400, both for catalogue items and for list items.
-- Any member can create, list, rename and delete lists. Listing separates active lists from completed ones.
-- Any member can add, update, tick, untick and remove list items. A duplicate name in the same list, ignoring case, gets 409.
-- Renaming or deleting a catalogue item leaves existing list items unchanged.
-- Finishing with no items selected completes the list and creates no new list. Finishing with items selected also creates a new active list with the same name, containing copies of those items, unticked, with their quantity and note.
-- Any change to a completed list or its items gets 409 `list_completed`, and so does finishing it again.
+- Any member can create a list, and list the open ones with their items. Several can be open, and changing one leaves the others as they are. Creating a list again with the same id creates it once.
+- Any member can add, tick, untick, change and remove items.
+- Adding a name that's already on the list, ignoring case, adds no second item. It unticks the item if it was ticked. Case is ignored for letters such as Ä and Ö too.
+- An added item is in the catalogue afterwards. A known name gets the catalogue's name and category, and a new one gets `other`.
+- Changing an item's category on a grocery list changes the catalogue's. An unknown category gets 400.
+- Finishing with every item ticked completes the list and creates no new one. Otherwise the unticked items move to a new list, except those reported as bought.
+- Finishing with nothing ticked or reported as bought changes nothing. Finishing again changes nothing.
+- An item added while someone finishes the list is on an open list or the add fails. It's never lost in the completed one.
+- A completed list isn't among the open ones, and any change to it or its items gets 404.
 - A non-member gets 404 on every shopping route.
 
-App: written when the app slices are planned.
+App:
+
+- With no list open, "Create a new list" on Home creates one and opens its add screen. Otherwise each open list on Home can be opened, and has an "Add items" that adds to that list.
+- Tapping a catalogue item adds it, and tapping it again removes it.
+- Enter adds the typed item, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2.
+- A new item shows under Other at once, and under the chosen category after choosing one.
+- A ticked item doesn't show as added on the add screen, and adding it there unticks it on the list.
+- The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place.
+- Removing an item on the list screen offers Undo, which brings it back with its quantity and category.
+- Finishing with everything ticked shows no sheet. Otherwise the sheet lists the unticked items, all selected, and those left selected are on the next list.
+- When several changes to a list fail in a row, one snackbar says so, and its Retry repeats all of them.
 
 ## UI
 
-> **This is a baseline, not a final design.** "Add items" (both tabs) and the catalogue editor are the core of the feature. Their UX is refined further at the start of the app slice, in plan mode, before anything is built. Behavior and Rules are binding on the API slices regardless.
+- **Home card ("Shopping"):** the open lists, newest first. Each shows its name, or its creation date without one, and its item count, with two actions: **Open** and **Add items**, which goes straight to the add screen.
+  - With no list open, the card has only "Create a new list", which goes straight to the new list's add screen.
+  - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
+- **List screen:** the items grouped by category, "Add items" and "Finish shopping". Categories without items are hidden.
+  - An empty list says so and offers "Add items".
+  - Finish shopping isn't offered for an empty list. In the sheet, it's disabled while nothing is ticked and every item is still selected, because it would change nothing.
+- **Add screen:** as under [Adding items](#adding-items). Items are full-width rows rather than chips, because the quantity stepper needs the space. This is worth another look once it has been used on a phone.
+  - With an empty catalogue, it says that the items added will show up there the next time.
+- Loading, errors and being offline look as in [app-shell.md](app-shell.md#ui).
 
-- **Home card ("Shopping"):** lists the active lists, with each one's name and item count. Tapping a list opens it. "New list" is always shown, even when lists already exist. Tapping the card's title opens the Shopping screen.
-- **Shopping screen:** two equal tabs.
-  - **Lists:** the active lists and "New list". A "Past lists" entry at the bottom opens the completed lists, newest first.
-  - **Catalogue:** the catalogue editor.
-- **Catalogue editor:** designed for building the catalogue quickly. It's a separate screen from the picker in "Add items", which is designed for choosing items. Items are grouped by category, and each category has its own add field. The field keeps focus after Enter, so a whole category can be typed in one go. Tapping an item's name renames it in place, and its ⋮ menu has "Move to category" and "Delete". Nothing in the editor changes any list.
-- **List screen:** items grouped by category. If every item is in the same category, as is typical for a hardware-store list, the category headers are hidden. The main action is "Add items", next to "Finish shopping". The ⋮ menu has "Rename" and "Delete list".
-- **Deleting:** removing a list item or a catalogue item happens immediately, with Undo. Deleting a list, active or completed, asks for confirmation first.
-- **Empty states:**
-  - With an empty catalogue, the Catalogue tab of "Add items" says "Your catalogue is empty. Add items your family usually buys", and points to the Type tab.
-  - An empty list shows "Add items".
-  - With no active lists, the Lists tab and the Home card offer "Create a list".
+## Later iterations
+
+Their order is decided after the first has been in use. Until they're built, typos stay in the catalogue.
+
+- **Named lists.** "Create a new list" creates another list while one is open. It's either *groceries* ("Cottage trip"), with categories and the catalogue, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it never joins the catalogue. Both finish like any list. Lists can be renamed and deleted, and deleting asks for confirmation.
+  - **Lists screen:** all open lists, groceries and plain, and "Create a new list".
+  - **Home card:** at most two lists, the newest grocery lists. Plain lists show only on the lists screen. The bottom of the card has one button: "Show all lists" when some open list isn't on the card, whether a third grocery list or a plain one, and "Create a new list" otherwise.
+- **Editing the catalogue:** adding, renaming, recategorising and deleting its items.
+- **Past lists:** a read-only screen of the finished lists.
+- **Frequent items:** what the family buys most often comes first when adding, based on the finished lists.
 
 ## Non-goals
 
-- Searching the catalogue or the picker.
-- Editable or family-specific categories.
-- A category order per store.
-- Units or prices.
-- Reopening a completed list.
-- Showing who ticked what.
+- Units, prices and notes. "Lactose-free milk" is a name.
+- Editable or family-specific categories, and an order per store.
+- Reopening a finished list.
+- Showing who added or ticked what.
 - Integrating with meal planning. Whether and how is decided later.
 - Editing offline, and seeing other members' changes live (see [app-shell.md](app-shell.md)).
 
 ## Open questions
 
-- **"Add items" and catalogue editor UX:** refined when the app slice starts (see [UI](#ui)).
-- **Category set:** the keys and labels above are a first proposal.
+None for the first iteration.
 
 ## Implementation
 
-Not started.
+Not started. The API contract the slices build:
+
+| Endpoint, under `/families/{familyID}` | Purpose |
+| --- | --- |
+| `GET /shopping-lists` | The open lists with their items |
+| `POST /shopping-lists` `{id, name?, kind}` | Create a list |
+| `POST /shopping-lists/{listID}/items` `{id, name, quantity?}` | Add an item |
+| `PATCH /shopping-lists/{listID}/items/{itemID}` `{ticked?, quantity?, category?}` | Change an item |
+| `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
+| `POST /shopping-lists/{listID}/finish` `{boughtItemIds, nextListId}` | Finish a list |
+| `GET /catalogue-items` | The catalogue |
+
+The later iterations only add to it:
+
+- Named lists add `PATCH` and `DELETE /shopping-lists/{listID}`.
+- Editing the catalogue adds `POST /catalogue-items`, and `PATCH` and `DELETE /catalogue-items/{itemID}`.
+- Past lists add an optional status filter with paging. Without it, `GET /shopping-lists` keeps returning only the open lists.
+- Frequent items add a field to catalogue items.
+
+Installed apps rely on these parts, so they have to be right from the start:
+
+- A list's `kind` is `groceries` or `plain`. Its `name` can be null.
+- An item's `category` is never null. Items on plain lists get `other`.
+- The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
+- The tables are `shopping_lists`, `shopping_list_items` and `catalogue_items`. Every write locks the family's row first, as `internal/family` does, so that an item added during a finish can't land in the completed list.
