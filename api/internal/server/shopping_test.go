@@ -6,35 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/family"
-	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
-
-func (s testServer) seedShoppingList(t *testing.T, familyID uuid.UUID, name string) uuid.UUID {
-	t.Helper()
-	listID := uuid.New()
-	_, err := s.queries.CreateShoppingList(t.Context(), db.CreateShoppingListParams{
-		ID: listID, FamilyID: familyID, Kind: shopping.KindGroceries, Name: &name,
-	})
-	if err != nil {
-		t.Fatalf("create shopping list: %v", err)
-	}
-	return listID
-}
-
-func (fixture familyFixture) shoppingListsPath() string {
-	return fixture.familyPath() + "/shopping-lists"
-}
-
-// openShoppingLists returns the family's open lists, read through the API as
-// Alice.
-func (fixture familyFixture) openShoppingLists(t *testing.T) []shoppingListResponse {
-	t.Helper()
-	rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=false", "Alice", nil)
-	checkStatus(t, rec, http.StatusOK)
-	return decode[listShoppingListsResponse](t, rec).ShoppingLists
-}
 
 func TestCreateShoppingList(t *testing.T) {
 	t.Parallel()
@@ -64,13 +37,15 @@ func TestCreateShoppingList(t *testing.T) {
 		}
 	})
 
-	t.Run("creates the list once when repeated with the same id", func(t *testing.T) {
+	t.Run("repeating an id returns the existing list unchanged", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
-		body := map[string]any{"id": uuid.New(), "kind": "groceries"}
+		listID := uuid.New()
 
-		first := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", body)
-		second := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", body)
+		first := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice",
+			map[string]any{"id": listID, "kind": "groceries", "name": "Original"})
+		second := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice",
+			map[string]any{"id": listID, "kind": "plain", "name": "Changed"})
 
 		checkStatus(t, first, http.StatusCreated)
 		checkStatus(t, second, http.StatusCreated)
@@ -118,11 +93,13 @@ func TestCreateShoppingList(t *testing.T) {
 			{"blank name", map[string]any{"id": uuid.New(), "kind": "plain", "name": "  "}, fieldError{Field: "name", Rule: "min"}},
 		}
 		for _, tt := range tests {
-			rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", tt.body)
+			t.Run(tt.name, func(t *testing.T) {
+				rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", tt.body)
 
-			checkStatus(t, rec, http.StatusBadRequest)
-			checkErrorCode(t, rec, "invalid_body")
-			checkDiff(t, tt.name+" fields", []fieldError{tt.want}, decode[errorResponse](t, rec).Error.Fields)
+				checkStatus(t, rec, http.StatusBadRequest)
+				checkErrorCode(t, rec, "invalid_body")
+				checkDiff(t, "fields", []fieldError{tt.want}, decode[errorResponse](t, rec).Error.Fields)
+			})
 		}
 	})
 }
@@ -170,11 +147,20 @@ func TestListShoppingLists(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 
-		for _, query := range []string{"", "?completed=true"} {
-			rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+query, "Alice", nil)
+		tests := []struct {
+			name  string
+			query string
+		}{
+			{"no filter", ""},
+			{"completed lists", "?completed=true"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+tt.query, "Alice", nil)
 
-			checkStatus(t, rec, http.StatusBadRequest)
-			checkErrorCode(t, rec, "invalid_query")
+				checkStatus(t, rec, http.StatusBadRequest)
+				checkErrorCode(t, rec, "invalid_query")
+			})
 		}
 	})
 }
