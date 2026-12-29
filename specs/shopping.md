@@ -162,7 +162,7 @@ None for the first iteration.
 
 ## Implementation
 
-In the API, `internal/shopping` creates lists and reads the open ones, without items so far. The rest isn't built. The API contract the slices build:
+In the API, `internal/shopping` creates lists, reads the open ones and adds items to them. The rest isn't built. The API contract the slices build:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
@@ -187,6 +187,12 @@ Installed apps rely on these parts, so they have to be right from the start:
 - A list's `kind` is `groceries` or `plain`. Its `name` can be null.
 - An item's `category` is never null. Items on plain lists get `other`.
 - The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
+
+A list always includes its items, whether it's open or finished:
+
+- The lists queries are the app's only source for items. A screen picks its list by id from the cached query. The add screen uses the catalogue only for what isn't on the list.
+- There's no `GET /shopping-lists/{listID}/items`, because creating and finishing change a list and its items together. With one cached query, each is one optimistic update, and the shared mutation `scope` keeps an add from overtaking the creation of its list.
+- `GET /shopping-lists/{listID}`, with the same shape, can be added if a list ever has to open without its collection being loaded.
 
 How the data is stored and changed:
 
