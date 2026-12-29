@@ -79,6 +79,25 @@ func (q *Queries) CreateShoppingListItem(ctx context.Context, arg CreateShopping
 	return i, err
 }
 
+const deleteShoppingListItem = `-- name: DeleteShoppingListItem :execrows
+DELETE FROM shopping_list_items
+WHERE family_id = $1 AND list_id = $2 AND id = $3
+`
+
+type DeleteShoppingListItemParams struct {
+	FamilyID uuid.UUID
+	ListID   uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) DeleteShoppingListItem(ctx context.Context, arg DeleteShoppingListItemParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteShoppingListItem, arg.FamilyID, arg.ListID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getShoppingList = `-- name: GetShoppingList :one
 SELECT id, family_id, kind, name, created_at, updated_at, completed_at FROM shopping_lists
 WHERE family_id = $1 AND id = $2
@@ -231,6 +250,53 @@ func (q *Queries) LockOpenShoppingList(ctx context.Context, arg LockOpenShopping
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const updateShoppingListItem = `-- name: UpdateShoppingListItem :one
+UPDATE shopping_list_items
+SET name = coalesce($1, name),
+    category = coalesce($2, category),
+    quantity = coalesce($3, quantity),
+    ticked = coalesce($4, ticked),
+    updated_at = now()
+WHERE family_id = $5 AND list_id = $6 AND id = $7
+RETURNING id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at
+`
+
+type UpdateShoppingListItemParams struct {
+	Name     *string
+	Category *string
+	Quantity *int32
+	Ticked   *bool
+	FamilyID uuid.UUID
+	ListID   uuid.UUID
+	ID       uuid.UUID
+}
+
+// A null argument leaves its column as it is.
+func (q *Queries) UpdateShoppingListItem(ctx context.Context, arg UpdateShoppingListItemParams) (ShoppingListItem, error) {
+	row := q.db.QueryRow(ctx, updateShoppingListItem,
+		arg.Name,
+		arg.Category,
+		arg.Quantity,
+		arg.Ticked,
+		arg.FamilyID,
+		arg.ListID,
+		arg.ID,
+	)
+	var i ShoppingListItem
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.ListID,
+		&i.Name,
+		&i.Category,
+		&i.Quantity,
+		&i.Ticked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

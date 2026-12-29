@@ -13,7 +13,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Sign-in | [sign-in.md](sign-in.md) | built |
 | Families, members and invites | [families.md](families.md) | built |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
-| Shopping | [shopping.md](shopping.md) | in progress: the API creates and lists shopping lists and adds items; the rest not |
+| Shopping | [shopping.md](shopping.md) | in progress: the API creates and lists shopping lists, and adds, changes and removes items; the rest not |
 
 Unrefined ideas go in [ideas.md](ideas.md).
 
@@ -24,7 +24,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
 1. **Shopping, first iteration**: grocery lists without names, and suggestions from what the family has bought before ([shopping.md](shopping.md))
    - [x] API: create and read lists (`shopping_lists` and `internal/shopping`)
    - [x] API: add items, and return them with the lists (`shopping_list_items`)
-   - [ ] API: change and remove items
+   - [x] API: change and remove items
    - [ ] API: create a list with items, and complete a list
    - [ ] API: suggest items from the family's earlier lists
    - [ ] App: merge the failure snackbars of changes to the same data into one

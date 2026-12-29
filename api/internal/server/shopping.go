@@ -121,7 +121,7 @@ type createShoppingListItemRequest struct {
 	// ID lets the app show the item before the response arrives, and retry.
 	ID       uuid.UUID `json:"id" validate:"required"`
 	Name     string    `json:"name" mod:"trim" validate:"required,max=100"`
-	Category *string   `json:"category" validate:"omitempty,oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other"`
+	Category *string   `json:"category" validate:"omitempty,shopping_category"`
 	Quantity *int32    `json:"quantity" validate:"omitempty,min=1,max=99"`
 }
 
@@ -150,5 +150,72 @@ func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler 
 			return err
 		}
 		return writeJSON(w, http.StatusCreated, shoppingListItemEnvelope{ShoppingListItem: newShoppingListItemResponse(item)})
+	}
+}
+
+func shoppingListItemIDFromPath(r *http.Request) (uuid.UUID, error) {
+	itemID, err := uuid.Parse(r.PathValue("itemID"))
+	if err != nil {
+		return uuid.UUID{}, shopping.ErrItemNotFound
+	}
+	return itemID, nil
+}
+
+// A field that is null or left out stays as it is.
+type patchShoppingListItemRequest struct {
+	Name     *string `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
+	Category *string `json:"category" validate:"omitempty,shopping_category"`
+	Quantity *int32  `json:"quantity" validate:"omitempty,min=1,max=99"`
+	Ticked   *bool   `json:"ticked"`
+}
+
+func handlePatchShoppingListItem(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		itemID, err := shoppingListItemIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		var req patchShoppingListItemRequest
+		if err := decodeAndValidateRequest(w, r, &req); err != nil {
+			return err
+		}
+
+		item, err := shoppingService.ChangeItem(ctx, actor, listID, itemID, shopping.ItemChanges{
+			Name:     req.Name,
+			Category: req.Category,
+			Quantity: req.Quantity,
+			Ticked:   req.Ticked,
+		})
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusOK, shoppingListItemEnvelope{ShoppingListItem: newShoppingListItemResponse(item)})
+	}
+}
+
+func handleDeleteShoppingListItem(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		itemID, err := shoppingListItemIDFromPath(r)
+		if err != nil {
+			return err
+		}
+
+		if err := shoppingService.RemoveItem(ctx, actor, listID, itemID); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
 	}
 }

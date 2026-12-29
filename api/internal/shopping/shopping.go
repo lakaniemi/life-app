@@ -33,8 +33,13 @@ const (
 var (
 	// ErrListNotFound also covers completed lists, which can't be changed.
 	ErrListNotFound = errors.New("shopping list not found")
+	// ErrItemNotFound also covers items that are on another list.
+	ErrItemNotFound = errors.New("shopping list item not found")
 	// ErrIDTaken means that the ID the caller chose is used by something else.
 	ErrIDTaken = errors.New("the id is already in use")
+	// ErrNameTaken means that renaming an item would give two items on a list
+	// the same name, ignoring case.
+	ErrNameTaken = errors.New("another item on the list has this name")
 )
 
 // Service creates, reads and changes shopping lists.
