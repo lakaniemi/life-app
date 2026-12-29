@@ -119,3 +119,16 @@ func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.
 	}
 	return listsWithItems, nil
 }
+
+// lockOpenList locks the list until the transaction ends. See the package doc
+// for why every change to a list starts with it.
+func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) error {
+	_, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrListNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock shopping list: %w", err)
+	}
+	return nil
+}
