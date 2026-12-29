@@ -6,12 +6,9 @@
 //
 // # Concurrency
 //
-// Every change to an existing list or its items first locks the list's row
-// (lockOpenList), so changes to one list run one at a time. Without that, an
-// item could be added to a list that someone is completing, and be lost in it.
-// A call that waited for the lock finds no open list if the list was completed
-// meanwhile: under Read Committed, Postgres checks the WHERE clause again on
-// the row's new version.
+// Every change to an existing list or its items first calls lockOpenList, so
+// that none lands in a list that has just been completed. Postgres checks the
+// query's WHERE clause again after waiting for the lock.
 package shopping
 
 import (
@@ -32,8 +29,6 @@ const (
 	KindPlain     = "plain"
 )
 
-// Errors that callers distinguish with errors.Is. Anything else is an
-// internal failure.
 var (
 	// ErrListNotFound also covers completed lists, which can't be changed.
 	ErrListNotFound = errors.New("shopping list not found")
@@ -98,7 +93,6 @@ func (s *Service) ListOpen(ctx context.Context, actor db.FamilyMember) ([]ListWi
 	return s.withItems(ctx, actor.FamilyID, lists)
 }
 
-// withItems returns the family's lists with their items, in the given order.
 func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.ShoppingList) ([]ListWithItems, error) {
 	listIDs := make([]uuid.UUID, len(lists))
 	for i, list := range lists {

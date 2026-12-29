@@ -104,8 +104,7 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 	}
 }
 
-// shoppingListIDFromPath parses the path's {listID}. A malformed ID can't name
-// a list, so it's reported as not found.
+// A malformed ID can't name a list, so it's reported as not found.
 func shoppingListIDFromPath(r *http.Request) (uuid.UUID, error) {
 	listID, err := uuid.Parse(r.PathValue("listID"))
 	if err != nil {
@@ -114,19 +113,16 @@ func shoppingListIDFromPath(r *http.Request) (uuid.UUID, error) {
 	return listID, nil
 }
 
-// shoppingListItemEnvelope is the body of responses that return a single item.
 type shoppingListItemEnvelope struct {
 	ShoppingListItem shoppingListItemResponse `json:"shoppingListItem"`
 }
 
 type createShoppingListItemRequest struct {
 	// ID lets the app show the item before the response arrives, and retry.
-	ID   uuid.UUID `json:"id" validate:"required"`
-	Name string    `json:"name" mod:"trim" validate:"required,max=100"`
-	// Category is "other" when not given.
-	Category *string `json:"category" validate:"omitempty,oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other"`
-	// Quantity is 1 when not given.
-	Quantity *int32 `json:"quantity" validate:"omitempty,min=1,max=99"`
+	ID       uuid.UUID `json:"id" validate:"required"`
+	Name     string    `json:"name" mod:"trim" validate:"required,max=100"`
+	Category *string   `json:"category" validate:"omitempty,oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other"`
+	Quantity *int32    `json:"quantity" validate:"omitempty,min=1,max=99"`
 }
 
 func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler {

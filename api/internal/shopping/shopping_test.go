@@ -11,10 +11,8 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
-// TestConcurrentAddsOfOneName catches a missing list lock. Without it, two
-// members who add the same name at the same time both find it missing from the
-// list, and the second insert fails on the unique index. Timing decides
-// whether the two calls overlap, so the test repeats on a new list each round.
+// Without the list lock, the second insert fails on the unique index. Timing
+// decides whether the two calls overlap, so the test repeats.
 func TestConcurrentAddsOfOneName(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
@@ -32,7 +30,6 @@ func TestConcurrentAddsOfOneName(t *testing.T) {
 			t.Fatalf("create list: %v", err)
 		}
 
-		// Each goroutine writes only its own elements, so these need no mutex.
 		items := make([]db.ShoppingListItem, 2)
 		errs := make([]error, 2)
 		var adds sync.WaitGroup
