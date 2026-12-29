@@ -30,12 +30,7 @@ type NewItem struct {
 // ErrIDTaken if a different item has the ID.
 func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
 	var added db.ShoppingListItem
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		txQueries := s.queries.WithTx(tx)
-		if err := lockOpenList(ctx, txQueries, actor.FamilyID, listID); err != nil {
-			return err
-		}
-
+	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
 		existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
 			FamilyID: actor.FamilyID, ListID: listID, Name: item.Name,
 		})

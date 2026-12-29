@@ -6,9 +6,10 @@
 //
 // # Concurrency
 //
-// Every change to an existing list or its items first calls lockOpenList, so
-// that none lands in a list that has just been completed. Postgres checks the
-// query's WHERE clause again after waiting for the lock.
+// Every change to an existing list or its items runs in withOpenList, which
+// locks the list first, so that none lands in a list that has just been
+// completed. Postgres checks the query's WHERE clause again after waiting for
+// the lock.
 package shopping
 
 import (
@@ -114,8 +115,19 @@ func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.
 	return listsWithItems, nil
 }
 
-// lockOpenList locks the list until the transaction ends. See the package doc
-// for why every change to a list starts with it.
+// withOpenList runs fn in a transaction that holds the list's lock, and commits
+// if fn returns nil. It returns ErrListNotFound if the family has no such open
+// list. Inside fn, use txQueries: s.queries would run outside the transaction.
+func (s *Service) withOpenList(ctx context.Context, familyID, listID uuid.UUID, fn func(txQueries *db.Queries) error) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		txQueries := s.queries.WithTx(tx)
+		if err := lockOpenList(ctx, txQueries, familyID, listID); err != nil {
+			return err
+		}
+		return fn(txQueries)
+	})
+}
+
 func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) error {
 	_, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
 	if errors.Is(err, pgx.ErrNoRows) {
