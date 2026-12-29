@@ -16,15 +16,6 @@ type AuthNonce struct {
 	ExpiresAt time.Time
 }
 
-type CatalogueItem struct {
-	ID        uuid.UUID
-	FamilyID  uuid.UUID
-	Name      string
-	Category  string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
 type Family struct {
 	ID        uuid.UUID
 	Name      string

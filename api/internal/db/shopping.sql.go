@@ -11,24 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const addCatalogueItemIfAbsent = `-- name: AddCatalogueItemIfAbsent :exec
-INSERT INTO catalogue_items (family_id, name, category)
-VALUES ($1, $2, $3)
-ON CONFLICT (family_id, lower(name)) DO NOTHING
-`
-
-type AddCatalogueItemIfAbsentParams struct {
-	FamilyID uuid.UUID
-	Name     string
-	Category string
-}
-
-// Leaves an existing item, and its category, as it is.
-func (q *Queries) AddCatalogueItemIfAbsent(ctx context.Context, arg AddCatalogueItemIfAbsentParams) error {
-	_, err := q.db.Exec(ctx, addCatalogueItemIfAbsent, arg.FamilyID, arg.Name, arg.Category)
-	return err
-}
-
 const createShoppingList = `-- name: CreateShoppingList :execrows
 INSERT INTO shopping_lists (id, family_id, kind, name)
 VALUES ($1, $2, $3, $4)
@@ -91,30 +73,6 @@ func (q *Queries) CreateShoppingListItem(ctx context.Context, arg CreateShopping
 		&i.Category,
 		&i.Quantity,
 		&i.Ticked,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getCatalogueItemByName = `-- name: GetCatalogueItemByName :one
-SELECT id, family_id, name, category, created_at, updated_at FROM catalogue_items
-WHERE family_id = $1 AND lower(name) = lower($2)
-`
-
-type GetCatalogueItemByNameParams struct {
-	FamilyID uuid.UUID
-	Name     string
-}
-
-func (q *Queries) GetCatalogueItemByName(ctx context.Context, arg GetCatalogueItemByNameParams) (CatalogueItem, error) {
-	row := q.db.QueryRow(ctx, getCatalogueItemByName, arg.FamilyID, arg.Name)
-	var i CatalogueItem
-	err := row.Scan(
-		&i.ID,
-		&i.FamilyID,
-		&i.Name,
-		&i.Category,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

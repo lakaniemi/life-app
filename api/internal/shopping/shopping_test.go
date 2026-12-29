@@ -15,9 +15,6 @@ import (
 // members who add the same name at the same time both find it missing from the
 // list, and the second insert fails on the unique index. Timing decides
 // whether the two calls overlap, so the test repeats on a new list each round.
-//
-// The list is plain because on a grocery list the calls would also wait for
-// each other in the catalogue, which hides a missing lock.
 func TestConcurrentAddsOfOneName(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
@@ -31,7 +28,7 @@ func TestConcurrentAddsOfOneName(t *testing.T) {
 
 	for round := range 20 {
 		listID := uuid.New()
-		if _, err := shoppingService.CreateList(ctx, actor, listID, shopping.KindPlain, nil); err != nil {
+		if _, err := shoppingService.CreateList(ctx, actor, listID, shopping.KindGroceries, nil); err != nil {
 			t.Fatalf("create list: %v", err)
 		}
 
@@ -41,7 +38,9 @@ func TestConcurrentAddsOfOneName(t *testing.T) {
 		var adds sync.WaitGroup
 		for i := range items {
 			adds.Go(func() {
-				items[i], errs[i] = shoppingService.AddItem(ctx, actor, listID, uuid.New(), "Nails", 1)
+				items[i], errs[i] = shoppingService.AddItem(ctx, actor, listID, shopping.NewItem{
+					ID: uuid.New(), Name: "Milk", Category: shopping.CategoryOther, Quantity: 1,
+				})
 			})
 		}
 		adds.Wait()

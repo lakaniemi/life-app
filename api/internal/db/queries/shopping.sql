@@ -35,13 +35,3 @@ INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantit
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
-
--- name: AddCatalogueItemIfAbsent :exec
--- Leaves an existing item, and its category, as it is.
-INSERT INTO catalogue_items (family_id, name, category)
-VALUES ($1, $2, $3)
-ON CONFLICT (family_id, lower(name)) DO NOTHING;
-
--- name: GetCatalogueItemByName :one
-SELECT * FROM catalogue_items
-WHERE family_id = $1 AND lower(name) = lower(sqlc.arg(name));

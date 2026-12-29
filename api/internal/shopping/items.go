@@ -14,27 +14,30 @@ import (
 // CategoryOther is the category of items that haven't been given one.
 const CategoryOther = "other"
 
-// AddItem adds an item to an open list of the actor's family. Names are
-// compared ignoring case. If the name is already on the list, it returns that
-// item, with its own ID, and changes nothing. That also makes the call safe to
-// retry.
-//
-// On a grocery list, a new item takes its name and category from the family's
-// catalogue, and joins the catalogue if it isn't there.
+// NewItem is an item to add to a list.
+type NewItem struct {
+	ID       uuid.UUID
+	Name     string
+	Category string
+	Quantity int32
+}
+
+// AddItem adds an item to an open list of the actor's family. If the name is
+// already on the list, ignoring case, it returns that item, with its own ID,
+// and changes nothing. That also makes the call safe to retry.
 //
 // It returns ErrListNotFound if the family has no such open list, and
 // ErrIDTaken if a different item has the ID.
-func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID, itemID uuid.UUID, name string, quantity int32) (db.ShoppingListItem, error) {
+func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
 	var added db.ShoppingListItem
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		txQueries := s.queries.WithTx(tx)
-		list, err := lockOpenList(ctx, txQueries, actor.FamilyID, listID)
-		if err != nil {
+		if err := lockOpenList(ctx, txQueries, actor.FamilyID, listID); err != nil {
 			return err
 		}
 
 		existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
-			FamilyID: actor.FamilyID, ListID: listID, Name: name,
+			FamilyID: actor.FamilyID, ListID: listID, Name: item.Name,
 		})
 		if err == nil {
 			added = existing
@@ -44,21 +47,13 @@ func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID, it
 			return fmt.Errorf("get shopping list item by name: %w", err)
 		}
 
-		category := CategoryOther
-		if list.Kind == KindGroceries {
-			catalogueItem, err := findOrAddCatalogueItem(ctx, txQueries, actor.FamilyID, name)
-			if err != nil {
-				return err
-			}
-			name, category = catalogueItem.Name, catalogueItem.Category
-		}
 		added, err = txQueries.CreateShoppingListItem(ctx, db.CreateShoppingListItemParams{
-			ID:       itemID,
+			ID:       item.ID,
 			FamilyID: actor.FamilyID,
 			ListID:   listID,
-			Name:     name,
-			Category: category,
-			Quantity: quantity,
+			Name:     item.Name,
+			Category: item.Category,
+			Quantity: item.Quantity,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrIDTaken
@@ -76,27 +71,13 @@ func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID, it
 
 // lockOpenList locks the list until the transaction ends. See the package doc
 // for why every change to a list starts with it.
-func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) (db.ShoppingList, error) {
-	list, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
+func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) error {
+	_, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return db.ShoppingList{}, ErrListNotFound
+		return ErrListNotFound
 	}
 	if err != nil {
-		return db.ShoppingList{}, fmt.Errorf("lock shopping list: %w", err)
+		return fmt.Errorf("lock shopping list: %w", err)
 	}
-	return list, nil
-}
-
-func findOrAddCatalogueItem(ctx context.Context, txQueries *db.Queries, familyID uuid.UUID, name string) (db.CatalogueItem, error) {
-	err := txQueries.AddCatalogueItemIfAbsent(ctx, db.AddCatalogueItemIfAbsentParams{
-		FamilyID: familyID, Name: name, Category: CategoryOther,
-	})
-	if err != nil {
-		return db.CatalogueItem{}, fmt.Errorf("add catalogue item: %w", err)
-	}
-	catalogueItem, err := txQueries.GetCatalogueItemByName(ctx, db.GetCatalogueItemByNameParams{FamilyID: familyID, Name: name})
-	if err != nil {
-		return db.CatalogueItem{}, fmt.Errorf("get catalogue item by name: %w", err)
-	}
-	return catalogueItem, nil
+	return nil
 }

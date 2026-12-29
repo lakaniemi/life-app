@@ -123,6 +123,8 @@ type createShoppingListItemRequest struct {
 	// ID lets the app show the item before the response arrives, and retry.
 	ID   uuid.UUID `json:"id" validate:"required"`
 	Name string    `json:"name" mod:"trim" validate:"required,max=100"`
+	// Category is "other" when not given.
+	Category *string `json:"category" validate:"omitempty,oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other"`
 	// Quantity is 1 when not given.
 	Quantity *int32 `json:"quantity" validate:"omitempty,min=1,max=99"`
 }
@@ -139,12 +141,15 @@ func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler 
 		if err := decodeAndValidateRequest(w, r, &req); err != nil {
 			return err
 		}
-		quantity := int32(1)
+		newItem := shopping.NewItem{ID: req.ID, Name: req.Name, Category: shopping.CategoryOther, Quantity: 1}
+		if req.Category != nil {
+			newItem.Category = *req.Category
+		}
 		if req.Quantity != nil {
-			quantity = *req.Quantity
+			newItem.Quantity = *req.Quantity
 		}
 
-		item, err := shoppingService.AddItem(ctx, actor, listID, req.ID, req.Name, quantity)
+		item, err := shoppingService.AddItem(ctx, actor, listID, newItem)
 		if err != nil {
 			return err
 		}

@@ -12,9 +12,6 @@
 // A call that waited for the lock finds no open list if the list was completed
 // meanwhile: under Read Committed, Postgres checks the WHERE clause again on
 // the row's new version.
-//
-// A change that also touches the catalogue locks the list first, so that two
-// changes can't wait for each other.
 package shopping
 
 import (

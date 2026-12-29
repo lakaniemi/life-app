@@ -169,16 +169,6 @@ func (s testServer) seedShoppingListItem(t *testing.T, familyID, listID uuid.UUI
 	return itemID
 }
 
-func (s testServer) seedCatalogueItem(t *testing.T, familyID uuid.UUID, name, category string) {
-	t.Helper()
-	err := s.queries.AddCatalogueItemIfAbsent(t.Context(), db.AddCatalogueItemIfAbsentParams{
-		FamilyID: familyID, Name: name, Category: category,
-	})
-	if err != nil {
-		t.Fatalf("add catalogue item: %v", err)
-	}
-}
-
 type seededUser struct {
 	db.User
 	token string
