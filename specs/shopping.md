@@ -45,7 +45,7 @@ One screen, with a text field above the catalogue, which is grouped by category:
 - A name that's already in the catalogue, ignoring case, uses the catalogue's name and category.
 - **A new item** goes under Other at once, and a row of category buttons for it appears below the field. Choosing one is optional, and typing can go on without it. The choice is remembered in the catalogue.
 - Every change is saved immediately. There's nothing to confirm when leaving the screen.
-- **A ticked item counts as not on the list here,** and adding it unticks it. Otherwise, when nobody finished the last trip, everything bought then would look already added.
+- A ticked item is still on the list, so it shows as added here too.
 
 ### Shopping
 
@@ -89,7 +89,7 @@ A fixed set, in the order of a typical walk through the store:
 1. Shopping data belongs to the family. Every route answers 404 to non-members, as in [families.md](families.md). All members have the same rights, and nothing is admin-only.
 2. A category must be one of the fixed keys. Any other value gets 400.
 3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is from 1 to 99, and 1 when not given.
-4. Item names are unique within a list, and within the catalogue, ignoring case. Adding a name that's already on the list isn't an error: a ticked item is unticked and gets the new quantity, and an unticked one stays as it is. The answer is the existing item, with its own id.
+4. Item names are unique within a list, and within the catalogue, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id.
 5. An item added to a grocery list joins the catalogue unless it's there already, and takes its category from there. A new one gets `other`.
 6. Changing the category of an item on a grocery list changes it in the catalogue too, in one transaction. Removing an item from a list doesn't remove it from the catalogue.
 7. Each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
@@ -103,7 +103,7 @@ API:
 
 - Any member can create a list, and list the open ones with their items. Several can be open, and changing one leaves the others as they are. Creating a list again with the same id creates it once.
 - Any member can add, tick, untick, change and remove items.
-- Adding a name that's already on the list, ignoring case, adds no second item. It unticks the item if it was ticked. Case is ignored for letters such as Ä and Ö too.
+- Adding a name that's already on the list, ignoring case, adds no second item and leaves the existing one as it is. Case is ignored for letters such as Ä and Ö too.
 - An added item is in the catalogue afterwards. A known name gets the catalogue's name and category, and a new one gets `other`.
 - Changing an item's category on a grocery list changes the catalogue's. An unknown category gets 400.
 - Finishing with every item ticked completes the list and creates no new one. Otherwise the unticked items move to a new list, except those reported as bought.
@@ -118,7 +118,6 @@ App:
 - Tapping a catalogue item adds it, and tapping it again removes it.
 - Enter adds the typed item, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2.
 - A new item shows under Other at once, and under the chosen category after choosing one.
-- A ticked item doesn't show as added on the add screen, and adding it there unticks it on the list.
 - The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place.
 - Removing an item on the list screen offers Undo, which brings it back with its quantity and category.
 - Finishing with everything ticked shows no sheet. Otherwise the sheet lists the unticked items, all selected, and those left selected are on the next list.

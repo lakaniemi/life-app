@@ -36,12 +36,6 @@ VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
--- name: UntickShoppingListItem :one
-UPDATE shopping_list_items
-SET ticked = false, quantity = $3, updated_at = now()
-WHERE family_id = $1 AND id = $2
-RETURNING *;
-
 -- name: AddCatalogueItemIfAbsent :exec
 -- Leaves an existing item, and its category, as it is.
 INSERT INTO catalogue_items (family_id, name, category)

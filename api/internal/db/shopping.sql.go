@@ -276,33 +276,3 @@ func (q *Queries) LockOpenShoppingList(ctx context.Context, arg LockOpenShopping
 	)
 	return i, err
 }
-
-const untickShoppingListItem = `-- name: UntickShoppingListItem :one
-UPDATE shopping_list_items
-SET ticked = false, quantity = $3, updated_at = now()
-WHERE family_id = $1 AND id = $2
-RETURNING id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at
-`
-
-type UntickShoppingListItemParams struct {
-	FamilyID uuid.UUID
-	ID       uuid.UUID
-	Quantity int32
-}
-
-func (q *Queries) UntickShoppingListItem(ctx context.Context, arg UntickShoppingListItemParams) (ShoppingListItem, error) {
-	row := q.db.QueryRow(ctx, untickShoppingListItem, arg.FamilyID, arg.ID, arg.Quantity)
-	var i ShoppingListItem
-	err := row.Scan(
-		&i.ID,
-		&i.FamilyID,
-		&i.ListID,
-		&i.Name,
-		&i.Category,
-		&i.Quantity,
-		&i.Ticked,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}

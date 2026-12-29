@@ -16,8 +16,8 @@ const CategoryOther = "other"
 
 // AddItem adds an item to an open list of the actor's family. Names are
 // compared ignoring case. If the name is already on the list, it returns that
-// item, with its own ID: a ticked one is unticked and gets the quantity, and
-// an unticked one stays as it is. That also makes the call safe to retry.
+// item, with its own ID, and changes nothing. That also makes the call safe to
+// retry.
 //
 // On a grocery list, a new item takes its name and category from the family's
 // catalogue, and joins the catalogue if it isn't there.
@@ -37,8 +37,8 @@ func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID, it
 			FamilyID: actor.FamilyID, ListID: listID, Name: name,
 		})
 		if err == nil {
-			added, err = untickItem(ctx, txQueries, existing, quantity)
-			return err
+			added = existing
+			return nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("get shopping list item by name: %w", err)
@@ -85,21 +85,6 @@ func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID u
 		return db.ShoppingList{}, fmt.Errorf("lock shopping list: %w", err)
 	}
 	return list, nil
-}
-
-// untickItem unticks a ticked item and sets its quantity. An unticked item is
-// returned as it is.
-func untickItem(ctx context.Context, txQueries *db.Queries, item db.ShoppingListItem, quantity int32) (db.ShoppingListItem, error) {
-	if !item.Ticked {
-		return item, nil
-	}
-	unticked, err := txQueries.UntickShoppingListItem(ctx, db.UntickShoppingListItemParams{
-		FamilyID: item.FamilyID, ID: item.ID, Quantity: quantity,
-	})
-	if err != nil {
-		return db.ShoppingListItem{}, fmt.Errorf("untick shopping list item: %w", err)
-	}
-	return unticked, nil
 }
 
 func findOrAddCatalogueItem(ctx context.Context, txQueries *db.Queries, familyID uuid.UUID, name string) (db.CatalogueItem, error) {

@@ -148,22 +148,6 @@ func TestCreateShoppingListItem(t *testing.T) {
 		checkDiff(t, "list", []shoppingListItemResponse{added}, fixture.openShoppingLists(t)[0].Items)
 	})
 
-	t.Run("adding a ticked item unticks it and sets its quantity", func(t *testing.T) {
-		t.Parallel()
-		fixture := newFamilyFixture(t, family.RoleMember)
-		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
-		itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
-		_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_list_items SET ticked = true WHERE id = $1", itemID)
-		if err != nil {
-			t.Fatalf("tick item: %v", err)
-		}
-
-		item := fixture.addShoppingListItem(t, listID, map[string]any{"id": uuid.New(), "name": "milk", "quantity": 3})
-
-		checkDiff(t, "item", shoppingListItemResponse{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 3}, item)
-		checkDiff(t, "list", []shoppingListItemResponse{item}, fixture.openShoppingLists(t)[0].Items)
-	})
-
 	t.Run("an item joins the catalogue, which names it on the next list", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
