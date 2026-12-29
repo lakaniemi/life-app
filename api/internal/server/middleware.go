@@ -208,7 +208,7 @@ func newRequireAuth(logger *slog.Logger, authService *auth.Service) middleware {
 	}
 }
 
-// familyMembershipFrom returns the actor to pass to family.Service.
+// familyMembershipFrom returns the actor to pass to the domain services.
 func familyMembershipFrom(ctx context.Context) db.FamilyMember {
 	membership, ok := ctx.Value(familyMembershipKey{}).(db.FamilyMember)
 	if !ok {

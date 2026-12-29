@@ -7,6 +7,7 @@ import (
 
 	"github.com/lakaniemi/life-app/api/internal/auth"
 	"github.com/lakaniemi/life-app/api/internal/family"
+	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
 // apiHandler returns its errors instead of writing error responses. It may
@@ -55,6 +56,7 @@ var domainErrors = []struct {
 	{family.ErrSoleAdmin, http.StatusConflict, "sole_admin"},
 	{family.ErrSoleMember, http.StatusConflict, "sole_member"},
 	{family.ErrIDTaken, http.StatusConflict, "id_taken"},
+	{shopping.ErrIDTaken, http.StatusConflict, "id_taken"},
 	{auth.ErrInvalidIDToken, http.StatusUnauthorized, "invalid_id_token"},
 	{auth.ErrInvalidNonce, http.StatusUnauthorized, "invalid_nonce"},
 }

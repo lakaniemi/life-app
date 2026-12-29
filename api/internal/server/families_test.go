@@ -37,6 +37,8 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		{http.MethodPatch, memberPath, map[string]any{"role": "admin"}, true},
 		{http.MethodDelete, memberPath, nil, true},
 		{http.MethodPost, familyPath + "/invites", nil, true},
+		{http.MethodPost, familyPath + "/shopping-lists", map[string]any{"id": uuid.New(), "kind": "groceries"}, true},
+		{http.MethodGet, familyPath + "/shopping-lists?completed=false", nil, true},
 		{http.MethodGet, "/invites/" + token, nil, false},
 		{http.MethodPost, "/invites/" + token + "/accept", nil, false},
 	}
