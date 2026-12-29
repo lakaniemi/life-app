@@ -1,6 +1,6 @@
 # Shopping
 
-Status: specified
+Status: in progress
 
 ## Why
 
@@ -162,11 +162,11 @@ None for the first iteration.
 
 ## Implementation
 
-Not started. The API contract the slices build:
+In the API, `internal/shopping` creates lists and reads the open ones, without items so far. The rest isn't built. The API contract the slices build:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
-| `GET /shopping-lists` | The open lists with their items |
+| `GET /shopping-lists?completed=false` | The open lists with their items |
 | `POST /shopping-lists` `{id, name?, kind}` | Create a list |
 | `POST /shopping-lists/{listID}/items` `{id, name, quantity?}` | Add an item |
 | `PATCH /shopping-lists/{listID}/items/{itemID}` `{ticked?, quantity?, category?}` | Change an item |
@@ -178,12 +178,18 @@ The later iterations only add to it:
 
 - Named lists add `PATCH` and `DELETE /shopping-lists/{listID}`.
 - Editing the catalogue adds `POST /catalogue-items`, and `PATCH` and `DELETE /catalogue-items/{itemID}`.
-- Past lists add an optional status filter with paging. Without it, `GET /shopping-lists` keeps returning only the open lists.
+- Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
 - Frequent items add a field to catalogue items.
 
 Installed apps rely on these parts, so they have to be right from the start:
 
+- `GET /shopping-lists` is paged whatever the filter. Its `nextPageToken` is null on the last page, and always null until Past lists: all open lists come as one page.
 - A list's `kind` is `groceries` or `plain`. Its `name` can be null.
 - An item's `category` is never null. Items on plain lists get `other`.
 - The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
-- The tables are `shopping_lists`, `shopping_list_items` and `catalogue_items`. Every write locks the family's row first, as `internal/family` does, so that an item added during a finish can't land in the completed list.
+
+How the data is stored and changed:
+
+- The tables are `shopping_lists`, `shopping_list_items` and `catalogue_items`.
+- Every change to an existing list or its items first reads the open list with `FOR UPDATE`, so that an item added during a finish can't land in the completed list. A change that also touches the catalogue locks the list first. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.
