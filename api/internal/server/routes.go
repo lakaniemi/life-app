@@ -9,6 +9,7 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/auth"
 	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/family"
+	"github.com/lakaniemi/life-app/api/internal/shopping"
 	"github.com/lakaniemi/life-app/api/internal/user"
 )
 
@@ -16,6 +17,7 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 	queries := db.New(pool)
 	authService := auth.NewService(logger, queries, verifier)
 	familyService := family.NewService(logger, pool)
+	shoppingService := shopping.NewService(queries)
 	userService := user.NewService(queries)
 
 	requireAuth := newRequireAuth(logger, authService)
@@ -51,6 +53,11 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleDeleteFamilyMember(familyService)))
 	mux.Handle("POST /families/{familyID}/invites",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleCreateInvite(familyService)))
+
+	mux.Handle("POST /families/{familyID}/shopping-lists",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handleCreateShoppingList(shoppingService)))
+	mux.Handle("GET /families/{familyID}/shopping-lists",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handleListShoppingLists(shoppingService)))
 
 	// Invitees aren't members yet, so these aren't under /families/{familyID}.
 	mux.Handle("GET /invites/{token}",

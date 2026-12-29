@@ -23,6 +23,7 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/dbtest"
 	"github.com/lakaniemi/life-app/api/internal/family"
+	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
 // fakeVerifier accepts exactly the ID tokens in its map, standing in for
@@ -141,6 +142,19 @@ func (s testServer) seedInvite(t *testing.T, familyID uuid.UUID, expiresAt time.
 	return token
 }
 
+// seedShoppingList creates an open grocery list and returns its ID.
+func (s testServer) seedShoppingList(t *testing.T, familyID uuid.UUID, name string) uuid.UUID {
+	t.Helper()
+	listID := uuid.New()
+	_, err := s.queries.CreateShoppingList(t.Context(), db.CreateShoppingListParams{
+		ID: listID, FamilyID: familyID, Kind: shopping.KindGroceries, Name: &name,
+	})
+	if err != nil {
+		t.Fatalf("create shopping list: %v", err)
+	}
+	return listID
+}
+
 type seededUser struct {
 	db.User
 	token string
@@ -197,6 +211,19 @@ func (fixture familyFixture) memberRoles(t *testing.T, as string) map[string]str
 		roles[member.Name] = member.Role
 	}
 	return roles
+}
+
+func (fixture familyFixture) shoppingListsPath() string {
+	return fixture.familyPath() + "/shopping-lists"
+}
+
+// openShoppingLists returns the family's open lists, read through the API as
+// Alice.
+func (fixture familyFixture) openShoppingLists(t *testing.T) []shoppingListResponse {
+	t.Helper()
+	rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=false", "Alice", nil)
+	checkStatus(t, rec, http.StatusOK)
+	return decode[listShoppingListsResponse](t, rec).ShoppingLists
 }
 
 // decode parses the response body as T. It reads the body without consuming
