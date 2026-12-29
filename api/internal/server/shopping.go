@@ -60,9 +60,9 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		actor := familyMembershipFrom(ctx)
-		// Rejected rather than ignored, so that completed lists and an
-		// unfiltered request can be supported later without changing what
-		// installed apps get.
+		// TODO: remove once the completed query param is actually handled.
+		// Until then, other values are rejected rather than ignored, so that
+		// supporting them doesn't change what installed apps get.
 		if r.URL.Query().Get("completed") != "false" {
 			return newAPIError(http.StatusBadRequest, "invalid_query", "only completed=false is supported")
 		}
@@ -73,7 +73,7 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 		}
 		return writeJSON(w, http.StatusOK, listShoppingListsResponse{
 			ShoppingLists: mapSlice(lists, newShoppingListResponse),
-			// TODO: return a real token when Past lists adds paging.
+			// TODO: return a real token when paging is actually added.
 			NextPageToken: nil,
 		})
 	}
