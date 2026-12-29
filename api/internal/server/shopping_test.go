@@ -104,6 +104,195 @@ func TestCreateShoppingList(t *testing.T) {
 	})
 }
 
+func TestCreateShoppingListItem(t *testing.T) {
+	t.Parallel()
+
+	t.Run("any member adds items to a list", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		otherListID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		milkID, breadID := uuid.New(), uuid.New()
+
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListItemsPath(listID), "Bob",
+			map[string]any{"id": milkID, "name": " Milk ", "quantity": 2})
+
+		checkStatus(t, rec, http.StatusCreated)
+		checkBody(t, rec, map[string]any{"shoppingListItem": map[string]any{
+			"id": milkID.String(), "name": "Milk", "category": "other", "quantity": 2.0, "ticked": false,
+		}})
+
+		bread := fixture.addShoppingListItem(t, listID, map[string]any{"id": breadID, "name": "Bread"})
+
+		checkDiff(t, "item without a quantity", shoppingListItemResponse{ID: breadID, Name: "Bread", Category: "other", Quantity: 1}, bread)
+		milk := decode[shoppingListItemEnvelope](t, rec).ShoppingListItem
+		lists := fixture.openShoppingLists(t)
+		checkDiff(t, "list", []shoppingListItemResponse{milk, bread}, lists[0].Items)
+		if lists[1].ID != otherListID || len(lists[1].Items) != 0 {
+			t.Errorf("other list = %+v, want it empty", lists[1])
+		}
+	})
+
+	t.Run("adding a name again returns the item already on the list", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		request := map[string]any{"id": uuid.New(), "name": "Äyriäinen", "quantity": 2}
+
+		added := fixture.addShoppingListItem(t, listID, request)
+		retried := fixture.addShoppingListItem(t, listID, request)
+		duplicate := fixture.addShoppingListItem(t, listID, map[string]any{"id": uuid.New(), "name": "äYRIÄINEN", "quantity": 5})
+
+		checkDiff(t, "retried item", added, retried)
+		checkDiff(t, "duplicate item", added, duplicate)
+		checkDiff(t, "list", []shoppingListItemResponse{added}, fixture.openShoppingLists(t)[0].Items)
+	})
+
+	t.Run("adding a ticked item unticks it and sets its quantity", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+		_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_list_items SET ticked = true WHERE id = $1", itemID)
+		if err != nil {
+			t.Fatalf("tick item: %v", err)
+		}
+
+		item := fixture.addShoppingListItem(t, listID, map[string]any{"id": uuid.New(), "name": "milk", "quantity": 3})
+
+		checkDiff(t, "item", shoppingListItemResponse{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 3}, item)
+		checkDiff(t, "list", []shoppingListItemResponse{item}, fixture.openShoppingLists(t)[0].Items)
+	})
+
+	t.Run("an item joins the catalogue, which names it on the next list", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		firstID := fixture.server.seedShoppingList(t, fixture.family.ID, "First")
+		secondID := fixture.server.seedShoppingList(t, fixture.family.ID, "Second")
+
+		fixture.addShoppingListItem(t, firstID, map[string]any{"id": uuid.New(), "name": "Milk"})
+		item := fixture.addShoppingListItem(t, secondID, map[string]any{"id": uuid.New(), "name": "MILK"})
+
+		if item.Name != "Milk" {
+			t.Errorf("name = %q, want the catalogue's %q", item.Name, "Milk")
+		}
+	})
+
+	t.Run("takes the category from the family's own catalogue", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		fixture.server.seedCatalogueItem(t, fixture.family.ID, "Milk", "dairy")
+		fixture.server.seedCatalogueItem(t, joneses.ID, "BREAD", "bread")
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+
+		milk := fixture.addShoppingListItem(t, listID, map[string]any{"id": uuid.New(), "name": "milk"})
+		bread := fixture.addShoppingListItem(t, listID, map[string]any{"id": uuid.New(), "name": "Bread"})
+
+		checkDiff(t, "known item", shoppingListItemResponse{ID: milk.ID, Name: "Milk", Category: "dairy", Quantity: 1}, milk)
+		checkDiff(t, "item only another family knows", shoppingListItemResponse{ID: bread.ID, Name: "Bread", Category: "other", Quantity: 1}, bread)
+	})
+
+	t.Run("a plain list doesn't use the catalogue", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		fixture.server.seedCatalogueItem(t, fixture.family.ID, "Milk", "dairy")
+		groceriesID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		plainID := uuid.New()
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", map[string]any{"id": plainID, "kind": "plain"})
+		checkStatus(t, rec, http.StatusCreated)
+
+		milk := fixture.addShoppingListItem(t, plainID, map[string]any{"id": uuid.New(), "name": "milk"})
+		fixture.addShoppingListItem(t, plainID, map[string]any{"id": uuid.New(), "name": "NAILS"})
+		nails := fixture.addShoppingListItem(t, groceriesID, map[string]any{"id": uuid.New(), "name": "Nails"})
+
+		checkDiff(t, "item on the plain list", shoppingListItemResponse{ID: milk.ID, Name: "milk", Category: "other", Quantity: 1}, milk)
+		if nails.Name != "Nails" {
+			t.Errorf("name on the grocery list = %q, want %q: the plain list's item joined the catalogue", nails.Name, "Nails")
+		}
+	})
+
+	t.Run("a different item's id is taken", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListItemsPath(listID), "Alice",
+			map[string]any{"id": itemID, "name": "Bread"})
+
+		checkStatus(t, rec, http.StatusConflict)
+		checkErrorCode(t, rec, "id_taken")
+		want := []shoppingListItemResponse{{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 2}}
+		checkDiff(t, "list", want, fixture.openShoppingLists(t)[0].Items)
+	})
+
+	t.Run("only the family's open lists are found", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		otherFamilysID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
+		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
+		_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_lists SET completed_at = now() WHERE id = $1", completedID)
+		if err != nil {
+			t.Fatalf("complete list: %v", err)
+		}
+
+		tests := []struct {
+			name   string
+			listID string
+		}{
+			{"unknown", uuid.NewString()},
+			{"malformed", "not-a-uuid"},
+			{"another family's", otherFamilysID.String()},
+			{"completed", completedID.String()},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath()+"/"+tt.listID+"/items", "Alice",
+					map[string]any{"id": uuid.New(), "name": "Milk"})
+
+				checkStatus(t, rec, http.StatusNotFound)
+				checkErrorCode(t, rec, "not_found")
+			})
+		}
+
+		// Neither list can be read as Alice, so this asks the database.
+		var itemCount int
+		if err := fixture.server.pool.QueryRow(t.Context(), "SELECT count(*) FROM shopping_list_items").Scan(&itemCount); err != nil {
+			t.Fatalf("count items: %v", err)
+		}
+		if itemCount != 0 {
+			t.Errorf("%d items were added, want none", itemCount)
+		}
+	})
+
+	t.Run("rejects invalid bodies", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+
+		tests := []struct {
+			name string
+			body map[string]any
+			want fieldError
+		}{
+			{"missing id", map[string]any{"name": "Milk"}, fieldError{Field: "id", Rule: "required"}},
+			{"blank name", map[string]any{"id": uuid.New(), "name": "  "}, fieldError{Field: "name", Rule: "required"}},
+			{"zero quantity", map[string]any{"id": uuid.New(), "name": "Milk", "quantity": 0}, fieldError{Field: "quantity", Rule: "min"}},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				rec := fixture.do(t, http.MethodPost, fixture.shoppingListItemsPath(listID), "Alice", tt.body)
+
+				checkStatus(t, rec, http.StatusBadRequest)
+				checkErrorCode(t, rec, "invalid_body")
+				checkDiff(t, "fields", []fieldError{tt.want}, decode[errorResponse](t, rec).Error.Fields)
+			})
+		}
+	})
+}
+
 func TestListShoppingLists(t *testing.T) {
 	t.Parallel()
 

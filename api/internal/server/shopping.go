@@ -103,3 +103,51 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 		})
 	}
 }
+
+// shoppingListIDFromPath parses the path's {listID}. A malformed ID can't name
+// a list, so it's reported as not found.
+func shoppingListIDFromPath(r *http.Request) (uuid.UUID, error) {
+	listID, err := uuid.Parse(r.PathValue("listID"))
+	if err != nil {
+		return uuid.UUID{}, shopping.ErrListNotFound
+	}
+	return listID, nil
+}
+
+// shoppingListItemEnvelope is the body of responses that return a single item.
+type shoppingListItemEnvelope struct {
+	ShoppingListItem shoppingListItemResponse `json:"shoppingListItem"`
+}
+
+type createShoppingListItemRequest struct {
+	// ID lets the app show the item before the response arrives, and retry.
+	ID   uuid.UUID `json:"id" validate:"required"`
+	Name string    `json:"name" mod:"trim" validate:"required,max=100"`
+	// Quantity is 1 when not given.
+	Quantity *int32 `json:"quantity" validate:"omitempty,min=1,max=99"`
+}
+
+func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		var req createShoppingListItemRequest
+		if err := decodeAndValidateRequest(w, r, &req); err != nil {
+			return err
+		}
+		quantity := int32(1)
+		if req.Quantity != nil {
+			quantity = *req.Quantity
+		}
+
+		item, err := shoppingService.AddItem(ctx, actor, listID, req.ID, req.Name, quantity)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusCreated, shoppingListItemEnvelope{ShoppingListItem: newShoppingListItemResponse(item)})
+	}
+}

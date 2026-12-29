@@ -3,6 +3,18 @@
 // Methods take the caller's family membership (the actor), as returned by
 // family.Service.Membership, and act on the actor's family only. All members
 // have the same rights, so there are no role checks.
+//
+// # Concurrency
+//
+// Every change to an existing list or its items first locks the list's row
+// (lockOpenList), so changes to one list run one at a time. Without that, an
+// item could be added to a list that someone is completing, and be lost in it.
+// A call that waited for the lock finds no open list if the list was completed
+// meanwhile: under Read Committed, Postgres checks the WHERE clause again on
+// the row's new version.
+//
+// A change that also touches the catalogue locks the list first, so that two
+// changes can't wait for each other.
 package shopping
 
 import (
@@ -12,6 +24,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lakaniemi/life-app/api/internal/db"
 )
@@ -22,17 +35,24 @@ const (
 	KindPlain     = "plain"
 )
 
-// ErrIDTaken means that the ID the caller chose is used by something else.
-var ErrIDTaken = errors.New("the id is already in use")
+// Errors that callers distinguish with errors.Is. Anything else is an
+// internal failure.
+var (
+	// ErrListNotFound also covers completed lists, which can't be changed.
+	ErrListNotFound = errors.New("shopping list not found")
+	// ErrIDTaken means that the ID the caller chose is used by something else.
+	ErrIDTaken = errors.New("the id is already in use")
+)
 
 // Service creates, reads and changes shopping lists.
 type Service struct {
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-// NewService returns a Service that stores shopping lists through queries.
-func NewService(queries *db.Queries) *Service {
-	return &Service{queries: queries}
+// NewService returns a Service that stores shopping lists in pool's database.
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{pool: pool, queries: db.New(pool)}
 }
 
 // ListWithItems is a shopping list and its items, in the order they were
