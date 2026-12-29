@@ -10,15 +10,40 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
-type shoppingListResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Kind      string    `json:"kind"`
-	Name      *string   `json:"name"`
-	CreatedAt time.Time `json:"createdAt"`
+type shoppingListItemResponse struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Category string    `json:"category"`
+	Quantity int32     `json:"quantity"`
+	Ticked   bool      `json:"ticked"`
 }
 
-func newShoppingListResponse(list db.ShoppingList) shoppingListResponse {
-	return shoppingListResponse{ID: list.ID, Kind: list.Kind, Name: list.Name, CreatedAt: list.CreatedAt}
+func newShoppingListItemResponse(item db.ShoppingListItem) shoppingListItemResponse {
+	return shoppingListItemResponse{
+		ID:       item.ID,
+		Name:     item.Name,
+		Category: item.Category,
+		Quantity: item.Quantity,
+		Ticked:   item.Ticked,
+	}
+}
+
+type shoppingListResponse struct {
+	ID        uuid.UUID                  `json:"id"`
+	Kind      string                     `json:"kind"`
+	Name      *string                    `json:"name"`
+	CreatedAt time.Time                  `json:"createdAt"`
+	Items     []shoppingListItemResponse `json:"items"`
+}
+
+func newShoppingListResponse(list shopping.ListWithItems) shoppingListResponse {
+	return shoppingListResponse{
+		ID:        list.ID,
+		Kind:      list.Kind,
+		Name:      list.Name,
+		CreatedAt: list.CreatedAt,
+		Items:     mapSlice(list.Items, newShoppingListItemResponse),
+	}
 }
 
 // shoppingListEnvelope is the body of responses that return a single list.

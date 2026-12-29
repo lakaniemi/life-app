@@ -22,7 +22,7 @@ func TestCreateShoppingList(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusCreated)
 		checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
-			"id": unnamedID.String(), "kind": "groceries", "name": nil, "createdAt": anyTimestamp,
+			"id": unnamedID.String(), "kind": "groceries", "name": nil, "createdAt": anyTimestamp, "items": []any{},
 		}})
 
 		rec = fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Bob",
@@ -30,7 +30,7 @@ func TestCreateShoppingList(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusCreated)
 		checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
-			"id": namedID.String(), "kind": "plain", "name": "Hardware store", "createdAt": anyTimestamp,
+			"id": namedID.String(), "kind": "plain", "name": "Hardware store", "createdAt": anyTimestamp, "items": []any{},
 		}})
 		if lists := fixture.openShoppingLists(t); len(lists) != 2 {
 			t.Errorf("open lists = %+v, want both", lists)
@@ -73,7 +73,7 @@ func TestCreateShoppingList(t *testing.T) {
 		checkStatus(t, rec, http.StatusOK)
 		checkBody(t, rec, map[string]any{
 			"shoppingLists": []any{
-				map[string]any{"id": listID.String(), "kind": "groceries", "name": "Party", "createdAt": anyTimestamp},
+				map[string]any{"id": listID.String(), "kind": "groceries", "name": "Party", "createdAt": anyTimestamp, "items": []any{}},
 			},
 			"nextPageToken": nil,
 		})
@@ -107,12 +107,15 @@ func TestCreateShoppingList(t *testing.T) {
 func TestListShoppingLists(t *testing.T) {
 	t.Parallel()
 
-	t.Run("lists the family's open lists, newest first", func(t *testing.T) {
+	t.Run("lists the family's open lists, newest first, with their items", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 		olderID := fixture.server.seedShoppingList(t, fixture.family.ID, "Older")
 		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
 		newerID := fixture.server.seedShoppingList(t, fixture.family.ID, "Newer")
+		milkID := fixture.server.seedShoppingListItem(t, fixture.family.ID, newerID, "Milk")
+		eggsID := fixture.server.seedShoppingListItem(t, fixture.family.ID, olderID, "Eggs")
+		breadID := fixture.server.seedShoppingListItem(t, fixture.family.ID, newerID, "Bread")
 		// Someone else's list, which must not be listed.
 		joneses := fixture.server.seedFamily(t, "Joneses")
 		fixture.server.seedShoppingList(t, joneses.ID, "Party")
@@ -126,8 +129,13 @@ func TestListShoppingLists(t *testing.T) {
 		checkStatus(t, rec, http.StatusOK)
 		checkBody(t, rec, map[string]any{
 			"shoppingLists": []any{
-				map[string]any{"id": newerID.String(), "kind": "groceries", "name": "Newer", "createdAt": anyTimestamp},
-				map[string]any{"id": olderID.String(), "kind": "groceries", "name": "Older", "createdAt": anyTimestamp},
+				map[string]any{"id": newerID.String(), "kind": "groceries", "name": "Newer", "createdAt": anyTimestamp, "items": []any{
+					map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
+					map[string]any{"id": breadID.String(), "name": "Bread", "category": "dairy", "quantity": 2.0, "ticked": false},
+				}},
+				map[string]any{"id": olderID.String(), "kind": "groceries", "name": "Older", "createdAt": anyTimestamp, "items": []any{
+					map[string]any{"id": eggsID.String(), "name": "Eggs", "category": "dairy", "quantity": 2.0, "ticked": false},
+				}},
 			},
 			"nextPageToken": nil,
 		})
