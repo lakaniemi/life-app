@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuthNonce struct {
@@ -43,6 +44,16 @@ type Session struct {
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
 	LastUsedAt time.Time
+}
+
+type ShoppingList struct {
+	ID          uuid.UUID
+	FamilyID    uuid.UUID
+	Kind        string
+	Name        *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	CompletedAt pgtype.Timestamptz
 }
 
 type User struct {
