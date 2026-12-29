@@ -24,7 +24,8 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
 1. **Shopping, first iteration**: grocery lists without names, and suggestions from what the family has bought before ([shopping.md](shopping.md))
    - [x] API: create and read lists (`shopping_lists` and `internal/shopping`)
    - [x] API: add items, and return them with the lists (`shopping_list_items`)
-   - [ ] API: change and remove items, and finish a list
+   - [ ] API: change and remove items
+   - [ ] API: create a list with items, and complete a list
    - [ ] API: suggest items from the family's earlier lists
    - [ ] App: merge the failure snackbars of changes to the same data into one
    - [ ] App: the list screen, with ticking

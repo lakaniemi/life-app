@@ -55,9 +55,12 @@ One screen, with a text field above the suggestions, which are grouped by catego
 ### Finishing
 
 - **Finish shopping** closes the list. If every item is ticked, it closes at once.
-- Otherwise a sheet asks "Still need these?" and lists the unticked items, all selected. The user deselects those that were bought but not ticked. The selected ones start the next list, and dismissing the sheet cancels finishing.
-- An item that someone else adds while the sheet is open also moves to the next list.
-- Finished lists are kept as history, although no screen shows them yet.
+- Otherwise the app asks what to do with the unticked items. Those still needed are copied to a new list. How it asks is an [open question](#open-questions).
+- The finished list stays as it was, so it also shows what wasn't bought. Finished lists are kept as history, although no screen shows them yet.
+
+### Editing while someone shops
+
+A list is either open or finished. There's no state in between for a list that's being shopped, so it can be edited at any time. An edit during a trip can look odd to the shopper: items appear or disappear when the screen reloads, and an item added again after it was ticked stays ticked. That's accepted, because someone who needs something mid-trip calls or sends a message.
 
 ### Categories
 
@@ -92,10 +95,10 @@ A fixed set, in the order of a typical walk through the store:
 4. Item names are unique within a list, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id.
 5. An item's category is `other` when not given. The app sends the category of the suggestion it adds.
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
-7. Each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
-8. Finishing takes the ids of the items that were bought but not ticked. It ticks them, completes the list and moves the items that are still unticked to a new list with the same name and kind, in one transaction. If nothing is ticked, it changes nothing.
-9. A completed list is closed. Its items can't be changed, and adding to it gets 404.
-10. Creating a list, adding an item and finishing can be repeated safely. An id that's already used for something else gets 409 `id_taken`.
+7. A new list can be created with items. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
+8. Finishing marks the list completed and does nothing else. The app creates the next list itself, with the items that are still needed, before it completes the old one.
+9. A completed list is closed. Its items can't be changed, and adding to it gets 404. It can't be reopened.
+10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`.
 
 ## Acceptance criteria
 
@@ -106,9 +109,8 @@ API:
 - Adding a name that's already on the list, ignoring case, adds no second item and leaves the existing one as it is. Case is ignored for letters such as Ä and Ö too.
 - An added item has the given category, and `other` without one. An unknown category gets 400.
 - An added item is among the suggestions afterwards, once, with the category it has on the newest list it's on. Another family's items and those on plain lists aren't.
-- Finishing with every item ticked completes the list and creates no new one. Otherwise the unticked items move to a new list, except those reported as bought.
-- Finishing with nothing ticked or reported as bought changes nothing. Finishing again changes nothing.
-- An item added while someone finishes the list is on an open list or the add fails. It's never lost in the completed one.
+- A list can be created with items, which are all on it or, if one is invalid, no list is created. Creating it again with the same id changes nothing.
+- Completing a list leaves its items as they are and creates no other list. Completing it again changes nothing.
 - A completed list isn't among the open ones, and any change to it or its items gets 404.
 - A non-member gets 404 on every shopping route.
 
@@ -120,7 +122,7 @@ App:
 - A new item shows under Other at once, and under the chosen category after choosing one.
 - The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place.
 - Removing an item on the list screen offers Undo, which brings it back with its quantity and category.
-- Finishing with everything ticked shows no sheet. Otherwise the sheet lists the unticked items, all selected, and those left selected are on the next list.
+- Finishing with everything ticked asks nothing and creates no new list. Otherwise the app asks, and the items still needed are on a new list, unticked, with the same quantities and categories.
 - When several changes to a list fail in a row, one snackbar says so, and its Retry repeats all of them.
 
 ## UI
@@ -128,9 +130,9 @@ App:
 - **Home card ("Shopping"):** the open lists, newest first. Each shows its name, or its creation date without one, and its item count, with two actions: **Open** and **Add items**, which goes straight to the add screen.
   - With no list open, the card has only "Create a new list", which goes straight to the new list's add screen.
   - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
-- **List screen:** the items grouped by category, "Add items" and "Finish shopping". Categories without items are hidden.
+- **List screen:** the items grouped by category, "Add items" and "Finish shopping". Categories without items are hidden. In the store, it should be free of clutter.
   - An empty list says so and offers "Add items".
-  - Finish shopping isn't offered for an empty list. In the sheet, it's disabled while nothing is ticked and every item is still selected, because it would change nothing.
+  - Finish shopping isn't offered while nothing is ticked, because the new list would be the same as the old one.
 - **Add screen:** as under [Adding items](#adding-items). Items are full-width rows rather than chips, because the quantity stepper needs the space. This is worth another look once it has been used on a phone.
   - Without suggestions, it says that the items added will show up there the next time.
 - Loading, errors and being offline look as in [app-shell.md](app-shell.md#ui).
@@ -156,7 +158,11 @@ Their order is decided after the first has been in use.
 
 ## Open questions
 
-None for the first iteration.
+These concern only the app, and are decided when its screens are built:
+
+- **How finishing asks about unticked items.** Either a sheet, "Still need these?", with the unticked items selected, where the user deselects those that were bought but not ticked. Or a simple confirmation, "3 items aren't ticked. Move them to a new list?", where the user cancels and ticks what was forgotten.
+- **How the list screen stays free of clutter,** and how the user gets from it to adding and editing.
+- **What Home offers for a list that's being shopped:** whether it still has "Add items", and whether it shows progress ("5 of 12 ticked").
 
 ## Implementation
 
@@ -165,16 +171,16 @@ In the API, `internal/shopping` creates lists, reads the open ones and adds item
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
 | `GET /shopping-lists?completed=false` | The open lists with their items |
-| `POST /shopping-lists` `{id, name?, kind}` | Create a list |
+| `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` (not built yet) are as when adding one |
+| `PATCH /shopping-lists/{listID}` `{completed: true}` | Finish a list |
 | `POST /shopping-lists/{listID}/items` `{id, name, category?, quantity?}` | Add an item |
 | `PATCH /shopping-lists/{listID}/items/{itemID}` `{ticked?, quantity?, category?}` | Change an item |
 | `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
-| `POST /shopping-lists/{listID}/finish` `{boughtItemIds, nextListId}` | Finish a list |
 | `GET /shopping-item-suggestions` | The suggestions |
 
 The later iterations only add to it:
 
-- Named lists add `PATCH` and `DELETE /shopping-lists/{listID}`.
+- Named lists add `name` to `PATCH /shopping-lists/{listID}`, and `DELETE /shopping-lists/{listID}`.
 - Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
 
 Installed apps rely on these parts, so they have to be right from the start:
@@ -190,8 +196,14 @@ A list always includes its items, whether it's open or finished:
 - There's no `GET /shopping-lists/{listID}/items`, because creating and finishing change a list and its items together. With one cached query, each is one optimistic update, and the shared mutation `scope` keeps an add from overtaking the creation of its list.
 - `GET /shopping-lists/{listID}`, with the same shape, can be added if a list ever has to open without its collection being loaded.
 
+Finishing is two general requests rather than an endpoint of its own. The app creates the next list with the items still needed, if there are any, and then completes the old one:
+
+- What happens to the unticked items is then the app's decision, and can change without changing the API.
+- In this order, a failure loses nothing: at worst both lists are open, and Retry completes the old one.
+- An item that someone adds between the app reading the list and completing it stays on the finished list. That's rare enough to accept.
+
 How the data is stored and changed:
 
 - The tables are `shopping_lists` and `shopping_list_items`. The suggestions are a query on them. A stored catalogue was left out, because its names and categories would have to be kept in sync with the lists. It can still be added later, starting from the items on the lists.
-- Every change to an existing list or its items first reads the open list with `FOR UPDATE`, so that an item added during a finish can't land in the completed list. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Every change to an existing list or its items first reads the open list with `FOR UPDATE`, so that changes to one list run one at a time and none lands in a list that has just been completed. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
 - Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.
