@@ -275,7 +275,6 @@ type UpdateShoppingListItemParams struct {
 	ID       uuid.UUID
 }
 
-// A null argument leaves its column as it is.
 func (q *Queries) UpdateShoppingListItem(ctx context.Context, arg UpdateShoppingListItemParams) (ShoppingListItem, error) {
 	row := q.db.QueryRow(ctx, updateShoppingListItem,
 		arg.Name,

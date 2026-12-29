@@ -37,7 +37,6 @@ ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
 -- name: UpdateShoppingListItem :one
--- A null argument leaves its column as it is.
 UPDATE shopping_list_items
 SET name = coalesce(sqlc.narg(name), name),
     category = coalesce(sqlc.narg(category), category),

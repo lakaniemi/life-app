@@ -161,7 +161,6 @@ func shoppingListItemIDFromPath(r *http.Request) (uuid.UUID, error) {
 	return itemID, nil
 }
 
-// A field that is null or left out stays as it is.
 type patchShoppingListItemRequest struct {
 	Name     *string `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
 	Category *string `json:"category" validate:"omitempty,shopping_category"`
