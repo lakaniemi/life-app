@@ -122,7 +122,7 @@ type createShoppingListItemRequest struct {
 	ID       uuid.UUID `json:"id" validate:"required"`
 	Name     string    `json:"name" mod:"trim" validate:"required,max=100"`
 	Category *string   `json:"category" validate:"omitempty,shopping_category"`
-	Quantity *int32    `json:"quantity" validate:"omitempty,min=1,max=99"`
+	Quantity *int32    `json:"quantity" validate:"omitempty,min=1"`
 }
 
 func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler {
@@ -165,7 +165,7 @@ func shoppingListItemIDFromPath(r *http.Request) (uuid.UUID, error) {
 type patchShoppingListItemRequest struct {
 	Name     *string `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
 	Category *string `json:"category" validate:"omitempty,shopping_category"`
-	Quantity *int32  `json:"quantity" validate:"omitempty,min=1,max=99"`
+	Quantity *int32  `json:"quantity" validate:"omitempty,min=1"`
 	Ticked   *bool   `json:"ticked"`
 }
 

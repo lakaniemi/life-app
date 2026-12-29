@@ -91,7 +91,7 @@ A fixed set, in the order of a typical walk through the store:
 
 1. Shopping data belongs to the family. Every route answers 404 to non-members, as in [families.md](families.md). All members have the same rights, and nothing is admin-only.
 2. A category must be one of the fixed keys. Any other value gets 400.
-3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is from 1 to 99, and 1 when not given.
+3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is at least 1, and 1 when not given. The API sets no maximum; the app can.
 4. Item names are unique within a list, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id. Renaming an item to a name that another item on the list has gets 409 `name_taken` and changes nothing.
 5. An item's category is `other` when not given. The app sends the category of the suggestion it adds.
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
