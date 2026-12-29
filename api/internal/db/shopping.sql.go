@@ -11,6 +11,24 @@ import (
 	"github.com/google/uuid"
 )
 
+const addCatalogueItemIfAbsent = `-- name: AddCatalogueItemIfAbsent :exec
+INSERT INTO catalogue_items (family_id, name, category)
+VALUES ($1, $2, $3)
+ON CONFLICT (family_id, lower(name)) DO NOTHING
+`
+
+type AddCatalogueItemIfAbsentParams struct {
+	FamilyID uuid.UUID
+	Name     string
+	Category string
+}
+
+// Leaves an existing item, and its category, as it is.
+func (q *Queries) AddCatalogueItemIfAbsent(ctx context.Context, arg AddCatalogueItemIfAbsentParams) error {
+	_, err := q.db.Exec(ctx, addCatalogueItemIfAbsent, arg.FamilyID, arg.Name, arg.Category)
+	return err
+}
+
 const createShoppingList = `-- name: CreateShoppingList :execrows
 INSERT INTO shopping_lists (id, family_id, kind, name)
 VALUES ($1, $2, $3, $4)
@@ -38,6 +56,71 @@ func (q *Queries) CreateShoppingList(ctx context.Context, arg CreateShoppingList
 	return result.RowsAffected(), nil
 }
 
+const createShoppingListItem = `-- name: CreateShoppingListItem :one
+INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (id) DO NOTHING
+RETURNING id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at
+`
+
+type CreateShoppingListItemParams struct {
+	ID       uuid.UUID
+	FamilyID uuid.UUID
+	ListID   uuid.UUID
+	Name     string
+	Category string
+	Quantity int32
+}
+
+// Inserts and returns nothing if the id is taken.
+func (q *Queries) CreateShoppingListItem(ctx context.Context, arg CreateShoppingListItemParams) (ShoppingListItem, error) {
+	row := q.db.QueryRow(ctx, createShoppingListItem,
+		arg.ID,
+		arg.FamilyID,
+		arg.ListID,
+		arg.Name,
+		arg.Category,
+		arg.Quantity,
+	)
+	var i ShoppingListItem
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.ListID,
+		&i.Name,
+		&i.Category,
+		&i.Quantity,
+		&i.Ticked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCatalogueItemByName = `-- name: GetCatalogueItemByName :one
+SELECT id, family_id, name, category, created_at, updated_at FROM catalogue_items
+WHERE family_id = $1 AND lower(name) = lower($2)
+`
+
+type GetCatalogueItemByNameParams struct {
+	FamilyID uuid.UUID
+	Name     string
+}
+
+func (q *Queries) GetCatalogueItemByName(ctx context.Context, arg GetCatalogueItemByNameParams) (CatalogueItem, error) {
+	row := q.db.QueryRow(ctx, getCatalogueItemByName, arg.FamilyID, arg.Name)
+	var i CatalogueItem
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.Name,
+		&i.Category,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getShoppingList = `-- name: GetShoppingList :one
 SELECT id, family_id, kind, name, created_at, updated_at, completed_at FROM shopping_lists
 WHERE family_id = $1 AND id = $2
@@ -59,6 +142,34 @@ func (q *Queries) GetShoppingList(ctx context.Context, arg GetShoppingListParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const getShoppingListItemByName = `-- name: GetShoppingListItemByName :one
+SELECT id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at FROM shopping_list_items
+WHERE family_id = $1 AND list_id = $2 AND lower(name) = lower($3)
+`
+
+type GetShoppingListItemByNameParams struct {
+	FamilyID uuid.UUID
+	ListID   uuid.UUID
+	Name     string
+}
+
+func (q *Queries) GetShoppingListItemByName(ctx context.Context, arg GetShoppingListItemByNameParams) (ShoppingListItem, error) {
+	row := q.db.QueryRow(ctx, getShoppingListItemByName, arg.FamilyID, arg.ListID, arg.Name)
+	var i ShoppingListItem
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.ListID,
+		&i.Name,
+		&i.Category,
+		&i.Quantity,
+		&i.Ticked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -95,4 +206,103 @@ func (q *Queries) ListOpenShoppingLists(ctx context.Context, familyID uuid.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const listShoppingListItems = `-- name: ListShoppingListItems :many
+SELECT id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at FROM shopping_list_items
+WHERE family_id = $1 AND list_id = ANY($2::uuid[])
+ORDER BY created_at, id
+`
+
+type ListShoppingListItemsParams struct {
+	FamilyID uuid.UUID
+	ListIds  []uuid.UUID
+}
+
+func (q *Queries) ListShoppingListItems(ctx context.Context, arg ListShoppingListItemsParams) ([]ShoppingListItem, error) {
+	rows, err := q.db.Query(ctx, listShoppingListItems, arg.FamilyID, arg.ListIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ShoppingListItem
+	for rows.Next() {
+		var i ShoppingListItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.FamilyID,
+			&i.ListID,
+			&i.Name,
+			&i.Category,
+			&i.Quantity,
+			&i.Ticked,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockOpenShoppingList = `-- name: LockOpenShoppingList :one
+SELECT id, family_id, kind, name, created_at, updated_at, completed_at FROM shopping_lists
+WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
+FOR UPDATE
+`
+
+type LockOpenShoppingListParams struct {
+	FamilyID uuid.UUID
+	ID       uuid.UUID
+}
+
+// Locks the list's row until the transaction ends, and finds nothing if the
+// list is completed. See the internal/shopping package doc for why.
+func (q *Queries) LockOpenShoppingList(ctx context.Context, arg LockOpenShoppingListParams) (ShoppingList, error) {
+	row := q.db.QueryRow(ctx, lockOpenShoppingList, arg.FamilyID, arg.ID)
+	var i ShoppingList
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.Kind,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const untickShoppingListItem = `-- name: UntickShoppingListItem :one
+UPDATE shopping_list_items
+SET ticked = false, quantity = $3, updated_at = now()
+WHERE family_id = $1 AND id = $2
+RETURNING id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at
+`
+
+type UntickShoppingListItemParams struct {
+	FamilyID uuid.UUID
+	ID       uuid.UUID
+	Quantity int32
+}
+
+func (q *Queries) UntickShoppingListItem(ctx context.Context, arg UntickShoppingListItemParams) (ShoppingListItem, error) {
+	row := q.db.QueryRow(ctx, untickShoppingListItem, arg.FamilyID, arg.ID, arg.Quantity)
+	var i ShoppingListItem
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.ListID,
+		&i.Name,
+		&i.Category,
+		&i.Quantity,
+		&i.Ticked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
