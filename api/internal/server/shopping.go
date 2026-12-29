@@ -10,15 +10,40 @@ import (
 	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
-type shoppingListResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Kind      string    `json:"kind"`
-	Name      *string   `json:"name"`
-	CreatedAt time.Time `json:"createdAt"`
+type shoppingListItemResponse struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Category string    `json:"category"`
+	Quantity int32     `json:"quantity"`
+	Ticked   bool      `json:"ticked"`
 }
 
-func newShoppingListResponse(list db.ShoppingList) shoppingListResponse {
-	return shoppingListResponse{ID: list.ID, Kind: list.Kind, Name: list.Name, CreatedAt: list.CreatedAt}
+func newShoppingListItemResponse(item db.ShoppingListItem) shoppingListItemResponse {
+	return shoppingListItemResponse{
+		ID:       item.ID,
+		Name:     item.Name,
+		Category: item.Category,
+		Quantity: item.Quantity,
+		Ticked:   item.Ticked,
+	}
+}
+
+type shoppingListResponse struct {
+	ID        uuid.UUID                  `json:"id"`
+	Kind      string                     `json:"kind"`
+	Name      *string                    `json:"name"`
+	CreatedAt time.Time                  `json:"createdAt"`
+	Items     []shoppingListItemResponse `json:"items"`
+}
+
+func newShoppingListResponse(list shopping.ListWithItems) shoppingListResponse {
+	return shoppingListResponse{
+		ID:        list.ID,
+		Kind:      list.Kind,
+		Name:      list.Name,
+		CreatedAt: list.CreatedAt,
+		Items:     mapSlice(list.Items, newShoppingListItemResponse),
+	}
 }
 
 // shoppingListEnvelope is the body of responses that return a single list.
@@ -76,5 +101,54 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 			// TODO: return a real token when paging is actually added.
 			NextPageToken: nil,
 		})
+	}
+}
+
+// A malformed ID can't name a list, so it's reported as not found.
+func shoppingListIDFromPath(r *http.Request) (uuid.UUID, error) {
+	listID, err := uuid.Parse(r.PathValue("listID"))
+	if err != nil {
+		return uuid.UUID{}, shopping.ErrListNotFound
+	}
+	return listID, nil
+}
+
+type shoppingListItemEnvelope struct {
+	ShoppingListItem shoppingListItemResponse `json:"shoppingListItem"`
+}
+
+type createShoppingListItemRequest struct {
+	// ID lets the app show the item before the response arrives, and retry.
+	ID       uuid.UUID `json:"id" validate:"required"`
+	Name     string    `json:"name" mod:"trim" validate:"required,max=100"`
+	Category *string   `json:"category" validate:"omitempty,oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other"`
+	Quantity *int32    `json:"quantity" validate:"omitempty,min=1,max=99"`
+}
+
+func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		var req createShoppingListItemRequest
+		if err := decodeAndValidateRequest(w, r, &req); err != nil {
+			return err
+		}
+		newItem := shopping.NewItem{ID: req.ID, Name: req.Name, Category: shopping.CategoryOther, Quantity: 1}
+		if req.Category != nil {
+			newItem.Category = *req.Category
+		}
+		if req.Quantity != nil {
+			newItem.Quantity = *req.Quantity
+		}
+
+		item, err := shoppingService.AddItem(ctx, actor, listID, newItem)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusCreated, shoppingListItemEnvelope{ShoppingListItem: newShoppingListItemResponse(item)})
 	}
 }

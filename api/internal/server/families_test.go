@@ -19,6 +19,7 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 	familyPath := fixture.familyPath()
 	memberPath := fixture.memberPath("Bob")
 	token := fixture.server.seedInvite(t, fixture.family.ID, time.Now().Add(time.Hour))
+	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
 
 	tests := []struct {
 		method string
@@ -39,6 +40,7 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		{http.MethodPost, familyPath + "/invites", nil, true},
 		{http.MethodPost, familyPath + "/shopping-lists", map[string]any{"id": uuid.New(), "kind": "groceries"}, true},
 		{http.MethodGet, familyPath + "/shopping-lists?completed=false", nil, true},
+		{http.MethodPost, familyPath + "/shopping-lists/" + listID.String() + "/items", map[string]any{"id": uuid.New(), "name": "Milk"}, true},
 		{http.MethodGet, "/invites/" + token, nil, false},
 		{http.MethodPost, "/invites/" + token + "/accept", nil, false},
 	}

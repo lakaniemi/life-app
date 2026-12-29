@@ -155,6 +155,20 @@ func (s testServer) seedShoppingList(t *testing.T, familyID uuid.UUID, name stri
 	return listID
 }
 
+// seedShoppingListItem puts an unticked item on the list, with quantity 2 and
+// the category dairy, and returns its ID.
+func (s testServer) seedShoppingListItem(t *testing.T, familyID, listID uuid.UUID, name string) uuid.UUID {
+	t.Helper()
+	itemID := uuid.New()
+	_, err := s.queries.CreateShoppingListItem(t.Context(), db.CreateShoppingListItemParams{
+		ID: itemID, FamilyID: familyID, ListID: listID, Name: name, Category: "dairy", Quantity: 2,
+	})
+	if err != nil {
+		t.Fatalf("create shopping list item: %v", err)
+	}
+	return itemID
+}
+
 type seededUser struct {
 	db.User
 	token string
@@ -215,6 +229,19 @@ func (fixture familyFixture) memberRoles(t *testing.T, as string) map[string]str
 
 func (fixture familyFixture) shoppingListsPath() string {
 	return fixture.familyPath() + "/shopping-lists"
+}
+
+func (fixture familyFixture) shoppingListItemsPath(listID uuid.UUID) string {
+	return fixture.shoppingListsPath() + "/" + listID.String() + "/items"
+}
+
+// addShoppingListItem adds an item through the API as Alice, and returns the
+// item in the response.
+func (fixture familyFixture) addShoppingListItem(t *testing.T, listID uuid.UUID, body map[string]any) shoppingListItemResponse {
+	t.Helper()
+	rec := fixture.do(t, http.MethodPost, fixture.shoppingListItemsPath(listID), "Alice", body)
+	checkStatus(t, rec, http.StatusCreated)
+	return decode[shoppingListItemEnvelope](t, rec).ShoppingListItem
 }
 
 // openShoppingLists returns the family's open lists, read through the API as

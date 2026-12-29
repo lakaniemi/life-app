@@ -56,6 +56,18 @@ type ShoppingList struct {
 	CompletedAt pgtype.Timestamptz
 }
 
+type ShoppingListItem struct {
+	ID        uuid.UUID
+	FamilyID  uuid.UUID
+	ListID    uuid.UUID
+	Name      string
+	Category  string
+	Quantity  int32
+	Ticked    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type User struct {
 	ID        uuid.UUID
 	GoogleSub string
