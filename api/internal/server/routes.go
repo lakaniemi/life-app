@@ -60,6 +60,10 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleListShoppingLists(shoppingService)))
 	mux.Handle("POST /families/{familyID}/shopping-lists/{listID}/items",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleCreateShoppingListItem(shoppingService)))
+	mux.Handle("PATCH /families/{familyID}/shopping-lists/{listID}/items/{itemID}",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handlePatchShoppingListItem(shoppingService)))
+	mux.Handle("DELETE /families/{familyID}/shopping-lists/{listID}/items/{itemID}",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handleDeleteShoppingListItem(shoppingService)))
 
 	// Invitees aren't members yet, so these aren't under /families/{familyID}.
 	mux.Handle("GET /invites/{token}",

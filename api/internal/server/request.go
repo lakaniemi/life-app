@@ -44,6 +44,7 @@ func newValidator() *validator.Validate {
 		}
 		return name
 	})
+	v.RegisterAlias("shopping_category", "oneof=produce bread meat_fish ready_meals dairy dry_goods canned condiments drinks baby household snacks frozen other")
 	return v
 }
 
@@ -67,7 +68,8 @@ func validateRequest(v any) error {
 	}
 	apiErr := newAPIError(http.StatusBadRequest, "invalid_body", "request body failed validation")
 	apiErr.fields = mapSlice(validationErrs, func(fieldErr validator.FieldError) fieldError {
-		return fieldError{Field: fieldErr.Field(), Rule: fieldErr.Tag()}
+		// ActualTag is the rule behind an alias, where Tag is the alias's name.
+		return fieldError{Field: fieldErr.Field(), Rule: fieldErr.ActualTag()}
 	})
 	return apiErr
 }

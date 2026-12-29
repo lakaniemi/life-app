@@ -20,6 +20,8 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 	memberPath := fixture.memberPath("Bob")
 	token := fixture.server.seedInvite(t, fixture.family.ID, time.Now().Add(time.Hour))
 	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+	itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+	itemPath := fixture.shoppingListItemsPath(listID) + "/" + itemID.String()
 
 	tests := []struct {
 		method string
@@ -40,7 +42,9 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		{http.MethodPost, familyPath + "/invites", nil, true},
 		{http.MethodPost, familyPath + "/shopping-lists", map[string]any{"id": uuid.New(), "kind": "groceries"}, true},
 		{http.MethodGet, familyPath + "/shopping-lists?completed=false", nil, true},
-		{http.MethodPost, familyPath + "/shopping-lists/" + listID.String() + "/items", map[string]any{"id": uuid.New(), "name": "Milk"}, true},
+		{http.MethodPost, fixture.shoppingListItemsPath(listID), map[string]any{"id": uuid.New(), "name": "Bread"}, true},
+		{http.MethodPatch, itemPath, map[string]any{"ticked": true}, true},
+		{http.MethodDelete, itemPath, nil, true},
 		{http.MethodGet, "/invites/" + token, nil, false},
 		{http.MethodPost, "/invites/" + token + "/accept", nil, false},
 	}
@@ -72,6 +76,8 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 	// The requests above must not have changed anything.
 	want := map[string]string{"Alice": family.RoleAdmin, "Bob": family.RoleMember}
 	checkDiff(t, "members", want, fixture.memberRoles(t, "Alice"))
+	wantItems := []shoppingListItemResponse{{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 2}}
+	checkDiff(t, "shopping list items", wantItems, fixture.openShoppingLists(t)[0].Items)
 }
 
 func TestCreateFamily(t *testing.T) {

@@ -51,6 +51,7 @@ var domainErrors = []struct {
 	{family.ErrFamilyMemberNotFound, http.StatusNotFound, "not_found"},
 	{family.ErrInviteNotFound, http.StatusNotFound, "not_found"},
 	{shopping.ErrListNotFound, http.StatusNotFound, "not_found"},
+	{shopping.ErrItemNotFound, http.StatusNotFound, "not_found"},
 	{family.ErrForbidden, http.StatusForbidden, "forbidden"},
 	// Rule violations are 409: the request is valid, but the family's current
 	// state doesn't allow it.
@@ -58,6 +59,7 @@ var domainErrors = []struct {
 	{family.ErrSoleMember, http.StatusConflict, "sole_member"},
 	{family.ErrIDTaken, http.StatusConflict, "id_taken"},
 	{shopping.ErrIDTaken, http.StatusConflict, "id_taken"},
+	{shopping.ErrNameTaken, http.StatusConflict, "name_taken"},
 	{auth.ErrInvalidIDToken, http.StatusUnauthorized, "invalid_id_token"},
 	{auth.ErrInvalidNonce, http.StatusUnauthorized, "invalid_nonce"},
 }

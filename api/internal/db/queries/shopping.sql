@@ -35,3 +35,17 @@ INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantit
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
+
+-- name: UpdateShoppingListItem :one
+UPDATE shopping_list_items
+SET name = coalesce(sqlc.narg(name), name),
+    category = coalesce(sqlc.narg(category), category),
+    quantity = coalesce(sqlc.narg(quantity), quantity),
+    ticked = coalesce(sqlc.narg(ticked), ticked),
+    updated_at = now()
+WHERE family_id = sqlc.arg(family_id) AND list_id = sqlc.arg(list_id) AND id = sqlc.arg(id)
+RETURNING *;
+
+-- name: DeleteShoppingListItem :execrows
+DELETE FROM shopping_list_items
+WHERE family_id = $1 AND list_id = $2 AND id = $3;

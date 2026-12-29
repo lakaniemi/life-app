@@ -91,21 +91,22 @@ A fixed set, in the order of a typical walk through the store:
 
 1. Shopping data belongs to the family. Every route answers 404 to non-members, as in [families.md](families.md). All members have the same rights, and nothing is admin-only.
 2. A category must be one of the fixed keys. Any other value gets 400.
-3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is from 1 to 99, and 1 when not given.
-4. Item names are unique within a list, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id.
+3. Names are trimmed and required, and at most 100 characters. A list's name is optional. A quantity is at least 1, and 1 when not given. The API sets no maximum; the app can.
+4. Item names are unique within a list, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id. Renaming an item to a name that another item on the list has gets 409 `name_taken` and changes nothing.
 5. An item's category is `other` when not given. The app sends the category of the suggestion it adds.
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
 7. A new list can be created with items. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
 8. Finishing marks the list completed and does nothing else. The app creates the next list itself, with the items that are still needed, before it completes the old one.
 9. A completed list is closed. Its items can't be changed, and adding to it gets 404. It can't be reopened.
-10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`.
+10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
 
 ## Acceptance criteria
 
 API:
 
 - Any member can create a list, and list the open ones with their items. Several can be open, and changing one leaves the others as they are. Creating a list again with the same id creates it once.
-- Any member can add, tick, untick, change and remove items.
+- Any member can add, tick, untick, change and remove items. A change leaves what it doesn't mention as it is.
+- An item can be renamed, but not to the name of another item on the list, ignoring case.
 - Adding a name that's already on the list, ignoring case, adds no second item and leaves the existing one as it is. Case is ignored for letters such as Ä and Ö too.
 - An added item has the given category, and `other` without one. An unknown category gets 400.
 - An added item is among the suggestions afterwards, once, with the category it has on the newest list it's on. Another family's items and those on plain lists aren't.
@@ -166,7 +167,7 @@ These concern only the app, and are decided when its screens are built:
 
 ## Implementation
 
-In the API, `internal/shopping` creates lists, reads the open ones and adds items to them. The rest isn't built. The API contract the slices build:
+In the API, `internal/shopping` creates lists, reads the open ones, and adds, changes and removes their items. The rest isn't built. The API contract the slices build:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
@@ -174,7 +175,7 @@ In the API, `internal/shopping` creates lists, reads the open ones and adds item
 | `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` (not built yet) are as when adding one |
 | `PATCH /shopping-lists/{listID}` `{completed: true}` | Finish a list |
 | `POST /shopping-lists/{listID}/items` `{id, name, category?, quantity?}` | Add an item |
-| `PATCH /shopping-lists/{listID}/items/{itemID}` `{ticked?, quantity?, category?}` | Change an item |
+| `PATCH /shopping-lists/{listID}/items/{itemID}` `{name?, ticked?, quantity?, category?}` | Change an item |
 | `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
 | `GET /shopping-item-suggestions` | The suggestions |
 
