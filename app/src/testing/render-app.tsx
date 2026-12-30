@@ -12,13 +12,14 @@ import CreateFamilyRoute from "@/app/create-family";
 import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
 import ScanInviteRoute from "@/app/scan-invite";
+import ShoppingListRoute from "@/app/shopping-lists/[listId]";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys, type Family } from "@/features/families/api";
 import { appQueryClient, resetAppShell } from "@/testing/mock-app-shell";
 
 // For navigation tests: the real root layout and router, with the real family
-// setup and invite routes. The other screens are a line of text. The test file
-// needs the `jest.mock` lines listed in mock-app-shell.tsx.
+// setup, invite and shopping list routes. The other screens are a line of
+// text. The test file needs the `jest.mock` lines listed in mock-app-shell.tsx.
 
 const urlListeners = new Set<(event: { url: string }) => void>();
 
@@ -56,6 +57,7 @@ export const renderApp = (initialUrl: string) =>
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
       invite: () => <Text>Invite</Text>,
+      "shopping-lists/[listId]": ShoppingListRoute,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },
     { initialUrl },

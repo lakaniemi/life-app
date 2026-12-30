@@ -55,7 +55,7 @@ Covered by the tests in `app/src/features/session/` (the account panel), `app/sr
 Every screen uses the same states:
 
 - **Loading:** a progress indicator, only when nothing has been loaded before. Reloads in the background show nothing.
-- **Empty:** an illustration or icon, a title, a short explanation and, where it makes sense, the action that fills it ("Create your first list"). Each feature's spec words its own.
+- **Empty:** an illustration or icon, a title and, where they help, a short explanation and the action that fills it ("Create your first list"). Each feature's spec words its own.
 - **Error, with nothing to show:** a message and **Retry**.
 - **Offline, with nothing to show:** a message saying so, without Retry. The data loads by itself once the connection is back.
 - **Error while showing earlier data:** the data stays, with a snackbar "Couldn't refresh. Showing cached data."

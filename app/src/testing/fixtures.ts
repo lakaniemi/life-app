@@ -1,6 +1,7 @@
 import type { Family, Member } from "@/features/families/api";
 import type { Health } from "@/features/home/api";
 import type { useCurrentUser } from "@/features/session/api";
+import type { ShoppingList, ShoppingListItem } from "@/features/shopping/api";
 
 // The session feature exports no type for its user, only the hook.
 type User = NonNullable<ReturnType<typeof useCurrentUser>["data"]>["user"];
@@ -25,6 +26,27 @@ export const memberFixture = (overrides: Partial<Member> = {}): Member => ({
   name: "Ellen",
   role: "admin",
   joinedAt: "2026-12-01T10:00:00Z",
+  ...overrides,
+});
+
+export const shoppingListItemFixture = (
+  overrides: Partial<ShoppingListItem> = {},
+): ShoppingListItem => ({
+  id: "i1",
+  name: "Milk",
+  category: "dairy",
+  quantity: 1,
+  ticked: false,
+  ...overrides,
+});
+
+export const shoppingListFixture = (
+  overrides: Partial<ShoppingList> = {},
+): ShoppingList => ({
+  id: "l1",
+  name: null,
+  createdAt: "2026-10-12T10:00:00Z",
+  items: [shoppingListItemFixture()],
   ...overrides,
 });
 

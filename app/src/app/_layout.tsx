@@ -61,6 +61,10 @@ const RootStack = () => {
             name="invite"
             options={{ presentation: "card", animation: "slide_from_right" }}
           />
+          <Stack.Screen
+            name="shopping-lists/[listId]"
+            options={{ presentation: "card", animation: "slide_from_right" }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />

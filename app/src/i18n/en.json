@@ -156,6 +156,35 @@
       "description": "Go back and try again, or ask for the invite as a link."
     }
   },
+  "shopping": {
+    "title": "Shopping list",
+    "unnamedList": "List · {{date}}",
+    "itemWithQuantity": "{{quantity}}× {{name}}",
+    "tickFailed": "Couldn't save the change to the item.",
+    "progress": "{{ticked}} of {{total}} ticked",
+    "empty": "Nothing on the list",
+    "notOpen": {
+      "title": "List not found",
+      "description": "This list doesn't exist or has already been completed.",
+      "goHome": "Go to Home"
+    },
+    "categories": {
+      "produce": "Fruit & vegetables",
+      "bread": "Bread",
+      "meat_fish": "Meat & fish",
+      "ready_meals": "Ready meals",
+      "dairy": "Dairy & eggs",
+      "dry_goods": "Dry goods",
+      "canned": "Canned & preserved",
+      "condiments": "Sauces, spices & oils",
+      "drinks": "Drinks",
+      "baby": "Baby",
+      "household": "Household & hygiene",
+      "snacks": "Snacks & sweets",
+      "frozen": "Frozen",
+      "other": "Other"
+    }
+  },
   "signIn": {
     "title": "Life App",
     "button": "Sign in with Google",

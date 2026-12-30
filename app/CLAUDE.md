@@ -17,6 +17,7 @@
 - **Server data:** TanStack Query only.
   - Each feature's `api.ts` declares zod schemas for responses (types are inferred from them), a query-key factory and named hooks. Screens use those hooks, never raw `useQuery` keys.
   - Mutations are optimistic, roll back on failure and show a snackbar with Retry, all through `useOptimisticMutation` (`src/api/`). Those that decide which screens the user can reach (creating, joining, leaving or deleting a family) wait for the server instead.
+  - Changes to nested cached data go in pure helpers in the feature's `cache-updates.ts`, named for what they change (`updateShoppingListItem`), not inline in a hook.
   - Timestamps stay ISO strings in schemas. Enums from the API get an unknown-value fallback.
   - The API compatibility level (a constant in `src/api/`, sent as `App-Compat-Level`) is bumped in the update that starts depending on a breaking API change.
 - **Missing values are `undefined`.** `null` only where React or a library gives or requires it, such as TanStack Query's `error`. When there's more than one kind of "missing", use a discriminated union.

@@ -26,13 +26,20 @@ export const pickLanguage = (
   return fallbackLanguage;
 };
 
+const language = pickLanguage(getLocales());
+
+// Plain "en" would format dates the American way ("Oct 12").
+const dateLocales: Record<Language, string> = { en: "en-GB" };
+
+export const dateLocale = dateLocales[language];
+
 export const i18n = createInstance();
 
 // The resources are bundled, so init is synchronous and the first render
 // already has its copy.
 void i18n.use(initReactI18next).init({
   resources,
-  lng: pickLanguage(getLocales()),
+  lng: language,
   fallbackLng: fallbackLanguage,
   // React already escapes rendered strings.
   interpolation: { escapeValue: false },

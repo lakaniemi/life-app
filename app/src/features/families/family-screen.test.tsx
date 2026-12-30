@@ -17,7 +17,7 @@ import {
 } from "@/features/families/test-utils";
 import { mockRouter } from "@/testing/mock-router";
 import { never } from "@/testing/promises";
-import { press } from "@/testing/render-screen";
+import { press, pullToRefresh } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
@@ -126,13 +126,7 @@ describe("FamilyScreen", () => {
     setFamilies([{ ...ripleys, name: "Nostromo" }]);
     setMembers([ellen]);
 
-    // The scroll view's first child is the refresh control, whose test mock
-    // drops a testID.
-    const [refreshControl] = screen.getByTestId("family").children;
-    if (typeof refreshControl === "string") {
-      throw new Error("Expected the refresh control");
-    }
-    await fireEvent(refreshControl, "refresh");
+    await pullToRefresh("family");
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
     expect(screen.queryByText("Dallas")).toBeNull();
