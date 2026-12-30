@@ -47,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // eslint-disable-next-line jest/no-standalone-expect -- applies to every test
   expect(unexpectedLogs).toEqual([]);
 });
 
