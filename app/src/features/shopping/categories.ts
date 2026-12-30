@@ -18,3 +18,21 @@ export const categories = [
 ] as const;
 
 export type Category = (typeof categories)[number];
+
+// Material Design Icons names.
+export const categoryIcons: Record<Category, string> = {
+  produce: "food-apple-outline",
+  bread: "bread-slice-outline",
+  meat_fish: "food-drumstick-outline",
+  ready_meals: "pot-steam-outline",
+  dairy: "cheese",
+  dry_goods: "barley",
+  canned: "package-variant-closed",
+  condiments: "shaker-outline",
+  drinks: "bottle-soda-outline",
+  baby: "baby-bottle-outline",
+  household: "spray-bottle",
+  snacks: "candy-outline",
+  frozen: "snowflake",
+  other: "basket-outline",
+};

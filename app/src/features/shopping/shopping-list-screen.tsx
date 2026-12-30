@@ -1,8 +1,15 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, SectionList, StyleSheet } from "react-native";
-import { Checkbox, List, useTheme } from "react-native-paper";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Avatar,
+  Checkbox,
+  Icon,
+  ProgressBar,
+  Text,
+  useTheme,
+} from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
@@ -10,9 +17,15 @@ import { useActiveFamily } from "@/features/families/active-family";
 import {
   useOpenShoppingLists,
   useTickItem,
+  type ShoppingList,
   type ShoppingListItem,
 } from "@/features/shopping/api";
-import { categories } from "@/features/shopping/categories";
+import {
+  categories,
+  categoryIcons,
+  type Category,
+} from "@/features/shopping/categories";
+import { listTitle } from "@/features/shopping/list-title";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
@@ -74,34 +87,41 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
   }
 
   return (
-    <SectionList
+    <ScrollView
       testID="shopping-list"
       contentContainerStyle={styles.content}
-      sections={groupByCategory(list.items)}
-      keyExtractor={(item) => item.id}
-      renderSectionHeader={({ section }) => (
-        <List.Subheader>
-          {t(`shopping.categories.${section.category}`)}
-        </List.Subheader>
-      )}
-      renderItem={({ item }) => (
-        <ItemRow
-          item={item}
-          onPress={() =>
-            tickItem.mutate({ listId, itemId: item.id, ticked: !item.ticked })
-          }
-        />
-      )}
-      ListEmptyComponent={
-        <EmptyState icon="cart-outline" title={t("shopping.empty")} />
-      }
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={() => void refresh()}
         />
       }
-    />
+    >
+      {list.items.length === 0 ? (
+        <EmptyState icon="cart-outline" title={t("shopping.empty")} />
+      ) : (
+        <>
+          <ListHeader list={list} />
+          {groupByCategory(list.items).map(({ category, items }) => (
+            <CategoryCard key={category} category={category}>
+              {items.map((item) => (
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  onPress={() =>
+                    tickItem.mutate({
+                      listId,
+                      itemId: item.id,
+                      ticked: !item.ticked,
+                    })
+                  }
+                />
+              ))}
+            </CategoryCard>
+          ))}
+        </>
+      )}
+    </ScrollView>
   );
 };
 
@@ -109,9 +129,53 @@ const groupByCategory = (items: ShoppingListItem[]) =>
   categories
     .map((category) => ({
       category,
-      data: items.filter((item) => item.category === category),
+      items: items.filter((item) => item.category === category),
     }))
-    .filter(({ data }) => data.length > 0);
+    .filter((group) => group.items.length > 0);
+
+const ListHeader = ({ list }: { list: ShoppingList }) => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const total = list.items.length;
+  const ticked = list.items.filter((item) => item.ticked).length;
+
+  return (
+    <View style={styles.header}>
+      <Avatar.Icon
+        icon="cart-outline"
+        size={56}
+        color={colors.onPrimaryContainer}
+        style={{ backgroundColor: colors.primaryContainer }}
+      />
+      <View style={styles.headerText}>
+        <Text variant="headlineSmall">{listTitle(list)}</Text>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+          {t("shopping.progress", { ticked, total })}
+        </Text>
+        <ProgressBar progress={ticked / total} style={styles.progress} />
+      </View>
+    </View>
+  );
+};
+
+type CategoryCardProps = { category: Category; children: ReactNode };
+
+const CategoryCard = ({ category, children }: CategoryCardProps) => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.elevation.level2 }]}>
+      <View style={styles.cardTitle}>
+        <Icon source={categoryIcons[category]} size={20} color={colors.primary} />
+        <Text variant="titleSmall" style={{ color: colors.primary }}>
+          {t(`shopping.categories.${category}`)}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+};
 
 type ItemRowProps = { item: ShoppingListItem; onPress: () => void };
 
@@ -133,6 +197,7 @@ const ItemRow = ({ item, onPress }: ItemRowProps) => {
       }
       status={item.ticked ? "checked" : "unchecked"}
       onPress={onPress}
+      style={styles.row}
       labelStyle={[
         styles.label,
         item.ticked && [styles.ticked, { color: colors.onSurfaceVariant }],
@@ -145,11 +210,45 @@ const styles = StyleSheet.create({
   // Lets the empty state fill the screen.
   content: {
     flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  headerText: {
+    flex: 1,
+  },
+  progress: {
+    marginTop: 8,
+    borderRadius: 2,
+  },
+  card: {
+    borderRadius: 24,
+    overflow: "hidden",
+    paddingBottom: 8,
+  },
+  cardTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  // 48dp high, the smallest touch target, with Paper's 36dp checkbox.
+  row: {
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   // Paper aligns the label away from a leading checkbox.
   label: {
     textAlign: "left",
-    marginStart: 8,
   },
   ticked: {
     textDecorationLine: "line-through",

@@ -41,6 +41,7 @@ beforeEach(() => {
       items = items.map((item) => (item.id === milk.id ? changed : item));
       return { shoppingListItem: changed };
     }),
+    "PATCH /families/f1/shopping-lists/l1/items/yoghurt": controlled(),
   });
 });
 
@@ -68,6 +69,18 @@ describe("ShoppingListScreen", () => {
     expect(screen.getByText("Dairy & eggs")).toBeOnTheScreen();
     expect(screen.queryByText("Bread")).toBeNull();
     expect(itemNames()).toEqual(["Bananas", "Milk", "Yoghurt"]);
+  });
+
+  test("shows the list's title and how much is ticked", async () => {
+    items = [{ ...milk, ticked: true }, yoghurt, bananas];
+    await renderList();
+
+    expect(await screen.findByText("List · 12 Oct")).toBeOnTheScreen();
+    expect(screen.getByText("1 of 3 ticked")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Yoghurt" }));
+
+    expect(screen.getByText("2 of 3 ticked")).toBeOnTheScreen();
   });
 
   test("shows an item under Other when the app doesn't know its category", async () => {
