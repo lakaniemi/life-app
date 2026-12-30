@@ -52,7 +52,7 @@ export const useOpenShoppingLists = (familyId: string) =>
       ),
   });
 
-type TickChange ={ listId: string; itemId: string; ticked: boolean };
+type TickChange = { listId: string; itemId: string; ticked: boolean };
 
 export const useTickItem = (familyId: string) => {
   const { t } = useTranslation();
