@@ -1,5 +1,6 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require("eslint/config");
+const tanstackQuery = require("@tanstack/eslint-plugin-query");
 const typescriptEslint = require("@typescript-eslint/eslint-plugin");
 const expoConfig = require("eslint-config-expo/flat");
 const jest = require("eslint-plugin-jest");
@@ -21,6 +22,7 @@ const useQueryRestriction = {
 
 module.exports = defineConfig([
   expoConfig,
+  tanstackQuery.configs["flat/recommended"],
   {
     // Generated or local files, as in .gitignore.
     ignores: [

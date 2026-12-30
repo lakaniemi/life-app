@@ -64,6 +64,7 @@ export const useNewerRelease = () => {
   // A local copy, as TypeScript doesn't narrow an import inside a callback.
   const url = latestReleaseUrl;
 
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the URL is fixed at build time
   return useApiQuery({
     queryKey: appUpdateKeys.latestRelease(),
     queryFn: url === undefined ? skipToken : () => fetchLatestRelease(url),
