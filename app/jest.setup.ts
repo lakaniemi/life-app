@@ -57,7 +57,10 @@ configure({ asyncUtilTimeout: 4000 });
 // in the app, so the library's own mock supplies fixed insets.
 jest.mock(
   "react-native-safe-area-context",
-  () => require("react-native-safe-area-context/jest/mock").default,
+  () =>
+    jest.requireActual<
+      typeof import("react-native-safe-area-context/jest/mock")
+    >("react-native-safe-area-context/jest/mock").default,
 );
 
 // Screen tests render a screen on its own, outside a route tree, where

@@ -12,7 +12,15 @@ const useQueryRestriction = {
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*"],
+    // Generated or local files, as in .gitignore.
+    ignores: [
+      ".claude/**",
+      ".expo/**",
+      "android/**",
+      "coverage/**",
+      "dist/**",
+      "ios/**",
+    ],
   },
   {
     rules: {

@@ -62,7 +62,7 @@
     "ios": "EXPO_NO_GIT_STATUS=1 expo prebuild --platform ios --clean && expo run:ios",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "expo lint",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
