@@ -192,7 +192,7 @@ describe("JoinScreen", () => {
 });
 
 describe("joining", () => {
-  const accepts = () => api.pending("POST /invites/t0k3n/accept");
+  const acceptInvite = "POST /invites/t0k3n/accept";
 
   const renderAndJoin = async () => {
     const { queryClient } = await renderJoin();
@@ -206,12 +206,12 @@ describe("joining", () => {
     const queryClient = await renderAndJoin();
     await fireEvent.press(joinButton());
 
-    expect(accepts()).toHaveLength(1);
+    expect(api.pending(acceptInvite)).toHaveLength(1);
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [],
     });
 
-    await act(async () => accepts()[0].succeed());
+    await act(async () => api.nextPending(acceptInvite).succeed());
 
     await waitFor(() =>
       expect(queryClient.getQueryData(familyKeys.list())).toEqual({
@@ -223,7 +223,9 @@ describe("joining", () => {
   test("shows a failure, and can be tried again", async () => {
     await renderAndJoin();
 
-    await act(async () => accepts()[0].fail(new NetworkError("no response")));
+    await act(async () =>
+      api.nextPending(acceptInvite).fail(new NetworkError("no response")),
+    );
 
     expect(await screen.findByText(/^Couldn't connect/)).toBeOnTheScreen();
 
@@ -240,7 +242,7 @@ describe("joining", () => {
   test("says so when the invite has expired since it was opened", async () => {
     await renderAndJoin();
 
-    await act(async () => accepts()[0].fail(notFound));
+    await act(async () => api.nextPending(acceptInvite).fail(notFound));
 
     expect(
       await screen.findByText("This invite has expired or isn't valid"),

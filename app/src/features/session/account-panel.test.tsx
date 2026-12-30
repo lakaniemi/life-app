@@ -156,7 +156,7 @@ describe("editing the name", () => {
   });
 
   const renames = () => api.requests("PATCH /me");
-  const pendingRenames = () => api.pending("PATCH /me");
+  const pendingRename = () => api.nextPending("PATCH /me");
 
   const openDialog = async () => {
     await fireEvent.press(
@@ -179,7 +179,7 @@ describe("editing the name", () => {
     expect(await screen.findByText("Ada")).toBeOnTheScreen();
     expect(renames()).toEqual([{ body: { name: "Ada" } }]);
 
-    await act(async () => pendingRenames()[0].succeed());
+    await act(async () => pendingRename().succeed());
 
     expect(screen.getByText("Ada")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't save your name.")).toBeNull();
@@ -191,7 +191,7 @@ describe("editing the name", () => {
     await rename("Ada");
     await screen.findByText("Ada");
 
-    await act(async () => pendingRenames()[0].fail());
+    await act(async () => pendingRename().fail());
 
     expect(screen.getByText("Ellen")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't save your name.")).toBeOnTheScreen();
@@ -209,9 +209,9 @@ describe("editing the name", () => {
     await screen.findByText("Ada");
     await press("Close");
 
-    await act(async () => pendingRenames()[0].fail());
+    await act(async () => pendingRename().fail());
     await press("Retry");
-    await act(async () => pendingRenames()[0].succeed());
+    await act(async () => pendingRename().succeed());
 
     expect(savedName).toBe("Ada");
   });

@@ -87,7 +87,7 @@ describe("leaving the family", () => {
     );
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
 
-    await act(async () => api.pending(leaveFamily)[0].succeed());
+    await act(async () => api.nextPending(leaveFamily).succeed());
 
     await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
@@ -102,7 +102,7 @@ describe("leaving the family", () => {
 
     await act(async () =>
       api
-        .pending(leaveFamily)[0]
+        .nextPending(leaveFamily)
         .fail(new ApiError(409, "sole_admin", "A family must keep an admin")),
     );
 
@@ -124,7 +124,7 @@ describe("leaving the family", () => {
 
     await act(async () =>
       api
-        .pending(leaveFamily)[0]
+        .nextPending(leaveFamily)
         .fail(new ApiError(404, "not_found", "Not found")),
     );
 
@@ -159,7 +159,7 @@ describe("deleting the family", () => {
       expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
     );
 
-    await act(async () => api.pending(deleteFamily)[0].succeed());
+    await act(async () => api.nextPending(deleteFamily).succeed());
 
     await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
@@ -173,7 +173,7 @@ describe("deleting the family", () => {
 
     await act(async () =>
       api
-        .pending(deleteFamily)[0]
+        .nextPending(deleteFamily)
         .fail(new ApiError(404, "not_found", "Not found")),
     );
 
@@ -187,7 +187,7 @@ describe("deleting the family", () => {
     await press("Delete");
 
     await act(async () =>
-      api.pending(deleteFamily)[0].fail(new NetworkError("no response")),
+      api.nextPending(deleteFamily).fail(new NetworkError("no response")),
     );
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();

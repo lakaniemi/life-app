@@ -83,7 +83,7 @@ describe("apiFetch", () => {
 
     await apiFetch("/items/a", itemSchema);
 
-    const headers = fetchMock.mock.calls[0][1]?.headers;
+    const headers = fetchMock.mock.calls[0]?.[1]?.headers;
     expect(headers).not.toHaveProperty("Authorization");
   });
 

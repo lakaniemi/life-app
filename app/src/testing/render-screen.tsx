@@ -71,7 +71,7 @@ export const press = (name: string) =>
 // It's the first child of the scroll view, which is found by its testID.
 export const pullToRefresh = async (scrollViewTestID: string) => {
   const [refreshControl] = screen.getByTestId(scrollViewTestID).children;
-  if (typeof refreshControl === "string") {
+  if (refreshControl === undefined || typeof refreshControl === "string") {
     throw new Error("Expected the refresh control");
   }
   await fireEvent(refreshControl, "refresh");

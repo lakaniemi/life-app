@@ -152,7 +152,7 @@ describe("renaming the family", () => {
       { body: { name: "Nostromo" } },
     ]);
 
-    await act(async () => api.pending(renameFamily)[0].succeed());
+    await act(async () => api.nextPending(renameFamily).succeed());
 
     expect(screen.getByText("Nostromo")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't rename the family.")).toBeNull();
@@ -163,7 +163,7 @@ describe("renaming the family", () => {
     await rename("Nostromo");
     await screen.findByText("Nostromo");
 
-    await act(async () => api.pending(renameFamily)[0].fail());
+    await act(async () => api.nextPending(renameFamily).fail());
 
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't rename the family.")).toBeOnTheScreen();

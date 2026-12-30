@@ -191,7 +191,7 @@ describe("ticking an item", () => {
     expect(itemNames()).toEqual(["Bananas", "Milk", "Yoghurt"]);
     expect(api.requests(changeMilk)).toEqual([{ body: { ticked: true } }]);
 
-    await act(async () => api.pending(changeMilk)[0].succeed());
+    await act(async () => api.nextPending(changeMilk).succeed());
 
     expect(milkCheckbox()).toBeChecked();
   });
@@ -210,7 +210,7 @@ describe("ticking an item", () => {
     await renderList();
     await pressMilk();
 
-    await act(async () => api.pending(changeMilk)[0].fail());
+    await act(async () => api.nextPending(changeMilk).fail());
 
     expect(milkCheckbox()).not.toBeChecked();
     expect(

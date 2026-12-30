@@ -60,9 +60,17 @@ const renderItems = async () => {
   };
 };
 
-const succeed = (index: number) => act(async () => requests[index].succeed());
+const requestAt = (index: number): Request => {
+  const request = requests[index];
+  if (request === undefined) {
+    throw new Error(`No request at index ${index}`);
+  }
+  return request;
+};
+
+const succeed = (index: number) => act(async () => requestAt(index).succeed());
 const fail = (index: number, error?: Error) =>
-  act(async () => requests[index].fail(error));
+  act(async () => requestAt(index).fail(error));
 
 beforeEach(() => {
   serverItems = { a: "old a", b: "old b" };

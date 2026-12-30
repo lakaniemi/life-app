@@ -86,7 +86,7 @@ describe("FamilySetupScreen", () => {
     await renderScreen(
       <FamilySetupScreen banner={<Text>Update available</Text>} />,
     );
-    await act(async () => api.pending("GET /me")[0].succeed());
+    await act(async () => api.nextPending("GET /me").succeed());
 
     expect(screen.getByText("Update available")).toBeOnTheScreen();
     expect(

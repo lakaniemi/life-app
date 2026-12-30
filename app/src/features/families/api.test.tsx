@@ -121,7 +121,7 @@ describe("useFamilies", () => {
     });
     expect(result.current.data?.families).toHaveLength(1);
 
-    await act(async () => api.pending("GET /families")[0].succeed());
+    await act(async () => api.nextPending("GET /families").succeed());
     expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);

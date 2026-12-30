@@ -66,7 +66,7 @@ describe("RootLayout's family guard", () => {
     await act(async () => setSession("signedIn"));
     expect(app.getPathname()).toBe("/family-setup");
 
-    await act(async () => api.pending("GET /families")[0].succeed());
+    await act(async () => api.nextPending("GET /families").succeed());
 
     expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/");
