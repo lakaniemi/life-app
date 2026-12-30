@@ -30,6 +30,7 @@ The user has to be able to review every PR, so PRs stay small and stand on their
 - **Each PR stands on its own.** `main` stays green and deployable after the merge, and nothing a user can reach is half-built. Tested code that nothing uses yet (an endpoint without a screen, a screen without a navigation entry) is fine. No feature flags.
 - **Mechanical changes get their own PR**, with no logic mixed in: SDK and dependency bumps, template regeneration, renames and file moves. They can be large because they're skimmed, not read line by line.
 - **Size is planned up front.** A slice's plan estimates its logic lines and names the PR boundaries, cut by what each PR can ship alone rather than by concept.
+- **Run the `pre-pr` skill before a branch's first push**, and on the new commits before later ones. A hook (`.claude/hooks/remind-pre-pr.sh`) blocks the first push once as a reminder.
 
 ## Decisions
 
