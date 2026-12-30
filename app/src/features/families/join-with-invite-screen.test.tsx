@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import { getStringAsync } from "expo-clipboard";
 
 import { JoinWithInviteScreen } from "@/features/families/join-with-invite-screen";
@@ -122,8 +122,8 @@ describe("JoinWithInviteScreen", () => {
       await fireEvent.changeText(linkField(), message);
 
       await press("Paste from clipboard");
-      await act(() => {});
 
+      expect(getStringAsync).toHaveBeenCalledTimes(1);
       expect(linkField()).toHaveDisplayValue(message);
     });
   });
