@@ -125,7 +125,6 @@ App:
 - The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place.
 - Removing an item on the list screen offers Undo, which brings it back with its quantity and category.
 - Finishing with everything ticked asks nothing and creates no new list. Otherwise the app asks, and the items still needed are on a new list, unticked, with the same quantities and categories.
-- When several changes to a list fail in a row, one snackbar says so, and its Retry repeats all of them.
 
 ## UI
 

@@ -27,7 +27,6 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] API: change and remove items
    - [x] API: create a list with items, and complete a list
    - [x] API: suggest items from the family's earlier lists
-   - [ ] App: merge the failure snackbars of changes to the same data into one
    - [ ] App: the list screen, with ticking
    - [ ] App: an item's quantity, category and removal, and Finish shopping
    - [ ] App: the add screen
