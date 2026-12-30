@@ -20,10 +20,18 @@ SELECT * FROM shopping_lists
 WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
 FOR UPDATE;
 
--- name: CompleteShoppingList :exec
+-- name: UpdateShoppingList :one
+-- Completing a completed list keeps its original completion time.
 UPDATE shopping_lists
-SET completed_at = now(), updated_at = now()
-WHERE family_id = $1 AND id = $2 AND completed_at IS NULL;
+SET name = coalesce(sqlc.narg(name), name),
+    completed_at = CASE
+        WHEN sqlc.narg(completed)::boolean THEN coalesce(completed_at, now())
+        WHEN NOT sqlc.narg(completed)::boolean THEN NULL
+        ELSE completed_at
+    END,
+    updated_at = now()
+WHERE family_id = sqlc.arg(family_id) AND id = sqlc.arg(id)
+RETURNING *;
 
 -- name: ListShoppingListItems :many
 SELECT * FROM shopping_list_items

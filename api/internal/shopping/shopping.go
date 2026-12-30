@@ -6,11 +6,10 @@
 //
 // # Concurrency
 //
-// Every change to an open list's items runs in withOpenList, which locks the
-// list first, so that none lands in a list that has just been completed.
-// Postgres checks the query's WHERE clause again after waiting for the lock.
-// CompleteList needs no transaction, because its single UPDATE takes the same
-// lock.
+// Every change to a list's items runs in withOpenList, which locks the list
+// first, so that none lands in a list that has just been completed. Postgres
+// checks the query's WHERE clause again after waiting for the lock. ChangeList
+// needs no transaction, because its single UPDATE takes the same lock.
 package shopping
 
 import (
@@ -32,7 +31,7 @@ const (
 )
 
 var (
-	// ErrListNotFound also covers changing a completed list.
+	// ErrListNotFound also covers changing the items of a completed list.
 	ErrListNotFound = errors.New("shopping list not found")
 	// ErrItemNotFound also covers items that are on another list.
 	ErrItemNotFound = errors.New("shopping list item not found")
@@ -101,32 +100,44 @@ func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, newList
 		return ListWithItems{}, err
 	}
 
-	list, err := s.getList(ctx, actor.FamilyID, newList.ID)
-	if errors.Is(err, ErrListNotFound) {
+	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: actor.FamilyID, ID: newList.ID})
+	if errors.Is(err, pgx.ErrNoRows) {
 		return ListWithItems{}, ErrIDTaken
 	}
-	return list, err
-}
-
-// CompleteList completes a list of the actor's family. Repeating it changes
-// nothing. It returns ErrListNotFound if the family has no such list.
-func (s *Service) CompleteList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID) (ListWithItems, error) {
-	err := s.queries.CompleteShoppingList(ctx, db.CompleteShoppingListParams{FamilyID: actor.FamilyID, ID: listID})
 	if err != nil {
-		return ListWithItems{}, fmt.Errorf("complete shopping list: %w", err)
+		return ListWithItems{}, fmt.Errorf("get created shopping list: %w", err)
 	}
-	return s.getList(ctx, actor.FamilyID, listID)
+	// A retry can find items that were added since the first attempt.
+	lists, err := s.withItems(ctx, actor.FamilyID, []db.ShoppingList{list})
+	if err != nil {
+		return ListWithItems{}, err
+	}
+	return lists[0], nil
 }
 
-func (s *Service) getList(ctx context.Context, familyID, listID uuid.UUID) (ListWithItems, error) {
-	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: familyID, ID: listID})
+// ListChanges are the changes to make to a list. A nil field stays as it is.
+type ListChanges struct {
+	Name      *string
+	Completed *bool
+}
+
+// ChangeList changes a list of the actor's family, open or completed, and
+// returns the updated list. It returns ErrListNotFound if the family has no
+// such list.
+func (s *Service) ChangeList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, changes ListChanges) (ListWithItems, error) {
+	list, err := s.queries.UpdateShoppingList(ctx, db.UpdateShoppingListParams{
+		FamilyID:  actor.FamilyID,
+		ID:        listID,
+		Name:      changes.Name,
+		Completed: changes.Completed,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ListWithItems{}, ErrListNotFound
 	}
 	if err != nil {
-		return ListWithItems{}, fmt.Errorf("get shopping list: %w", err)
+		return ListWithItems{}, fmt.Errorf("update shopping list: %w", err)
 	}
-	lists, err := s.withItems(ctx, familyID, []db.ShoppingList{list})
+	lists, err := s.withItems(ctx, actor.FamilyID, []db.ShoppingList{list})
 	if err != nil {
 		return ListWithItems{}, err
 	}

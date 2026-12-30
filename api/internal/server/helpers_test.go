@@ -171,7 +171,7 @@ func (s testServer) seedShoppingListItem(t *testing.T, familyID, listID uuid.UUI
 
 func (s testServer) completeShoppingList(t *testing.T, familyID, listID uuid.UUID) {
 	t.Helper()
-	err := s.queries.CompleteShoppingList(t.Context(), db.CompleteShoppingListParams{FamilyID: familyID, ID: listID})
+	_, err := s.queries.UpdateShoppingList(t.Context(), db.UpdateShoppingListParams{FamilyID: familyID, ID: listID, Completed: new(true)})
 	if err != nil {
 		t.Fatalf("complete shopping list: %v", err)
 	}

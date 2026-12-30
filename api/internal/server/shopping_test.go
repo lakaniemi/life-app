@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -160,41 +161,70 @@ func TestCreateShoppingList(t *testing.T) {
 func TestPatchShoppingList(t *testing.T) {
 	t.Parallel()
 
-	t.Run("any member completes a list, and repeating it changes nothing", func(t *testing.T) {
+	t.Run("any member changes a list, and what isn't sent stays as it is", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 		otherID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
 		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
 		milkID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
-		listPath := fixture.shoppingListsPath() + "/" + listID.String()
-		storedList := func() db.ShoppingList {
+
+		steps := []struct {
+			name          string
+			body          map[string]any
+			wantName      string
+			wantCompleted bool
+		}{
+			{"rename", map[string]any{"name": " Cottage "}, "Cottage", false},
+			{"complete", map[string]any{"completed": true}, "Cottage", true},
+			{"rename when completed", map[string]any{"name": "Cottage trip"}, "Cottage trip", true},
+			{"change nothing", map[string]any{}, "Cottage trip", true},
+			{"reopen", map[string]any{"completed": false}, "Cottage trip", false},
+		}
+		// Each step continues from the previous one, so they aren't subtests.
+		for _, step := range steps {
+			t.Log(step.name)
+			rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Bob", step.body)
+
+			checkStatus(t, rec, http.StatusOK)
+			checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
+				"id": listID.String(), "kind": "groceries", "name": step.wantName, "createdAt": anyTimestamp, "completed": step.wantCompleted, "items": []any{
+					map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
+				},
+			}})
+			var openIDs []uuid.UUID
+			for _, list := range fixture.openShoppingLists(t) {
+				openIDs = append(openIDs, list.ID)
+			}
+			wantOpenIDs := []uuid.UUID{listID, otherID}
+			if step.wantCompleted {
+				wantOpenIDs = []uuid.UUID{otherID}
+			}
+			checkDiff(t, "open lists", wantOpenIDs, openIDs)
+		}
+	})
+
+	t.Run("a completed list keeps its completion time", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		fixture.server.completeShoppingList(t, fixture.family.ID, listID)
+		// The API doesn't expose the time.
+		completedAt := func() time.Time {
 			t.Helper()
 			list, err := fixture.server.queries.GetShoppingList(t.Context(), db.GetShoppingListParams{FamilyID: fixture.family.ID, ID: listID})
 			if err != nil {
 				t.Fatalf("get list: %v", err)
 			}
-			return list
+			return list.CompletedAt.Time
 		}
+		before := completedAt()
 
-		first := fixture.do(t, http.MethodPatch, listPath, "Bob", map[string]any{"completed": true})
+		for _, body := range []map[string]any{{"completed": true}, {"name": "Renamed"}} {
+			rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", body)
 
-		checkStatus(t, first, http.StatusOK)
-		checkBody(t, first, map[string]any{"shoppingList": map[string]any{
-			"id": listID.String(), "kind": "groceries", "name": "Groceries", "createdAt": anyTimestamp, "completed": true, "items": []any{
-				map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
-			},
-		}})
-		if lists := fixture.openShoppingLists(t); len(lists) != 1 || lists[0].ID != otherID {
-			t.Errorf("open lists = %+v, want only the other one", lists)
+			checkStatus(t, rec, http.StatusOK)
+			checkDiff(t, "completion time", before, completedAt())
 		}
-
-		// The API doesn't expose when a list was completed.
-		completed := storedList()
-		second := fixture.do(t, http.MethodPatch, listPath, "Bob", map[string]any{"completed": true})
-
-		checkStatus(t, second, http.StatusOK)
-		checkDiff(t, "second response", first.Body.String(), second.Body.String())
-		checkDiff(t, "stored list", completed, storedList())
 	})
 
 	t.Run("only the family's lists are found", func(t *testing.T) {
@@ -219,28 +249,16 @@ func TestPatchShoppingList(t *testing.T) {
 		}
 	})
 
-	t.Run("rejects anything but completed: true", func(t *testing.T) {
+	t.Run("rejects a blank name", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
 
-		tests := []struct {
-			name string
-			body map[string]any
-			want fieldError
-		}{
-			{"missing", map[string]any{}, fieldError{Field: "completed", Rule: "required"}},
-			{"false", map[string]any{"completed": false}, fieldError{Field: "completed", Rule: "eq"}},
-		}
-		for _, tt := range tests {
-			t.Run(tt.name, func(t *testing.T) {
-				rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", tt.body)
+		rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", map[string]any{"name": "  "})
 
-				checkStatus(t, rec, http.StatusBadRequest)
-				checkErrorCode(t, rec, "invalid_body")
-				checkDiff(t, "fields", []fieldError{tt.want}, decode[errorResponse](t, rec).Error.Fields)
-			})
-		}
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
+		checkDiff(t, "fields", []fieldError{{Field: "name", Rule: "min"}}, decode[errorResponse](t, rec).Error.Fields)
 	})
 }
 

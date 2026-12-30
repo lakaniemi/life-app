@@ -11,22 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const completeShoppingList = `-- name: CompleteShoppingList :exec
-UPDATE shopping_lists
-SET completed_at = now(), updated_at = now()
-WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
-`
-
-type CompleteShoppingListParams struct {
-	FamilyID uuid.UUID
-	ID       uuid.UUID
-}
-
-func (q *Queries) CompleteShoppingList(ctx context.Context, arg CompleteShoppingListParams) error {
-	_, err := q.db.Exec(ctx, completeShoppingList, arg.FamilyID, arg.ID)
-	return err
-}
-
 const createShoppingList = `-- name: CreateShoppingList :execrows
 INSERT INTO shopping_lists (id, family_id, kind, name)
 VALUES ($1, $2, $3, $4)
@@ -258,6 +242,47 @@ type LockOpenShoppingListParams struct {
 // list is completed. See the internal/shopping package doc for why.
 func (q *Queries) LockOpenShoppingList(ctx context.Context, arg LockOpenShoppingListParams) (ShoppingList, error) {
 	row := q.db.QueryRow(ctx, lockOpenShoppingList, arg.FamilyID, arg.ID)
+	var i ShoppingList
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.Kind,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const updateShoppingList = `-- name: UpdateShoppingList :one
+UPDATE shopping_lists
+SET name = coalesce($1, name),
+    completed_at = CASE
+        WHEN $2::boolean THEN coalesce(completed_at, now())
+        WHEN NOT $2::boolean THEN NULL
+        ELSE completed_at
+    END,
+    updated_at = now()
+WHERE family_id = $3 AND id = $4
+RETURNING id, family_id, kind, name, created_at, updated_at, completed_at
+`
+
+type UpdateShoppingListParams struct {
+	Name      *string
+	Completed *bool
+	FamilyID  uuid.UUID
+	ID        uuid.UUID
+}
+
+// Completing a completed list keeps its original completion time.
+func (q *Queries) UpdateShoppingList(ctx context.Context, arg UpdateShoppingListParams) (ShoppingList, error) {
+	row := q.db.QueryRow(ctx, updateShoppingList,
+		arg.Name,
+		arg.Completed,
+		arg.FamilyID,
+		arg.ID,
+	)
 	var i ShoppingList
 	err := row.Scan(
 		&i.ID,

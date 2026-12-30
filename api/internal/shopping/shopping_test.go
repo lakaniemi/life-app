@@ -81,7 +81,7 @@ func TestConcurrentAddAndComplete(t *testing.T) {
 			})
 		})
 		calls.Go(func() {
-			completed, completeErr = shoppingService.CompleteList(ctx, actor, listID)
+			completed, completeErr = shoppingService.ChangeList(ctx, actor, listID, shopping.ListChanges{Completed: new(true)})
 		})
 		calls.Wait()
 

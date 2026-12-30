@@ -84,8 +84,8 @@ func handleCreateShoppingList(shoppingService *shopping.Service) apiHandler {
 }
 
 type patchShoppingListRequest struct {
-	// Completed can only be true, because a list can't be reopened.
-	Completed *bool `json:"completed" validate:"required,eq=true"`
+	Name      *string `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
+	Completed *bool   `json:"completed"`
 }
 
 func handlePatchShoppingList(shoppingService *shopping.Service) apiHandler {
@@ -101,7 +101,7 @@ func handlePatchShoppingList(shoppingService *shopping.Service) apiHandler {
 			return err
 		}
 
-		list, err := shoppingService.CompleteList(ctx, actor, listID)
+		list, err := shoppingService.ChangeList(ctx, actor, listID, shopping.ListChanges{Name: req.Name, Completed: req.Completed})
 		if err != nil {
 			return err
 		}
