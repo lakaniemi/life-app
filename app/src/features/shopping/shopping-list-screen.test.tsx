@@ -4,22 +4,26 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { NetworkError } from "@/api/errors";
 import type { ShoppingListItem } from "@/features/shopping/api";
 import { ShoppingListScreen } from "@/features/shopping/shopping-list-screen";
+import type * as Fixtures from "@/testing/fixtures";
 import {
   shoppingListFixture,
   shoppingListItemFixture,
 } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press, pullToRefresh, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 // The active family is tested with the families feature's own screens.
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
-    jest.requireActual("@/testing/fixtures").familyFixture(),
+    jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
 }));
 
 const getLists = "GET /families/f1/shopping-lists?completed=false";
@@ -191,7 +195,7 @@ describe("ticking an item", () => {
     expect(itemNames()).toEqual(["Bananas", "Milk", "Yoghurt"]);
     expect(api.requests(changeMilk)).toEqual([{ body: { ticked: true } }]);
 
-    await act(async () => api.nextPending(changeMilk).succeed());
+    await act(() => api.nextPending(changeMilk).succeed());
 
     expect(milkCheckbox()).toBeChecked();
   });
@@ -210,7 +214,7 @@ describe("ticking an item", () => {
     await renderList();
     await pressMilk();
 
-    await act(async () => api.nextPending(changeMilk).fail());
+    await act(() => api.nextPending(changeMilk).fail());
 
     expect(milkCheckbox()).not.toBeChecked();
     expect(

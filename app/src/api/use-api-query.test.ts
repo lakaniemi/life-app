@@ -56,7 +56,7 @@ describe("useApiQuery", () => {
     const unsubscribe = other.subscribe(() => {});
     await waitFor(() => expect(other.getCurrentResult().isSuccess).toBe(true));
 
-    await act(async () => {
+    await act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });

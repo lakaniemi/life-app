@@ -8,13 +8,16 @@ export const mockRouter = {
 };
 
 // For a screen test, which renders outside a route tree:
+//   import type * as MockRouter from "@/testing/mock-router";
 //   jest.mock("expo-router", () =>
-//     jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+//     jest
+//       .requireActual<typeof MockRouter>("@/testing/mock-router")
+//       .mockExpoRouter(),
 //   );
 // It replaces the mock in jest.setup.ts, so it repeats useIsFocused. Redirect
 // renders nothing, as the real one throws outside a route tree.
 export const mockExpoRouter = () => ({
-  ...jest.requireActual("expo-router"),
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
   useIsFocused: () => true,
   useRouter: () => mockRouter,
   Redirect: () => null,

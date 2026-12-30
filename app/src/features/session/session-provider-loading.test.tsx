@@ -39,7 +39,7 @@ describe("SessionProvider", () => {
     expect(screen.queryByText("signedIn")).toBeNull();
     expect(SplashScreen.hide).not.toHaveBeenCalled();
 
-    await act(async () => read.resolve("stored-token"));
+    await act(() => read.resolve("stored-token"));
 
     expect(screen.getByText("signedIn")).toBeOnTheScreen();
     expect(SplashScreen.hide).toHaveBeenCalled();

@@ -8,12 +8,15 @@ import { familyKeys, inviteKeys } from "@/features/families/api";
 import { JoinScreen } from "@/features/families/join-screen";
 import { familyFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
@@ -103,7 +106,7 @@ describe("JoinScreen", () => {
     await renderJoin();
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
 
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => onlineManager.setOnline(true));
 
     expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
   });
@@ -211,7 +214,7 @@ describe("joining", () => {
       families: [],
     });
 
-    await act(async () => api.nextPending(acceptInvite).succeed());
+    await act(() => api.nextPending(acceptInvite).succeed());
 
     await waitFor(() =>
       expect(queryClient.getQueryData(familyKeys.list())).toEqual({
@@ -223,7 +226,7 @@ describe("joining", () => {
   test("shows a failure, and can be tried again", async () => {
     await renderAndJoin();
 
-    await act(async () =>
+    await act(() =>
       api.nextPending(acceptInvite).fail(new NetworkError("no response")),
     );
 
@@ -242,7 +245,7 @@ describe("joining", () => {
   test("says so when the invite has expired since it was opened", async () => {
     await renderAndJoin();
 
-    await act(async () => api.nextPending(acceptInvite).fail(notFound));
+    await act(() => api.nextPending(acceptInvite).fail(notFound));
 
     expect(
       await screen.findByText("This invite has expired or isn't valid"),

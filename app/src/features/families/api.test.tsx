@@ -1,4 +1,9 @@
-import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
+import {
+  dehydrate,
+  hydrate,
+  type DehydratedState,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react-native";
 
 import { shouldPersistQuery } from "@/api/query-client";
@@ -53,7 +58,7 @@ const persist = (queryClient: QueryClient) =>
     JSON.stringify(
       dehydrate(queryClient, { shouldDehydrateQuery: shouldPersistQuery }),
     ),
-  );
+  ) as DehydratedState;
 
 describe("useInvitePreview", () => {
   test("never persists the invite's token", async () => {
@@ -121,7 +126,7 @@ describe("useFamilies", () => {
     });
     expect(result.current.data?.families).toHaveLength(1);
 
-    await act(async () => api.nextPending("GET /families").succeed());
+    await act(() => api.nextPending("GET /families").succeed());
     expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);

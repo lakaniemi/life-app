@@ -7,16 +7,21 @@ import {
   type ApkInstallState,
 } from "@/features/app-update/install-apk";
 import { InstallUpdateScreen } from "@/features/app-update/install-update-screen";
+import type * as MockRelease from "@/testing/mock-release";
 import { mockRelease } from "@/testing/mock-release";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("expo-application", () =>
-  jest.requireActual("@/testing/mock-release").mockExpoApplication(),
+  jest
+    .requireActual<typeof MockRelease>("@/testing/mock-release")
+    .mockExpoApplication(),
 );
 
 // The hook has its own tests. Here it sets the state the screen shows.
 jest.mock("@/features/app-update/install-apk", () => ({
-  ...jest.requireActual("@/features/app-update/install-apk"),
+  ...jest.requireActual<typeof import("@/features/app-update/install-apk")>(
+    "@/features/app-update/install-apk",
+  ),
   useApkInstall: jest.fn(),
 }));
 

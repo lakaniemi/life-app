@@ -14,12 +14,15 @@ import {
   renderFamily,
   setMembers,
 } from "@/features/families/test-utils";
+import type * as MockRouter from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
@@ -87,7 +90,7 @@ describe("leaving the family", () => {
     );
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
 
-    await act(async () => api.nextPending(leaveFamily).succeed());
+    await act(() => api.nextPending(leaveFamily).succeed());
 
     await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
@@ -100,7 +103,7 @@ describe("leaving the family", () => {
     await choose("Leave family");
     await press("Leave");
 
-    await act(async () =>
+    await act(() =>
       api
         .nextPending(leaveFamily)
         .fail(new ApiError(409, "sole_admin", "A family must keep an admin")),
@@ -122,7 +125,7 @@ describe("leaving the family", () => {
     await choose("Leave family");
     await press("Leave");
 
-    await act(async () =>
+    await act(() =>
       api
         .nextPending(leaveFamily)
         .fail(new ApiError(404, "not_found", "Not found")),
@@ -159,7 +162,7 @@ describe("deleting the family", () => {
       expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
     );
 
-    await act(async () => api.nextPending(deleteFamily).succeed());
+    await act(() => api.nextPending(deleteFamily).succeed());
 
     await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
     expect(cachedFamilies(queryClient)).toEqual([]);
@@ -171,7 +174,7 @@ describe("deleting the family", () => {
     await choose("Delete family");
     await press("Delete");
 
-    await act(async () =>
+    await act(() =>
       api
         .nextPending(deleteFamily)
         .fail(new ApiError(404, "not_found", "Not found")),
@@ -186,7 +189,7 @@ describe("deleting the family", () => {
     await choose("Delete family");
     await press("Delete");
 
-    await act(async () =>
+    await act(() =>
       api.nextPending(deleteFamily).fail(new NetworkError("no response")),
     );
 

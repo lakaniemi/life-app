@@ -8,16 +8,23 @@ import { SnackbarProvider } from "@/ui/snackbar";
 // What stands in for the parts around the root layout's navigator in a
 // navigation test (render-app.tsx). `jest.mock` is hoisted within its own
 // file, so each navigation test file has these lines:
+//   import type * as MockAppShell from "@/testing/mock-app-shell";
 //   jest.mock("@/api/client");
 //   jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
 //   jest.mock("@/ui/app-providers", () =>
-//     jest.requireActual("@/testing/mock-app-shell").mockAppProviders(),
+//     jest
+//       .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+//       .mockAppProviders(),
 //   );
 //   jest.mock("@/features/app-update/update-gate", () =>
-//     jest.requireActual("@/testing/mock-app-shell").mockUpdateGate(),
+//     jest
+//       .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+//       .mockUpdateGate(),
 //   );
 //   jest.mock("@/features/session/session-provider", () =>
-//     jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
+//     jest
+//       .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+//       .mockSessionProvider(),
 //   );
 // This file can't import anything that imports what it replaces, such as the
 // root layout: the factory would run inside itself.

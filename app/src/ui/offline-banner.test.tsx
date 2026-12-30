@@ -50,10 +50,10 @@ describe("OfflineBanner", () => {
     queryClient.setQueryData(["item"], "cached");
     await renderBanner();
 
-    await act(async () => onlineManager.setOnline(false));
+    await act(() => onlineManager.setOnline(false));
     expect(screen.getByText(bannerText)).toBeOnTheScreen();
 
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => onlineManager.setOnline(true));
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
   });
 
@@ -65,7 +65,7 @@ describe("OfflineBanner", () => {
     });
     await renderBanner();
 
-    await act(async () => onlineManager.setOnline(false));
+    await act(() => onlineManager.setOnline(false));
 
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
   });
@@ -73,10 +73,10 @@ describe("OfflineBanner", () => {
   test("is hidden while offline with nothing cached, and shows once data arrives", async () => {
     await renderBanner();
 
-    await act(async () => onlineManager.setOnline(false));
+    await act(() => onlineManager.setOnline(false));
     expect(screen.queryByText(bannerText)).not.toBeOnTheScreen();
 
-    await act(async () => {
+    await act(() => {
       queryClient.setQueryData(["item"], "cached");
     });
     expect(await screen.findByText(bannerText)).toBeOnTheScreen();
@@ -95,7 +95,7 @@ describe("OfflineBanner", () => {
       { queryClient },
     );
 
-    await act(async () => {
+    await act(() => {
       queryClient.clear();
       newQueryShown.set(true);
     });

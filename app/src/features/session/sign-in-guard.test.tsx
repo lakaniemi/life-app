@@ -4,6 +4,7 @@ import { act, screen } from "expo-router/testing-library";
 import { apiFetch } from "@/api/client";
 import { familyFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockAppShell from "@/testing/mock-app-shell";
 import { setSession } from "@/testing/mock-app-shell";
 import {
   cacheFamilies,
@@ -15,13 +16,19 @@ import {
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
 jest.mock("@/ui/app-providers", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockAppProviders(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockAppProviders(),
 );
 jest.mock("@/features/app-update/update-gate", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockUpdateGate(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockUpdateGate(),
 );
 jest.mock("@/features/session/session-provider", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockSessionProvider(),
 );
 
 const nostromo = familyFixture({ name: "Nostromo" });
@@ -62,7 +69,7 @@ describe("RootLayout's sign-in guard", () => {
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
 
-    await act(async () => setSession("signedOut"));
+    await act(() => setSession("signedOut"));
 
     expect(app.getPathname()).toBe("/sign-in");
     expect(screen.getByText("Sign-in screen")).toBeOnTheScreen();
@@ -73,10 +80,10 @@ describe("RootLayout's sign-in guard", () => {
     setSession("signedIn");
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
-    await act(async () => router.navigate("/account"));
+    await act(() => router.navigate("/account"));
     expect(app.getPathname()).toBe("/account");
 
-    await act(async () => setSession("signedOut"));
+    await act(() => setSession("signedOut"));
 
     expect(app.getPathname()).toBe("/sign-in");
     expect(screen.queryByText("Account panel")).toBeNull();

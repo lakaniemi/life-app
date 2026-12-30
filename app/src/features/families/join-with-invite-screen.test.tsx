@@ -4,12 +4,15 @@ import { getStringAsync } from "expo-clipboard";
 import { JoinWithInviteScreen } from "@/features/families/join-with-invite-screen";
 import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { mockRouter } from "@/testing/mock-router";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn", signOut: jest.fn() }),
@@ -119,7 +122,7 @@ describe("JoinWithInviteScreen", () => {
       await fireEvent.changeText(linkField(), message);
 
       await press("Paste from clipboard");
-      await act(async () => {});
+      await act(() => {});
 
       expect(linkField()).toHaveDisplayValue(message);
     });

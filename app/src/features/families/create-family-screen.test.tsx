@@ -36,7 +36,7 @@ beforeEach(() => {
   });
 });
 
-const answerMe = () => act(async () => api.nextPending("GET /me").succeed());
+const answerMe = () => act(() => api.nextPending("GET /me").succeed());
 
 const sentFamilies = () =>
   api.requests("POST /families").map(({ body }) => body as NewFamily);
@@ -97,7 +97,7 @@ describe("CreateFamilyScreen", () => {
       families: [],
     });
 
-    await act(async () => pendingCreate().succeed());
+    await act(() => pendingCreate().succeed());
 
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [familyFixture(sentFamilies()[0])],
@@ -119,7 +119,7 @@ describe("CreateFamilyScreen", () => {
     await fireEvent(nameField(), "submitEditing");
     expect(sentFamilies()).toHaveLength(0);
 
-    await act(async () => api.nextPending("GET /families").succeed());
+    await act(() => api.nextPending("GET /families").succeed());
 
     await waitFor(() => expect(createButton()).toBeEnabled());
   });
@@ -138,9 +138,7 @@ describe("CreateFamilyScreen", () => {
     await renderCreateFamily();
     await submit("Nostromo");
 
-    await act(async () =>
-      pendingCreate().fail(new NetworkError("no response")),
-    );
+    await act(() => pendingCreate().fail(new NetworkError("no response")));
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
     expect(nameField()).toHaveDisplayValue("Nostromo");

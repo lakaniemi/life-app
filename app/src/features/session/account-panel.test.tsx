@@ -12,6 +12,7 @@ import { createTestQueryClient } from "@/testing/query-client";
 import AccountRoute from "@/app/account";
 import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
+import type * as Fixtures from "@/testing/fixtures";
 import { userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
@@ -26,7 +27,7 @@ jest.mock("@/features/session/session-provider", () => ({
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
     jest
-      .requireActual("@/testing/fixtures")
+      .requireActual<typeof Fixtures>("@/testing/fixtures")
       .familyFixture({ name: "Ripley's family" }),
 }));
 
@@ -111,10 +112,10 @@ describe("AccountPanel", () => {
     await openPanel();
     await screen.findByText("Ellen");
 
-    await act(async () => onlineManager.setOnline(false));
+    await act(() => onlineManager.setOnline(false));
 
     expect(screen.queryByText(/^Offline/)).toBeNull();
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => onlineManager.setOnline(true));
   });
 
   test("opens the family screen from the family's row, and back returns to the panel", async () => {
@@ -125,7 +126,7 @@ describe("AccountPanel", () => {
     await fireEvent.press(screen.getByText("Ripley's family"));
 
     expect(app.getPathname()).toBe("/family");
-    await act(async () => router.back());
+    await act(() => router.back());
     expect(app.getPathname()).toBe("/account");
     expect(screen.getByText("Sign out")).toBeOnTheScreen();
   });
@@ -179,7 +180,7 @@ describe("editing the name", () => {
     expect(await screen.findByText("Ada")).toBeOnTheScreen();
     expect(renames()).toEqual([{ body: { name: "Ada" } }]);
 
-    await act(async () => pendingRename().succeed());
+    await act(() => pendingRename().succeed());
 
     expect(screen.getByText("Ada")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't save your name.")).toBeNull();
@@ -191,7 +192,7 @@ describe("editing the name", () => {
     await rename("Ada");
     await screen.findByText("Ada");
 
-    await act(async () => pendingRename().fail());
+    await act(() => pendingRename().fail());
 
     expect(screen.getByText("Ellen")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't save your name.")).toBeOnTheScreen();
@@ -209,9 +210,9 @@ describe("editing the name", () => {
     await screen.findByText("Ada");
     await press("Close");
 
-    await act(async () => pendingRename().fail());
+    await act(() => pendingRename().fail());
     await press("Retry");
-    await act(async () => pendingRename().succeed());
+    await act(() => pendingRename().succeed());
 
     expect(savedName).toBe("Ada");
   });

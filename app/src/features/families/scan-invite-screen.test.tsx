@@ -4,15 +4,19 @@ import { useIsFocused } from "expo-router";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 
 import { ScanInviteScreen } from "@/features/families/scan-invite-screen";
+import type * as Camera from "@/testing/camera";
 import { scanQrCode } from "@/testing/camera";
 import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { mockRouter } from "@/testing/mock-router";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () => ({
-  ...jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  ...jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
   useIsFocused: jest.fn(),
 }));
 jest.mock("@/features/session/session-provider", () => ({
@@ -20,7 +24,7 @@ jest.mock("@/features/session/session-provider", () => ({
 }));
 
 jest.mock("expo-camera", () => ({
-  ...jest.requireActual("@/testing/camera").mockExpoCamera(),
+  ...jest.requireActual<typeof Camera>("@/testing/camera").mockExpoCamera(),
   useCameraPermissions: jest.fn(),
 }));
 
@@ -112,10 +116,10 @@ describe("ScanInviteScreen", () => {
       mockPermission("refusedForGood");
       await renderScanInvite();
 
-      await act(async () => changeAppState("background"));
+      await act(() => changeAppState("background"));
       expect(refreshPermission).not.toHaveBeenCalled();
 
-      await act(async () => changeAppState("active"));
+      await act(() => changeAppState("active"));
       expect(refreshPermission).toHaveBeenCalledTimes(1);
     });
   });

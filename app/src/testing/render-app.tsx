@@ -67,7 +67,7 @@ export const renderApp = (initialUrl: string) =>
 // it from links, so this also navigates, as the router does with a link in the
 // app.
 export const openLink = (path: Href) =>
-  act(async () => {
+  act(() => {
     urlListeners.forEach((listener) => listener({ url: `lifeapp:/${path}` }));
     router.navigate(path);
   });

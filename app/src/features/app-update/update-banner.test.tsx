@@ -4,6 +4,7 @@ import { router } from "expo-router";
 
 import { appUpdateKeys } from "@/features/app-update/latest-release";
 import { UpdateBanner } from "@/features/app-update/update-banner";
+import type * as MockRelease from "@/testing/mock-release";
 import {
   mockNoRelease,
   mockRelease,
@@ -13,7 +14,9 @@ import {
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("expo-application", () =>
-  jest.requireActual("@/testing/mock-release").mockExpoApplication(),
+  jest
+    .requireActual<typeof MockRelease>("@/testing/mock-release")
+    .mockExpoApplication(),
 );
 
 afterEach(() => {
@@ -121,7 +124,7 @@ describe("UpdateBanner", () => {
 
   describe("the throttle", () => {
     const returnToForeground = () =>
-      act(async () => {
+      act(() => {
         focusManager.setFocused(false);
         focusManager.setFocused(true);
       });

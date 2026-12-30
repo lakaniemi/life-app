@@ -5,6 +5,7 @@ import { Share } from "react-native";
 import { NetworkError } from "@/api/errors";
 import { createTestQueryClient } from "@/testing/query-client";
 import { InviteScreen } from "@/features/families/invite-screen";
+import type * as Fixtures from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
 import { renderScreen } from "@/testing/render-screen";
@@ -13,7 +14,7 @@ jest.mock("@/api/client");
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
     jest
-      .requireActual("@/testing/fixtures")
+      .requireActual<typeof Fixtures>("@/testing/fixtures")
       .familyFixture({ name: "Nostromo" }),
 }));
 jest.mock("expo-linking", () => ({
@@ -116,7 +117,7 @@ describe("InviteScreen", () => {
     await renderInvite();
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
 
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => onlineManager.setOnline(true));
 
     expect(await findQrCode()).toBeOnTheScreen();
   });

@@ -44,7 +44,7 @@ const renderListener = async (cached: Family[]) => {
 
 const reportForbiddenOrNotFound = async (path: string) => {
   const listener = jest.mocked(onForbiddenOrNotFound).mock.lastCall?.[0];
-  await act(async () => listener?.(path));
+  await act(() => listener?.(path));
 };
 
 // Until the list has been fetched this many times, and the last answer is in.
@@ -98,7 +98,7 @@ describe("useNoticeLostAccess", () => {
     await waitForListFetches(queryClient, 1);
 
     answerList([]);
-    await act(async () => {
+    await act(() => {
       queryClient.setQueryData(familyKeys.list(), { families: [] });
     });
     await act(() => queryClient.refetchQueries());
@@ -111,10 +111,10 @@ describe("useNoticeLostAccess", () => {
     const queryClient = await renderListener([ours]);
     await waitForListFetches(queryClient, 1);
 
-    await act(async () => signedIn.set(false));
-    await act(async () => queryClient.clear());
+    await act(() => signedIn.set(false));
+    await act(() => queryClient.clear());
     answerList([]);
-    await act(async () => signedIn.set(true));
+    await act(() => signedIn.set(true));
 
     await waitForListFetches(queryClient, 2);
     expect(screen.queryByText(/no longer in/)).not.toBeOnTheScreen();

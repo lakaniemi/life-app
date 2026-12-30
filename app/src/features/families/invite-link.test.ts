@@ -1,8 +1,10 @@
+import type * as Constants from "expo-constants";
+
 import { inviteLink, parseInviteToken } from "@/features/families/invite-link";
 
 const mockExpoConfig = { name: "Life App", slug: "life-app", scheme: "" };
 jest.mock("expo-constants", () => ({
-  ...jest.requireActual("expo-constants"),
+  ...jest.requireActual<typeof Constants>("expo-constants"),
   __esModule: true,
   default: {
     executionEnvironment: "bare",

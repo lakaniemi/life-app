@@ -5,13 +5,16 @@ import { NetworkError } from "@/api/errors";
 import { HomeScreen } from "@/features/home/home-screen";
 import { healthFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockRelease from "@/testing/mock-release";
 import { mockNoRelease, mockRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-application", () =>
-  jest.requireActual("@/testing/mock-release").mockExpoApplication(),
+  jest
+    .requireActual<typeof MockRelease>("@/testing/mock-release")
+    .mockExpoApplication(),
 );
 
 let api: ReturnType<typeof mockApi>;
@@ -81,7 +84,7 @@ describe("HomeScreen", () => {
     ).toBeOnTheScreen();
     expect(api.requests("GET /health")).toEqual([]);
 
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => onlineManager.setOnline(true));
 
     expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
   });
