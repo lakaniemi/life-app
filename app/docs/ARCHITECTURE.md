@@ -117,7 +117,7 @@ modules/            # our own native modules, outside src/ (imported as @/module
 Shared components in `ui/`, used the same way on every screen:
 
 - **Loading:** a centered M3 progress indicator only on a first load with nothing cached, which the persisted cache makes rare. Background refetches are silent. No skeleton screens.
-- **Empty:** `EmptyState` (icon, title, a line of text, an optional primary action) renders the empty states the specs define.
+- **Empty:** `EmptyState` (icon, title, an optional line of text and primary action) renders the empty states the specs define.
 - **Errors:**
 
   | Situation | Behavior |

@@ -93,11 +93,7 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
         />
       )}
       ListEmptyComponent={
-        <EmptyState
-          icon="cart-outline"
-          title={t("shopping.empty.title")}
-          description={t("shopping.empty.description")}
-        />
+        <EmptyState icon="cart-outline" title={t("shopping.empty")} />
       }
       refreshControl={
         <RefreshControl

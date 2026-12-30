@@ -161,10 +161,7 @@
     "unnamedList": "List · {{date}}",
     "itemWithQuantity": "{{quantity}}× {{name}}",
     "tickFailed": "Couldn't save the change to the item.",
-    "empty": {
-      "title": "Nothing on the list",
-      "description": "What the family adds shows up here."
-    },
+    "empty": "Nothing on the list",
     "notOpen": {
       "title": "List not found",
       "description": "This list doesn't exist or has already been completed.",

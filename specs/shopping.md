@@ -137,7 +137,7 @@ App. Showing and ticking a list are covered by the tests in `app/src/features/sh
   - With no list open, the card has only "Create a new list", which goes straight to the new list's edit screen.
   - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
 - **List screen:** the items grouped by category, each a checkbox and a name, with "Edit list" as a pencil in the app bar, and "Finish shopping". Categories without items are hidden, and within a category the items are in the order they were added.
-  - An empty list says so and offers "Edit list".
+  - An empty list says "Nothing on the list", with no explanation, and offers **Add items**, which opens the edit screen. The button comes with that screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
   - Finish shopping isn't offered while nothing is ticked, because the new list would be the same as the old one.
 - **Edit screen:** as under [Editing a list](#editing-a-list). Items are full-width rows rather than chips, because the quantity stepper needs the space. This is worth another look once it has been used on a phone.
