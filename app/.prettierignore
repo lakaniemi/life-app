@@ -1,0 +1,7 @@
+# Prettier also skips what .gitignore lists.
+
+# It pads table columns, so editing one cell would rewrite the whole table.
+*.md
+
+# Claude Code's local files
+.claude/

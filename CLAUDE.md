@@ -57,12 +57,13 @@ Update these lists as decisions get made, so future sessions don't need to re-de
 npm start             # Metro, for the installed dev build
 npm run android       # regenerate android/, build and install the dev variant, start Metro
 npm run android:prod  # the same for the production variant, as a release build
+npm run format        # Prettier, writes the changes
 npm run lint
 npm run typecheck
 npm test
 ```
 
-Run `npm run lint`, `npm run typecheck` and `npm test` before committing.
+Run `npm run format`, `npm run lint`, `npm run typecheck` and `npm test` before committing.
 
 ### `api/`
 
