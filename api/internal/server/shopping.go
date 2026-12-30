@@ -33,6 +33,7 @@ type shoppingListResponse struct {
 	Kind      string                     `json:"kind"`
 	Name      *string                    `json:"name"`
 	CreatedAt time.Time                  `json:"createdAt"`
+	Completed bool                       `json:"completed"`
 	Items     []shoppingListItemResponse `json:"items"`
 }
 
@@ -42,6 +43,7 @@ func newShoppingListResponse(list shopping.ListWithItems) shoppingListResponse {
 		Kind:      list.Kind,
 		Name:      list.Name,
 		CreatedAt: list.CreatedAt,
+		Completed: list.CompletedAt.Valid,
 		Items:     mapSlice(list.Items, newShoppingListItemResponse),
 	}
 }
@@ -78,6 +80,32 @@ func handleCreateShoppingList(shoppingService *shopping.Service) apiHandler {
 			return err
 		}
 		return writeJSON(w, http.StatusCreated, shoppingListEnvelope{ShoppingList: newShoppingListResponse(list)})
+	}
+}
+
+type patchShoppingListRequest struct {
+	// Completed can only be true, because a list can't be reopened.
+	Completed *bool `json:"completed" validate:"required,eq=true"`
+}
+
+func handlePatchShoppingList(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		var req patchShoppingListRequest
+		if err := decodeAndValidateRequest(w, r, &req); err != nil {
+			return err
+		}
+
+		list, err := shoppingService.CompleteList(ctx, actor, listID)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusOK, shoppingListEnvelope{ShoppingList: newShoppingListResponse(list)})
 	}
 }
 

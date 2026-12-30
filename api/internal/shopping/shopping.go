@@ -6,10 +6,11 @@
 //
 // # Concurrency
 //
-// Every change to an existing list or its items runs in withOpenList, which
-// locks the list first, so that none lands in a list that has just been
-// completed. Postgres checks the query's WHERE clause again after waiting for
-// the lock.
+// Every change to an open list's items runs in withOpenList, which locks the
+// list first, so that none lands in a list that has just been completed.
+// Postgres checks the query's WHERE clause again after waiting for the lock.
+// CompleteList needs no transaction, because its single UPDATE takes the same
+// lock.
 package shopping
 
 import (
@@ -31,7 +32,7 @@ const (
 )
 
 var (
-	// ErrListNotFound also covers completed lists, which can't be changed.
+	// ErrListNotFound also covers changing a completed list.
 	ErrListNotFound = errors.New("shopping list not found")
 	// ErrItemNotFound also covers items that are on another list.
 	ErrItemNotFound = errors.New("shopping list item not found")
@@ -105,6 +106,16 @@ func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, newList
 		return ListWithItems{}, ErrIDTaken
 	}
 	return list, err
+}
+
+// CompleteList completes a list of the actor's family. Repeating it changes
+// nothing. It returns ErrListNotFound if the family has no such list.
+func (s *Service) CompleteList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID) (ListWithItems, error) {
+	err := s.queries.CompleteShoppingList(ctx, db.CompleteShoppingListParams{FamilyID: actor.FamilyID, ID: listID})
+	if err != nil {
+		return ListWithItems{}, fmt.Errorf("complete shopping list: %w", err)
+	}
+	return s.getList(ctx, actor.FamilyID, listID)
 }
 
 func (s *Service) getList(ctx context.Context, familyID, listID uuid.UUID) (ListWithItems, error) {

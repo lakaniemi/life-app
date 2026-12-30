@@ -11,6 +11,22 @@ import (
 	"github.com/google/uuid"
 )
 
+const completeShoppingList = `-- name: CompleteShoppingList :exec
+UPDATE shopping_lists
+SET completed_at = now(), updated_at = now()
+WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
+`
+
+type CompleteShoppingListParams struct {
+	FamilyID uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) CompleteShoppingList(ctx context.Context, arg CompleteShoppingListParams) error {
+	_, err := q.db.Exec(ctx, completeShoppingList, arg.FamilyID, arg.ID)
+	return err
+}
+
 const createShoppingList = `-- name: CreateShoppingList :execrows
 INSERT INTO shopping_lists (id, family_id, kind, name)
 VALUES ($1, $2, $3, $4)

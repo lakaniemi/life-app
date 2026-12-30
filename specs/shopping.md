@@ -95,7 +95,7 @@ A fixed set, in the order of a typical walk through the store:
 4. Item names are unique within a list, ignoring case. Adding a name that's already on the list isn't an error and changes nothing, whether the item is ticked or not. The answer is the existing item, with its own id. Renaming an item to a name that another item on the list has gets 409 `name_taken` and changes nothing.
 5. An item's category is `other` when not given. The app sends the category of the suggestion it adds.
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
-7. A new list can be created with items. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
+7. A new list can be created with items, which are added as in rule 4: a name given twice is on the list once. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
 8. Finishing marks the list completed and does nothing else. The app creates the next list itself, with the items that are still needed, before it completes the old one.
 9. A completed list is closed. Its items can't be changed, and adding to it gets 404. It can't be reopened.
 10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
@@ -112,7 +112,7 @@ API:
 - An added item is among the suggestions afterwards, once, with the category it has on the newest list it's on. Another family's items and those on plain lists aren't.
 - A list can be created with items, which are all on it or, if one is invalid, no list is created. Creating it again with the same id changes nothing.
 - Completing a list leaves its items as they are and creates no other list. Completing it again changes nothing.
-- A completed list isn't among the open ones, and any change to it or its items gets 404.
+- A completed list isn't among the open ones, and any change to its items gets 404.
 - A non-member gets 404 on every shopping route.
 
 App:
@@ -167,12 +167,12 @@ These concern only the app, and are decided when its screens are built:
 
 ## Implementation
 
-In the API, `internal/shopping` creates lists, reads the open ones, and adds, changes and removes their items. The rest isn't built. The API contract the slices build:
+In the API, `internal/shopping` creates and completes lists, reads the open ones, and adds, changes and removes their items. The rest isn't built. The API contract the slices build:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
 | `GET /shopping-lists?completed=false` | The open lists with their items |
-| `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` (not built yet) are as when adding one |
+| `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` are as when adding one |
 | `PATCH /shopping-lists/{listID}` `{completed: true}` | Finish a list |
 | `POST /shopping-lists/{listID}/items` `{id, name, category?, quantity?}` | Add an item |
 | `PATCH /shopping-lists/{listID}/items/{itemID}` `{name?, ticked?, quantity?, category?}` | Change an item |
@@ -187,7 +187,7 @@ The later iterations only add to it:
 Installed apps rely on these parts, so they have to be right from the start:
 
 - `GET /shopping-lists` is paged whatever the filter. Its `nextPageToken` is null on the last page, and always null until Past lists: all open lists come as one page.
-- A list's `kind` is `groceries` or `plain`. Its `name` can be null.
+- A list's `kind` is `groceries` or `plain`. Its `name` can be null, and `completed` says whether it's finished.
 - An item's `category` is never null. The app doesn't send one for items on plain lists, so they get `other`.
 - The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
 
@@ -206,5 +206,5 @@ Finishing is two general requests rather than an endpoint of its own. The app cr
 How the data is stored and changed:
 
 - The tables are `shopping_lists` and `shopping_list_items`. The suggestions are a query on them. A stored catalogue was left out, because its names and categories would have to be kept in sync with the lists. It can still be added later, starting from the items on the lists.
-- Every change to an existing list or its items first reads the open list with `FOR UPDATE`, so that changes to one list run one at a time and none lands in a list that has just been completed. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Every change to a list's items first reads the open list with `FOR UPDATE`, so that changes to one list run one at a time and none lands in a list that has just been completed. Completing is a single `UPDATE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
 - Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.
