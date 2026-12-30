@@ -22,7 +22,7 @@ It's built in iterations. The first covers grocery lists without names, which is
 
 ### Suggestions
 
-- The app remembers what the family buys: the names on its grocery lists, open and finished, are suggested when adding items. Each name is suggested once, with the category it has on the newest list it's on. The names on the most lists come first.
+- The app remembers what the family buys: the names on its grocery lists, open and finished, are suggested when adding items. Each name is suggested once, ignoring case, with the spelling and category it has on the newest list it's on. The names on the most lists come first, and names on equally many are in alphabetical order.
 - Nothing is stored for this. Adding, changing or removing an item affects only that item, and the suggestions follow from what's on the lists.
 
 ### Adding items
@@ -168,7 +168,7 @@ These concern only the app, and are decided when its screens are built:
 
 ## Implementation
 
-In the API, `internal/shopping` creates, renames and completes lists, reads the open ones, and adds, changes and removes their items. The rest isn't built. The API contract the slices build:
+The API part of the first iteration is built, in `internal/shopping`. The app part isn't. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
@@ -190,6 +190,7 @@ Installed apps rely on these parts, so they have to be right from the start:
 - `GET /shopping-lists` is paged whatever the filter. Its `nextPageToken` is null on the last page, and always null until Past lists: all open lists come as one page.
 - A list's `kind` is `groceries` or `plain`. Its `name` can be null, `completed` says whether it's finished, and `completedAt` when, or null for an open list.
 - An item's `category` is never null. The app doesn't send one for items on plain lists, so they get `other`.
+- `GET /shopping-item-suggestions` returns all suggestions, without paging, because the app filters them while the user types. If there are ever too many, the API can leave out the rarest.
 - The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
 
 A list always includes its items, whether it's open or finished:

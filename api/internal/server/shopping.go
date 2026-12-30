@@ -258,3 +258,31 @@ func handleDeleteShoppingListItem(shoppingService *shopping.Service) apiHandler 
 		return nil
 	}
 }
+
+type shoppingItemSuggestionResponse struct {
+	Name     string `json:"name"`
+	Category string `json:"category"`
+}
+
+func newShoppingItemSuggestionResponse(suggestion db.ListShoppingItemSuggestionsRow) shoppingItemSuggestionResponse {
+	return shoppingItemSuggestionResponse{Name: suggestion.Name, Category: suggestion.Category}
+}
+
+type listShoppingItemSuggestionsResponse struct {
+	ShoppingItemSuggestions []shoppingItemSuggestionResponse `json:"shoppingItemSuggestions"`
+}
+
+func handleListShoppingItemSuggestions(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+
+		suggestions, err := shoppingService.ListSuggestions(ctx, actor)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusOK, listShoppingItemSuggestionsResponse{
+			ShoppingItemSuggestions: mapSlice(suggestions, newShoppingItemSuggestionResponse),
+		})
+	}
+}

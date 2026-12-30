@@ -63,3 +63,14 @@ RETURNING *;
 -- name: DeleteShoppingListItem :execrows
 DELETE FROM shopping_list_items
 WHERE family_id = $1 AND list_id = $2 AND id = $3;
+
+-- name: ListShoppingItemSuggestions :many
+-- Each name on the family's grocery lists once, as on the newest list it's on.
+-- Names are unique within a list, so count(*) is the number of lists.
+SELECT (array_agg(item.name ORDER BY list.created_at DESC, list.id DESC))[1]::text AS name,
+       (array_agg(item.category ORDER BY list.created_at DESC, list.id DESC))[1]::text AS category
+FROM shopping_list_items item
+JOIN shopping_lists list ON list.id = item.list_id
+WHERE item.family_id = $1 AND list.family_id = $1 AND list.kind = 'groceries'
+GROUP BY lower(item.name)
+ORDER BY count(*) DESC, lower(item.name);
