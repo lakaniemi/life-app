@@ -39,8 +39,8 @@ func (q *Queries) CreateShoppingList(ctx context.Context, arg CreateShoppingList
 }
 
 const createShoppingListItem = `-- name: CreateShoppingListItem :one
-INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
 ON CONFLICT (id) DO NOTHING
 RETURNING id, family_id, list_id, name, category, quantity, ticked, created_at, updated_at
 `
@@ -54,7 +54,8 @@ type CreateShoppingListItemParams struct {
 	Quantity int32
 }
 
-// Inserts and returns nothing if the id is taken.
+// Inserts and returns nothing if the id is taken. now() would give all items
+// added in one transaction the same created_at, which they are ordered by.
 func (q *Queries) CreateShoppingListItem(ctx context.Context, arg CreateShoppingListItemParams) (ShoppingListItem, error) {
 	row := q.db.QueryRow(ctx, createShoppingListItem,
 		arg.ID,

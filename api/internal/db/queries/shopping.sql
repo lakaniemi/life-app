@@ -30,9 +30,10 @@ SELECT * FROM shopping_list_items
 WHERE family_id = $1 AND list_id = $2 AND lower(name) = lower(sqlc.arg(name));
 
 -- name: CreateShoppingListItem :one
--- Inserts and returns nothing if the id is taken.
-INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity)
-VALUES ($1, $2, $3, $4, $5, $6)
+-- Inserts and returns nothing if the id is taken. now() would give all items
+-- added in one transaction the same created_at, which they are ordered by.
+INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 

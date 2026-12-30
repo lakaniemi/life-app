@@ -33,35 +33,41 @@ type NewItem struct {
 func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
 	var added db.ShoppingListItem
 	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
-		existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
-			FamilyID: actor.FamilyID, ListID: listID, Name: item.Name,
-		})
-		if err == nil {
-			added = existing
-			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("get shopping list item by name: %w", err)
-		}
-
-		added, err = txQueries.CreateShoppingListItem(ctx, db.CreateShoppingListItemParams{
-			ID:       item.ID,
-			FamilyID: actor.FamilyID,
-			ListID:   listID,
-			Name:     item.Name,
-			Category: item.Category,
-			Quantity: item.Quantity,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrIDTaken
-		}
-		if err != nil {
-			return fmt.Errorf("create shopping list item: %w", err)
-		}
-		return nil
+		var err error
+		added, err = addItem(ctx, txQueries, actor.FamilyID, listID, item)
+		return err
 	})
 	if err != nil {
 		return db.ShoppingListItem{}, err
+	}
+	return added, nil
+}
+
+// addItem must run in a transaction that has locked or created the list.
+func addItem(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
+	existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
+		FamilyID: familyID, ListID: listID, Name: item.Name,
+	})
+	if err == nil {
+		return existing, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return db.ShoppingListItem{}, fmt.Errorf("get shopping list item by name: %w", err)
+	}
+
+	added, err := txQueries.CreateShoppingListItem(ctx, db.CreateShoppingListItemParams{
+		ID:       item.ID,
+		FamilyID: familyID,
+		ListID:   listID,
+		Name:     item.Name,
+		Category: item.Category,
+		Quantity: item.Quantity,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.ShoppingListItem{}, ErrIDTaken
+	}
+	if err != nil {
+		return db.ShoppingListItem{}, fmt.Errorf("create shopping list item: %w", err)
 	}
 	return added, nil
 }

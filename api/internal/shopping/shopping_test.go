@@ -26,7 +26,7 @@ func TestConcurrentAddsOfOneName(t *testing.T) {
 
 	for round := range 20 {
 		listID := uuid.New()
-		if _, err := shoppingService.CreateList(ctx, actor, listID, shopping.KindGroceries, nil); err != nil {
+		if _, err := shoppingService.CreateList(ctx, actor, shopping.NewList{ID: listID, Kind: shopping.KindGroceries}); err != nil {
 			t.Fatalf("create list: %v", err)
 		}
 

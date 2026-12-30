@@ -68,8 +68,10 @@ func validateRequest(v any) error {
 	}
 	apiErr := newAPIError(http.StatusBadRequest, "invalid_body", "request body failed validation")
 	apiErr.fields = mapSlice(validationErrs, func(fieldErr validator.FieldError) fieldError {
+		// A namespace is e.g. "createShoppingListRequest.items[0].name".
+		_, field, _ := strings.Cut(fieldErr.Namespace(), ".")
 		// ActualTag is the rule behind an alias, where Tag is the alias's name.
-		return fieldError{Field: fieldErr.Field(), Rule: fieldErr.ActualTag()}
+		return fieldError{Field: field, Rule: fieldErr.ActualTag()}
 	})
 	return apiErr
 }

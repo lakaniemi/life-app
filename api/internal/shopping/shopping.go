@@ -59,30 +59,63 @@ type ListWithItems struct {
 	Items []db.ShoppingListItem
 }
 
-// CreateList creates an open list in the actor's family. A nil name leaves it
-// unnamed. If the family already has a list with this ID, the call is taken
-// as a retry: it returns that list as it is now and changes nothing. If
-// another family has it, it returns ErrIDTaken.
-func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, kind string, name *string) (ListWithItems, error) {
-	_, err := s.queries.CreateShoppingList(ctx, db.CreateShoppingListParams{
-		ID:       listID,
-		FamilyID: actor.FamilyID,
-		Kind:     kind,
-		Name:     name,
+// NewList is a list to create.
+type NewList struct {
+	ID    uuid.UUID
+	Kind  string
+	Name  *string
+	Items []NewItem
+}
+
+// CreateList creates an open list with its items in the actor's family. Items
+// are added as by AddItem, so a repeated name is on the list once. If the
+// family already has a list with this ID, the call is taken as a retry: it
+// returns that list as it is now and changes nothing.
+//
+// It returns ErrIDTaken, and creates nothing, if another family has a list with
+// the ID or if an item's ID is in use.
+func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, newList NewList) (ListWithItems, error) {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		txQueries := s.queries.WithTx(tx)
+		createdCount, err := txQueries.CreateShoppingList(ctx, db.CreateShoppingListParams{
+			ID:       newList.ID,
+			FamilyID: actor.FamilyID,
+			Kind:     newList.Kind,
+			Name:     newList.Name,
+		})
+		if err != nil {
+			return fmt.Errorf("create shopping list: %w", err)
+		}
+		if createdCount == 0 {
+			return nil
+		}
+		for _, item := range newList.Items {
+			if _, err := addItem(ctx, txQueries, actor.FamilyID, newList.ID, item); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
-		return ListWithItems{}, fmt.Errorf("create shopping list: %w", err)
+		return ListWithItems{}, err
 	}
 
-	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: actor.FamilyID, ID: listID})
-	if errors.Is(err, pgx.ErrNoRows) {
+	list, err := s.getList(ctx, actor.FamilyID, newList.ID)
+	if errors.Is(err, ErrListNotFound) {
 		return ListWithItems{}, ErrIDTaken
 	}
-	if err != nil {
-		return ListWithItems{}, fmt.Errorf("get created shopping list: %w", err)
+	return list, err
+}
+
+func (s *Service) getList(ctx context.Context, familyID, listID uuid.UUID) (ListWithItems, error) {
+	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: familyID, ID: listID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ListWithItems{}, ErrListNotFound
 	}
-	// A retry can find items that were added since the first attempt.
-	lists, err := s.withItems(ctx, actor.FamilyID, []db.ShoppingList{list})
+	if err != nil {
+		return ListWithItems{}, fmt.Errorf("get shopping list: %w", err)
+	}
+	lists, err := s.withItems(ctx, familyID, []db.ShoppingList{list})
 	if err != nil {
 		return ListWithItems{}, err
 	}
