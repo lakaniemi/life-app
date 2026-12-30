@@ -1,8 +1,7 @@
 import type { ShoppingList } from "@/features/shopping/api";
-import { i18n } from "@/i18n/i18n";
+import { dateLocale, i18n } from "@/i18n/i18n";
 
-// en-GB puts the day first ("12 Oct"), where plain "en" gives "Oct 12".
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat(dateLocale, {
   day: "numeric",
   month: "short",
 });
