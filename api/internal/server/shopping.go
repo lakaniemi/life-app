@@ -29,22 +29,24 @@ func newShoppingListItemResponse(item db.ShoppingListItem) shoppingListItemRespo
 }
 
 type shoppingListResponse struct {
-	ID        uuid.UUID                  `json:"id"`
-	Kind      string                     `json:"kind"`
-	Name      *string                    `json:"name"`
-	CreatedAt time.Time                  `json:"createdAt"`
-	Completed bool                       `json:"completed"`
-	Items     []shoppingListItemResponse `json:"items"`
+	ID          uuid.UUID                  `json:"id"`
+	Kind        string                     `json:"kind"`
+	Name        *string                    `json:"name"`
+	CreatedAt   time.Time                  `json:"createdAt"`
+	Completed   bool                       `json:"completed"`
+	CompletedAt *time.Time                 `json:"completedAt"`
+	Items       []shoppingListItemResponse `json:"items"`
 }
 
 func newShoppingListResponse(list shopping.ListWithItems) shoppingListResponse {
 	return shoppingListResponse{
-		ID:        list.ID,
-		Kind:      list.Kind,
-		Name:      list.Name,
-		CreatedAt: list.CreatedAt,
-		Completed: list.CompletedAt.Valid,
-		Items:     mapSlice(list.Items, newShoppingListItemResponse),
+		ID:          list.ID,
+		Kind:        list.Kind,
+		Name:        list.Name,
+		CreatedAt:   list.CreatedAt,
+		Completed:   list.CompletedAt != nil,
+		CompletedAt: list.CompletedAt,
+		Items:       mapSlice(list.Items, newShoppingListItemResponse),
 	}
 }
 

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuthNonce struct {
@@ -53,7 +52,7 @@ type ShoppingList struct {
 	Name        *string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
-	CompletedAt pgtype.Timestamptz
+	CompletedAt *time.Time
 }
 
 type ShoppingListItem struct {

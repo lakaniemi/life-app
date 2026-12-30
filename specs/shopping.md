@@ -188,7 +188,7 @@ The later iterations only add to it:
 Installed apps rely on these parts, so they have to be right from the start:
 
 - `GET /shopping-lists` is paged whatever the filter. Its `nextPageToken` is null on the last page, and always null until Past lists: all open lists come as one page.
-- A list's `kind` is `groceries` or `plain`. Its `name` can be null, and `completed` says whether it's finished.
+- A list's `kind` is `groceries` or `plain`. Its `name` can be null, `completed` says whether it's finished, and `completedAt` when, or null for an open list.
 - An item's `category` is never null. The app doesn't send one for items on plain lists, so they get `other`.
 - The app accepts a `kind` or `category` it doesn't know, and shows such a category as Other. The first version shows every open list, whatever its kind.
 

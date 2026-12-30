@@ -199,7 +199,7 @@ func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID u
 	if err != nil {
 		return fmt.Errorf("lock shopping list: %w", err)
 	}
-	if list.CompletedAt.Valid {
+	if list.CompletedAt != nil {
 		return ErrListCompleted
 	}
 	return nil
