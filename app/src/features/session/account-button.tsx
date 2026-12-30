@@ -15,7 +15,9 @@ export const AccountButton = () => {
     <TouchableRipple
       borderless
       // Not push, which would open a second panel on a double tap.
-      onPress={() => router.navigate("/account")}
+      onPress={() => {
+        router.navigate("/account");
+      }}
       accessibilityRole="button"
       accessibilityLabel={t("account.open")}
       style={styles.button}

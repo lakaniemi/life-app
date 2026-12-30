@@ -12,12 +12,15 @@ import {
   renderFamily,
   setMembers,
 } from "@/features/families/test-utils";
+import type * as MockRouter from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
@@ -97,7 +100,9 @@ describe("changing someone else's role", () => {
       { body: { role: "admin" } },
     ]);
 
-    await act(async () => api.pending(changeDallasRole)[0].succeed());
+    await act(() => {
+      api.nextPending(changeDallasRole).succeed();
+    });
 
     expect(screen.getAllByText("Admin")).toHaveLength(2);
     expect(screen.queryByText("Couldn't change the role.")).toBeNull();
@@ -108,14 +113,18 @@ describe("changing someone else's role", () => {
     await openMenu("Dallas");
     await choose("Make admin");
 
-    await act(async () => api.pending(changeDallasRole)[0].fail());
+    await act(() => {
+      api.nextPending(changeDallasRole).fail();
+    });
 
     expect(screen.getAllByText("Admin")).toHaveLength(1);
     expect(screen.getByText("Couldn't change the role.")).toBeOnTheScreen();
 
     await press("Retry");
 
-    await waitFor(() => expect(screen.getAllByText("Admin")).toHaveLength(2));
+    await waitFor(() => {
+      expect(screen.getAllByText("Admin")).toHaveLength(2);
+    });
     expect(api.requests(changeDallasRole)).toHaveLength(2);
   });
 });
@@ -136,7 +145,9 @@ describe("removing a member", () => {
     expect(screen.queryByText("Remove Dallas?")).toBeNull();
     expect(api.requests(removeDallas)).toHaveLength(1);
 
-    await act(async () => api.pending(removeDallas)[0].succeed());
+    await act(() => {
+      api.nextPending(removeDallas).succeed();
+    });
 
     expect(screen.queryByText("Dallas")).toBeNull();
   });
@@ -148,11 +159,11 @@ describe("removing a member", () => {
     await press("Remove");
 
     setMembers([ellen]);
-    await act(async () =>
+    await act(() => {
       api
-        .pending(removeDallas)[0]
-        .fail(new ApiError(404, "not_found", "Not found")),
-    );
+        .nextPending(removeDallas)
+        .fail(new ApiError(404, "not_found", "Not found"));
+    });
 
     expect(screen.queryByText("Dallas")).toBeNull();
     expect(screen.queryByText("Couldn't remove the member.")).toBeNull();

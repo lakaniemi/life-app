@@ -24,7 +24,14 @@ export const OfflineBanner = () => {
     // A component's first useQuery adds its query to the cache while it
     // renders. batchCalls defers our update until after that render, as
     // TanStack's own useIsFetching does.
-    (onChange) => queryCache.subscribe(notifyManager.batchCalls(onChange)),
+    (onChange) => {
+      const notify = notifyManager.batchCalls(onChange);
+      return queryCache.subscribe(({ type }) => {
+        if (type === "added" || type === "removed" || type === "updated") {
+          notify();
+        }
+      });
+    },
     // What is persisted is what a cold start offline shows, so the same check
     // decides what counts as cached data.
     () => queryCache.findAll().some(shouldPersistQuery),

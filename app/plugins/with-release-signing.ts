@@ -23,7 +23,7 @@ const RELEASE_BUILD_TYPE_SIGNING =
 
 // Throws on an unexpected template: a silent no-op would ship release APKs
 // signed with the debug key.
-export function addReleaseSigning(gradle: string): string {
+export const addReleaseSigning = (gradle: string): string => {
   if (gradle.includes(STORE_FILE)) {
     return gradle;
   }
@@ -47,7 +47,7 @@ export function addReleaseSigning(gradle: string): string {
       (_match, beforeSigning: string) =>
         `${beforeSigning}signingConfig findProperty('${STORE_FILE}') ? signingConfigs.release : signingConfigs.debug`,
     );
-}
+};
 
 const withReleaseSigning: ConfigPlugin = (config) =>
   withAppBuildGradle(config, (config) => {

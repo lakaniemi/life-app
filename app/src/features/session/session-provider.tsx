@@ -60,7 +60,13 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const onRejected = useEffectEvent(() => void cleanup());
-  useEffect(() => onSessionRejected(() => onRejected()), []);
+  useEffect(
+    () =>
+      onSessionRejected(() => {
+        onRejected();
+      }),
+    [],
+  );
 
   if (status === "loading" || isRestoring) {
     return null;

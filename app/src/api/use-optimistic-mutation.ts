@@ -53,8 +53,12 @@ export const useOptimisticMutation = <TData, TVariables>({
       return true;
     }
     const laterChanges = pendingMutations()
-      .map((mutation) => mutation.state.context as PendingChange<TData>)
-      .filter((change) => change !== undefined && change !== failed);
+      .map(
+        (mutation) =>
+          mutation.state.context as PendingChange<TData> | undefined,
+      )
+      .filter((change) => change !== undefined)
+      .filter((change) => change !== failed);
 
     const withFailed = laterChanges.reduce(
       (data, change) => change.apply(data),
@@ -93,7 +97,9 @@ export const useOptimisticMutation = <TData, TVariables>({
         snackbar.show(message, {
           action: {
             label: t("common.retry"),
-            onPress: () => mutation.mutate(variables),
+            onPress: () => {
+              mutation.mutate(variables);
+            },
           },
         });
       }

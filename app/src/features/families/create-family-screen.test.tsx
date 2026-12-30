@@ -36,11 +36,14 @@ beforeEach(() => {
   });
 });
 
-const answerMe = () => act(async () => api.pending("GET /me")[0].succeed());
+const answerMe = () =>
+  act(() => {
+    api.nextPending("GET /me").succeed();
+  });
 
 const sentFamilies = () =>
   api.requests("POST /families").map(({ body }) => body as NewFamily);
-const pendingCreates = () => api.pending("POST /families");
+const pendingCreate = () => api.nextPending("POST /families");
 
 const nameField = () => screen.getByLabelText("Family name");
 const createButton = () =>
@@ -97,7 +100,9 @@ describe("CreateFamilyScreen", () => {
       families: [],
     });
 
-    await act(async () => pendingCreates()[0].succeed());
+    await act(() => {
+      pendingCreate().succeed();
+    });
 
     expect(queryClient.getQueryData(familyKeys.list())).toEqual({
       families: [familyFixture(sentFamilies()[0])],
@@ -119,9 +124,13 @@ describe("CreateFamilyScreen", () => {
     await fireEvent(nameField(), "submitEditing");
     expect(sentFamilies()).toHaveLength(0);
 
-    await act(async () => api.pending("GET /families")[0].succeed());
+    await act(() => {
+      api.nextPending("GET /families").succeed();
+    });
 
-    await waitFor(() => expect(createButton()).toBeEnabled());
+    await waitFor(() => {
+      expect(createButton()).toBeEnabled();
+    });
   });
 
   test("can't be submitted again while the family is being created", async () => {
@@ -129,7 +138,9 @@ describe("CreateFamilyScreen", () => {
 
     await submit("Nostromo");
 
-    await waitFor(() => expect(createButton()).toBeDisabled());
+    await waitFor(() => {
+      expect(createButton()).toBeDisabled();
+    });
     await fireEvent.press(createButton());
     expect(sentFamilies()).toHaveLength(1);
   });
@@ -138,19 +149,21 @@ describe("CreateFamilyScreen", () => {
     await renderCreateFamily();
     await submit("Nostromo");
 
-    await act(async () =>
-      pendingCreates()[0].fail(new NetworkError("no response")),
-    );
+    await act(() => {
+      pendingCreate().fail(new NetworkError("no response"));
+    });
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
     expect(nameField()).toHaveDisplayValue("Nostromo");
 
-    await waitFor(() => expect(createButton()).toBeEnabled());
+    await waitFor(() => {
+      expect(createButton()).toBeEnabled();
+    });
     await fireEvent.press(createButton());
 
     expect(sentFamilies()[1]).toEqual(sentFamilies()[0]);
-    await waitFor(() =>
-      expect(screen.queryByText(/Couldn't connect/)).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByText(/Couldn't connect/)).toBeNull();
+    });
   });
 });

@@ -2,12 +2,14 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { View } from "react-native";
 
 // For a test file that shows the scan screen with the camera allowed:
+//   import type * as Camera from "@/testing/camera";
 //   jest.mock("expo-camera", () =>
-//     jest.requireActual("@/testing/camera").mockExpoCamera(),
+//     jest.requireActual<typeof Camera>("@/testing/camera").mockExpoCamera(),
 //   );
 // The camera is a plain view that keeps its props.
 export const mockExpoCamera = () => ({
   CameraView: (props: object) => <View {...props} />,
+  PermissionStatus: { UNDETERMINED: "undetermined" },
   useCameraPermissions: () => [{ granted: true }, jest.fn(), jest.fn()],
 });
 

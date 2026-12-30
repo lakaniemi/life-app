@@ -3,6 +3,7 @@ import { screen } from "expo-router/testing-library";
 
 import { familyFixture, shoppingListFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockAppShell from "@/testing/mock-app-shell";
 import { setSession } from "@/testing/mock-app-shell";
 import {
   cacheFamilies,
@@ -14,13 +15,19 @@ import {
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
 jest.mock("@/ui/app-providers", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockAppProviders(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockAppProviders(),
 );
 jest.mock("@/features/app-update/update-gate", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockUpdateGate(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockUpdateGate(),
 );
 jest.mock("@/features/session/session-provider", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockSessionProvider(),
 );
 
 beforeEach(() => {

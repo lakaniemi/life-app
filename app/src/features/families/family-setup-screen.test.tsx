@@ -6,13 +6,16 @@ import { NetworkError } from "@/api/errors";
 import { FamilySetupScreen } from "@/features/families/family-setup-screen";
 import { userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { mockRouter } from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 
 const mockSignOut = jest.fn();
@@ -75,7 +78,9 @@ describe("FamilySetupScreen", () => {
     expect(screen.queryByText(createCard)).toBeNull();
     expect(screen.queryByText(joinCard)).toBeNull();
 
-    await act(async () => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
 
     expect(await screen.findByText(createCard)).toBeOnTheScreen();
   });
@@ -86,7 +91,9 @@ describe("FamilySetupScreen", () => {
     await renderScreen(
       <FamilySetupScreen banner={<Text>Update available</Text>} />,
     );
-    await act(async () => api.pending("GET /me")[0].succeed());
+    await act(() => {
+      api.nextPending("GET /me").succeed();
+    });
 
     expect(screen.getByText("Update available")).toBeOnTheScreen();
     expect(

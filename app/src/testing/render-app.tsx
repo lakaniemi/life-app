@@ -36,7 +36,7 @@ export const resetApp = () => {
     urlListeners.add(listener);
     return {
       remove: () => urlListeners.delete(listener),
-    } as ReturnType<typeof Linking.addEventListener>;
+    };
   });
 };
 
@@ -66,9 +66,11 @@ export const renderApp = (initialUrl: string) =>
 // A link opened while the app runs. The router's testing library disconnects
 // it from links, so this also navigates, as the router does with a link in the
 // app.
-export const openLink = (path: Href) =>
-  act(async () => {
-    urlListeners.forEach((listener) => listener({ url: `lifeapp:/${path}` }));
+export const openLink = (path: Href & string) =>
+  act(() => {
+    urlListeners.forEach((listener) => {
+      listener({ url: `lifeapp:/${path}` });
+    });
     router.navigate(path);
   });
 

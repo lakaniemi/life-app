@@ -22,7 +22,7 @@ describe("UpdateGate", () => {
     );
     expect(screen.getByText("The app")).toBeOnTheScreen();
 
-    await act(async () => {
+    await act(() => {
       markAppOutdated();
     });
 

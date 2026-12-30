@@ -29,13 +29,17 @@ export const MemberMenu = ({ member }: { member: Member }) => {
     <>
       <Menu
         visible={isMenuOpen}
-        onDismiss={() => setIsMenuOpen(false)}
+        onDismiss={() => {
+          setIsMenuOpen(false);
+        }}
         anchor={
           <IconButton
             icon="dots-vertical"
             size={20}
             style={styles.menuButton}
-            onPress={() => setIsMenuOpen(true)}
+            onPress={() => {
+              setIsMenuOpen(true);
+            }}
             accessibilityLabel={t("family.memberOptions", {
               name: member.name,
             })}
@@ -45,22 +49,24 @@ export const MemberMenu = ({ member }: { member: Member }) => {
         {member.role === "member" && (
           <Menu.Item
             title={t("family.makeAdmin")}
-            onPress={choose(() =>
-              changeRole.mutate({ memberId: member.id, role: "admin" }),
-            )}
+            onPress={choose(() => {
+              changeRole.mutate({ memberId: member.id, role: "admin" });
+            })}
           />
         )}
         {member.role === "admin" && (
           <Menu.Item
             title={t("family.removeAdmin")}
-            onPress={choose(() =>
-              changeRole.mutate({ memberId: member.id, role: "member" }),
-            )}
+            onPress={choose(() => {
+              changeRole.mutate({ memberId: member.id, role: "member" });
+            })}
           />
         )}
         <Menu.Item
           title={t("family.removeMember")}
-          onPress={choose(() => setIsConfirmingRemove(true))}
+          onPress={choose(() => {
+            setIsConfirmingRemove(true);
+          })}
         />
       </Menu>
       {isConfirmingRemove && (
@@ -72,7 +78,9 @@ export const MemberMenu = ({ member }: { member: Member }) => {
             remove.mutate({ memberId: member.id });
             setIsConfirmingRemove(false);
           }}
-          onClose={() => setIsConfirmingRemove(false)}
+          onClose={() => {
+            setIsConfirmingRemove(false);
+          }}
         />
       )}
     </>

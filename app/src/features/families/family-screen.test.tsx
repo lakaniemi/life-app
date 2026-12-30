@@ -15,13 +15,16 @@ import {
   setFamilies,
   setMembers,
 } from "@/features/families/test-utils";
+import type * as MockRouter from "@/testing/mock-router";
 import { mockRouter } from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press, pullToRefresh } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
@@ -152,7 +155,9 @@ describe("renaming the family", () => {
       { body: { name: "Nostromo" } },
     ]);
 
-    await act(async () => api.pending(renameFamily)[0].succeed());
+    await act(() => {
+      api.nextPending(renameFamily).succeed();
+    });
 
     expect(screen.getByText("Nostromo")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't rename the family.")).toBeNull();
@@ -163,7 +168,9 @@ describe("renaming the family", () => {
     await rename("Nostromo");
     await screen.findByText("Nostromo");
 
-    await act(async () => api.pending(renameFamily)[0].fail());
+    await act(() => {
+      api.nextPending(renameFamily).fail();
+    });
 
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't rename the family.")).toBeOnTheScreen();

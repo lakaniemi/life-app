@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { startActivityAsync } from "expo-intent-launcher";
+import { ResultCode, startActivityAsync } from "expo-intent-launcher";
 
 import { latestApkUrl } from "@/lib/config";
 import {
@@ -28,6 +28,7 @@ jest.mock("expo-file-system", () => ({
   Paths: { cache: "file:///cache" },
 }));
 jest.mock("expo-intent-launcher", () => ({
+  ResultCode: { Canceled: 0 },
   startActivityAsync: jest.fn(),
 }));
 
@@ -43,7 +44,9 @@ const taskOptions = () =>
 beforeEach(() => {
   mockFile.exists = false;
   mockDownloadAsync.mockResolvedValue(mockFile);
-  jest.mocked(startActivityAsync).mockResolvedValue({ resultCode: 0 });
+  jest
+    .mocked(startActivityAsync)
+    .mockResolvedValue({ resultCode: ResultCode.Canceled });
 });
 
 describe("downloadAndInstall", () => {
@@ -112,7 +115,7 @@ describe("useApkInstall", () => {
         finishDownload = resolve;
       }),
     );
-    await act(async () => {
+    await act(() => {
       void result.current.install();
     });
     expect(result.current.state).toEqual({
@@ -120,7 +123,7 @@ describe("useApkInstall", () => {
       progress: undefined,
     });
 
-    await act(async () => {
+    await act(() => {
       taskOptions().onProgress({ bytesWritten: 1, totalBytes: 4 });
     });
     expect(result.current.state).toEqual({
@@ -128,12 +131,12 @@ describe("useApkInstall", () => {
       progress: 0.25,
     });
 
-    await act(async () => {
+    await act(() => {
       finishDownload(mockFile);
     });
-    await waitFor(() =>
-      expect(result.current.state).toEqual({ status: "idle" }),
-    );
+    await waitFor(() => {
+      expect(result.current.state).toEqual({ status: "idle" });
+    });
     expect(startActivityAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -141,14 +144,10 @@ describe("useApkInstall", () => {
     mockDownloadAsync.mockRejectedValueOnce(new Error("offline"));
     const { result } = await renderHook(() => useApkInstall());
 
-    await act(async () => {
-      await result.current.install();
-    });
+    await act(() => result.current.install());
     expect(result.current.state).toEqual({ status: "failed" });
 
-    await act(async () => {
-      await result.current.install();
-    });
+    await act(() => result.current.install());
     expect(result.current.state).toEqual({ status: "idle" });
     expect(startActivityAsync).toHaveBeenCalledTimes(1);
   });
@@ -157,7 +156,7 @@ describe("useApkInstall", () => {
     mockDownloadAsync.mockReturnValue(new Promise(() => {}));
     const { result } = await renderHook(() => useApkInstall());
 
-    await act(async () => {
+    await act(() => {
       void result.current.install();
       void result.current.install();
     });
@@ -168,7 +167,7 @@ describe("useApkInstall", () => {
   test("cancels a running download when it unmounts, without failing", async () => {
     mockDownloadAsync.mockReturnValue(new Promise(() => {}));
     const { result, unmount } = await renderHook(() => useApkInstall());
-    await act(async () => {
+    await act(() => {
       void result.current.install();
     });
     const { signal } = taskOptions();

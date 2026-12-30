@@ -4,6 +4,7 @@ import { router } from "expo-router";
 
 import { appUpdateKeys } from "@/features/app-update/latest-release";
 import { UpdateBanner } from "@/features/app-update/update-banner";
+import type * as MockRelease from "@/testing/mock-release";
 import {
   mockNoRelease,
   mockRelease,
@@ -13,7 +14,9 @@ import {
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("expo-application", () =>
-  jest.requireActual("@/testing/mock-release").mockExpoApplication(),
+  jest
+    .requireActual<typeof MockRelease>("@/testing/mock-release")
+    .mockExpoApplication(),
 );
 
 afterEach(() => {
@@ -27,11 +30,11 @@ const findBanner = () => screen.findByText(/A new version is available/);
 // asserted only once the check has an answer.
 const renderBannerAndCheck = async () => {
   const { queryClient } = await renderScreen(<UpdateBanner />);
-  await waitFor(() =>
+  await waitFor(() => {
     expect(
       queryClient.getQueryState(appUpdateKeys.latestRelease())?.status,
-    ).toBe("success"),
-  );
+    ).toBe("success");
+  });
 };
 
 describe("UpdateBanner", () => {
@@ -121,7 +124,7 @@ describe("UpdateBanner", () => {
 
   describe("the throttle", () => {
     const returnToForeground = () =>
-      act(async () => {
+      act(() => {
         focusManager.setFocused(false);
         focusManager.setFocused(true);
       });
@@ -139,7 +142,9 @@ describe("UpdateBanner", () => {
 
       jest.spyOn(Date, "now").mockReturnValue(now + 61 * 60 * 1000);
       await returnToForeground();
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

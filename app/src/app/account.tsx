@@ -19,7 +19,9 @@ const AccountRoute = () => {
           headerRight: () => (
             <IconButton
               icon="close"
-              onPress={() => router.back()}
+              onPress={() => {
+                router.back();
+              }}
               accessibilityLabel={t("common.close")}
             />
           ),

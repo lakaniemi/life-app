@@ -14,7 +14,9 @@ export const FamilyRow = () => {
       title={family.name}
       description={t("account.family")}
       left={(props) => <List.Icon {...props} icon="account-group-outline" />}
-      onPress={() => router.push("/family")}
+      onPress={() => {
+        router.push("/family");
+      }}
       accessibilityRole="button"
     />
   );

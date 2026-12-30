@@ -1,11 +1,15 @@
 const mockStorage = new Map<string, string>();
 const mockSecureStore = {
-  getItemAsync: jest.fn(async (key: string) => mockStorage.get(key) ?? null),
-  setItemAsync: jest.fn(async (key: string, value: string) => {
+  getItemAsync: jest.fn((key: string) =>
+    Promise.resolve(mockStorage.get(key) ?? null),
+  ),
+  setItemAsync: jest.fn((key: string, value: string) => {
     mockStorage.set(key, value);
+    return Promise.resolve();
   }),
-  deleteItemAsync: jest.fn(async (key: string) => {
+  deleteItemAsync: jest.fn((key: string) => {
     mockStorage.delete(key);
+    return Promise.resolve();
   }),
 };
 jest.mock("expo-secure-store", () => mockSecureStore);

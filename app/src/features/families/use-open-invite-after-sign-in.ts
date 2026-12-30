@@ -25,11 +25,15 @@ export const useOpenInviteAfterSignIn = () => {
     // Not expo-linking's getLinkingURL: on Android it returns the latest link
     // for as long as the process lives, so reopening the app could bring back
     // an invite already dealt with.
-    void Linking.getInitialURL().then((url) => rememberInvite(url));
-    const subscription = Linking.addEventListener("url", ({ url }) =>
-      rememberInvite(url),
-    );
-    return () => subscription.remove();
+    void Linking.getInitialURL().then((url) => {
+      rememberInvite(url);
+    });
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      rememberInvite(url);
+    });
+    return () => {
+      subscription.remove();
+    };
   }, []);
 
   // Not before the guards have finished redirecting: a redirect replaces the

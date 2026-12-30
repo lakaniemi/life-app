@@ -66,14 +66,15 @@ describe("useGoogleSignIn", () => {
     let finishLogin: () => void = () => undefined;
     jest.mocked(loginWithGoogle).mockReturnValueOnce(
       new Promise((resolve) => {
-        finishLogin = () =>
+        finishLogin = () => {
           resolve({ token: "session-token", user: { id: "u1", name: "Ada" } });
+        };
       }),
     );
     const { result } = await renderHook(() => useGoogleSignIn());
 
     let attempt: Promise<void> = Promise.resolve();
-    await act(async () => {
+    await act(() => {
       attempt = result.current.signInWithButton();
     });
     expect(result.current).toMatchObject({
@@ -81,7 +82,9 @@ describe("useGoogleSignIn", () => {
       isGoogleOpen: true,
     });
 
-    await act(async () => finishGoogle("id-token"));
+    await act(() => {
+      finishGoogle("id-token");
+    });
     expect(result.current).toMatchObject({
       isPending: true,
       isGoogleOpen: false,
@@ -105,7 +108,7 @@ describe("useGoogleSignIn", () => {
     const { result } = await renderHook(() => useGoogleSignIn());
 
     let automatic: Promise<void> = Promise.resolve();
-    await act(async () => {
+    await act(() => {
       automatic = result.current.signInAutomatically();
     });
     expect(result.current.isPending).toBe(true);

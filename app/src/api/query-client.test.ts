@@ -66,7 +66,7 @@ describe("shouldPersistQuery", () => {
   test("keeps the data of a query whose refresh failed", async () => {
     queryClient.setQueryData(["item"], "cached");
     await queryClient
-      .fetchQuery({ ...failingQuery, queryKey: ["item"] })
+      .query({ ...failingQuery, queryKey: ["item"] })
       .catch(() => {});
 
     expect(queryClient.getQueryState(["item"])?.status).toBe("error");
@@ -74,7 +74,7 @@ describe("shouldPersistQuery", () => {
   });
 
   test("doesn't persist a query that opts out with meta", async () => {
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey: ["session-only"],
       queryFn: () => "data",
       meta: { persist: false },
@@ -86,12 +86,12 @@ describe("shouldPersistQuery", () => {
 
   test("lets meta decide from the data", async () => {
     const meta = { persist: (data: unknown) => data !== "empty" };
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey: ["filled"],
       queryFn: () => "data",
       meta,
     });
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey: ["empty"],
       queryFn: () => "empty",
       meta,
@@ -102,7 +102,7 @@ describe("shouldPersistQuery", () => {
 
   test("doesn't persist a query that failed with nothing cached", async () => {
     await queryClient
-      .fetchQuery({ ...failingQuery, queryKey: ["item"] })
+      .query({ ...failingQuery, queryKey: ["item"] })
       .catch(() => {});
 
     expect(persistedKeys()).toEqual([]);
@@ -134,7 +134,7 @@ describe("subscribeToRefreshErrors", () => {
   });
 
   test("doesn't call back when a query fails with nothing cached", async () => {
-    await queryClient.fetchQuery(failingQuery).catch(() => {});
+    await queryClient.query(failingQuery).catch(() => {});
 
     expect(onRefreshError).not.toHaveBeenCalled();
   });
@@ -144,12 +144,8 @@ describe("subscribeToRefreshErrors", () => {
     queryClient.setQueryData(["b"], "cached");
 
     await Promise.all([
-      queryClient
-        .fetchQuery({ ...failingQuery, queryKey: ["a"] })
-        .catch(() => {}),
-      queryClient
-        .fetchQuery({ ...failingQuery, queryKey: ["b"] })
-        .catch(() => {}),
+      queryClient.query({ ...failingQuery, queryKey: ["a"] }).catch(() => {}),
+      queryClient.query({ ...failingQuery, queryKey: ["b"] }).catch(() => {}),
     ]);
 
     expect(onRefreshError).toHaveBeenCalledTimes(1);
@@ -161,7 +157,7 @@ describe("subscribeToRefreshErrors", () => {
       queryClient.setQueryData(["item"], "cached");
 
       await queryClient
-        .fetchQuery({
+        .query({
           ...failingQuery,
           queryFn: () => Promise.reject(new ApiError(status, "x", "x")),
         })

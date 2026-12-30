@@ -86,5 +86,7 @@ export const notifySessionRejected = (sentToken: string) => {
   if (sentToken !== getSessionToken()) {
     return;
   }
-  rejectionListeners.forEach((listener) => listener());
+  rejectionListeners.forEach((listener) => {
+    listener();
+  });
 };

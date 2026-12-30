@@ -116,7 +116,9 @@ const Invitation = ({
         familyName={invitedFamily.name}
         description={t("join.alreadyMember")}
         actionLabel={t("join.continue")}
-        onAction={() => router.dismissTo("/")}
+        onAction={() => {
+          router.dismissTo("/");
+        }}
       />
     );
   }
@@ -144,7 +146,9 @@ const Invitation = ({
       familyName={invitedFamily.name}
       description={t("join.description")}
       actionLabel={t("join.join")}
-      onAction={() => acceptInvite.mutate({ token, family: invitedFamily })}
+      onAction={() => {
+        acceptInvite.mutate({ token, family: invitedFamily });
+      }}
       isPending={acceptInvite.isPending}
       error={acceptInvite.error}
     />

@@ -1,17 +1,19 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type * as AsyncStorageMock from "@react-native-async-storage/async-storage/jest/async-storage-mock";
 import {
   MutationObserver,
   onlineManager,
   useIsRestoring,
   useQueryClient,
 } from "@tanstack/react-query";
+import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import { QueryProvider, useClearQueryCache } from "@/api/query-provider";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
-  jest.requireActual(
+  jest.requireActual<typeof AsyncStorageMock>(
     "@react-native-async-storage/async-storage/jest/async-storage-mock",
   ),
 );
@@ -22,7 +24,9 @@ jest.mock("@/api/managers");
 const storedCache = async () => {
   const [key] = await AsyncStorage.getAllKeys();
   const stored = key === undefined ? null : await AsyncStorage.getItem(key);
-  return stored === null ? undefined : JSON.parse(stored).clientState;
+  return stored === null
+    ? undefined
+    : (JSON.parse(stored) as PersistedClient).clientState;
 };
 
 const renderInProvider = async () => {
@@ -39,7 +43,9 @@ const renderInProvider = async () => {
     },
   );
   // Nothing is saved before the stored cache has been read.
-  await waitFor(() => expect(result.current.isRestoring).toBe(false));
+  await waitFor(() => {
+    expect(result.current.isRestoring).toBe(false);
+  });
   return result.current;
 };
 
@@ -59,32 +65,32 @@ describe("QueryProvider", () => {
     const { queryClient } = await renderInProvider();
     onlineManager.setOnline(false);
     const mutation = new MutationObserver(queryClient, {
-      mutationFn: async () => undefined,
+      mutationFn: () => Promise.resolve(),
       // The app's mutations never wait (query-client.ts). One that did is
       // what TanStack Query would save by default.
       networkMode: "online",
     });
     void mutation.mutate();
-    await waitFor(() =>
-      expect(mutation.getCurrentResult().isPaused).toBe(true),
-    );
+    await waitFor(() => {
+      expect(mutation.getCurrentResult().isPaused).toBe(true);
+    });
 
-    await act(async () => queryClient.setQueryData(["items"], ["milk"]));
+    await act(() => queryClient.setQueryData(["items"], ["milk"]));
 
-    await waitFor(async () =>
-      expect((await storedCache()).queries).toHaveLength(1),
-    );
-    expect((await storedCache()).mutations).toEqual([]);
+    await waitFor(async () => {
+      expect((await storedCache())?.queries).toHaveLength(1);
+    });
+    expect((await storedCache())?.mutations).toEqual([]);
   });
 });
 
 describe("useClearQueryCache", () => {
   test("clears the cache and its copy on the device", async () => {
     const { queryClient, clearQueryCache } = await renderInProvider();
-    await act(async () => queryClient.setQueryData(["items"], ["milk"]));
-    await waitFor(async () =>
-      expect((await storedCache()).queries).toHaveLength(1),
-    );
+    await act(() => queryClient.setQueryData(["items"], ["milk"]));
+    await waitFor(async () => {
+      expect((await storedCache())?.queries).toHaveLength(1);
+    });
 
     await act(() => clearQueryCache());
 

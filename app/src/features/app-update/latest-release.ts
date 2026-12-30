@@ -29,7 +29,9 @@ export const fetchLatestRelease = async (
   url: string,
 ): Promise<LatestRelease | null> => {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, requestTimeoutMs);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
@@ -60,8 +62,10 @@ export const isNewer = (
 export const useNewerRelease = () =>
   useApiQuery({
     queryKey: appUpdateKeys.latestRelease(),
-    queryFn: () => fetchLatestRelease(latestReleaseUrl!),
-    enabled: latestReleaseUrl !== undefined,
+    queryFn: () =>
+      latestReleaseUrl === undefined
+        ? null
+        : fetchLatestRelease(latestReleaseUrl),
     staleTime: checkIntervalMs,
     // What is newer depends on the running build, and an old answer would
     // show a banner offline at launch, where Install can't work.

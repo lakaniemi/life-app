@@ -94,13 +94,13 @@ describe("mockApi", () => {
     });
     expect(api.pending("PATCH /items/i1")).toHaveLength(2);
 
-    api.pending("PATCH /items/i1")[0].succeed();
+    api.nextPending("PATCH /items/i1").succeed();
     await expect(first).resolves.toEqual({ item: { name: "Milk" } });
     expect(api.pending("PATCH /items/i1")).toMatchObject([
       { body: { name: "Eggs" } },
     ]);
 
-    api.pending("PATCH /items/i1")[0].fail();
+    api.nextPending("PATCH /items/i1").fail();
     await expect(second).rejects.toMatchObject({ status: 500 });
     expect(api.pending("PATCH /items/i1")).toEqual([]);
     expect(api.requests("PATCH /items/i1")).toHaveLength(2);

@@ -12,22 +12,25 @@ notifyManager.setScheduler(queueMicrotask);
 
 type AnimationEndCallback = (result: { finished: boolean }) => void;
 
+// NativeModules is untyped, and the preset replaces its members with mocks.
+const { NativeAnimatedModule } = NativeModules as {
+  NativeAnimatedModule: { startAnimatingNode: jest.Mock };
+};
+
 // The preset ends native-driven animations 16 ms later, on a real timer. Paper's
 // Menu starts a hide animation when it mounts, and its end stops rendering the
 // menu: a press that came in between opened a menu that then vanished for good.
 // Ending at once leaves no in-between.
-jest
-  .mocked(NativeModules.NativeAnimatedModule.startAnimatingNode)
-  .mockImplementation(
-    (
-      _animationId: number,
-      _nodeTag: number,
-      _config: unknown,
-      endCallback: AnimationEndCallback,
-    ) => {
-      endCallback({ finished: true });
-    },
-  );
+NativeAnimatedModule.startAnimatingNode.mockImplementation(
+  (
+    _animationId: number,
+    _nodeTag: number,
+    _config: unknown,
+    endCallback: AnimationEndCallback,
+  ) => {
+    endCallback({ finished: true });
+  },
+);
 
 // A warning or an error that no test expected fails the test, so the logs stay
 // quiet and a new one gets looked at. A test that expects one mocks the method
@@ -44,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // eslint-disable-next-line jest/no-standalone-expect -- applies to every test
   expect(unexpectedLogs).toEqual([]);
 });
 
@@ -57,7 +61,10 @@ configure({ asyncUtilTimeout: 4000 });
 // in the app, so the library's own mock supplies fixed insets.
 jest.mock(
   "react-native-safe-area-context",
-  () => require("react-native-safe-area-context/jest/mock").default,
+  () =>
+    jest.requireActual<
+      typeof import("react-native-safe-area-context/jest/mock")
+    >("react-native-safe-area-context/jest/mock").default,
 );
 
 // Screen tests render a screen on its own, outside a route tree, where
@@ -66,7 +73,7 @@ jest.mock(
 // The router itself stays real here, for the tests that render a route tree. A
 // screen test that needs `useRouter` mocks it with src/testing/mock-router.ts.
 jest.mock("expo-router", () => ({
-  ...jest.requireActual("expo-router"),
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
   useIsFocused: () => true,
 }));
 

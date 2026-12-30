@@ -43,7 +43,9 @@ export const setMembers = (next: Member[]) => {
   members = next;
 };
 
-export const asMember = () => setFamilies([{ ...ripleys, role: "member" }]);
+export const asMember = () => {
+  setFamilies([{ ...ripleys, role: "member" }]);
+};
 
 // Call in `beforeEach`, in a file that has `jest.mock("@/api/client")`. An API
 // that keeps Ellen's families and the family's members: Ellen is an admin of

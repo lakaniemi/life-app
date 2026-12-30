@@ -1,4 +1,9 @@
-import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
+import {
+  dehydrate,
+  hydrate,
+  type DehydratedState,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react-native";
 
 import { shouldPersistQuery } from "@/api/query-client";
@@ -53,14 +58,16 @@ const persist = (queryClient: QueryClient) =>
     JSON.stringify(
       dehydrate(queryClient, { shouldDehydrateQuery: shouldPersistQuery }),
     ),
-  );
+  ) as DehydratedState;
 
 describe("useInvitePreview", () => {
   test("never persists the invite's token", async () => {
     const { result, queryClient } = await renderHookWithProviders(() =>
       useInvitePreview("t0k3n"),
     );
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
 
     expect(persist(queryClient).queries).toEqual([]);
   });
@@ -71,7 +78,9 @@ describe("useNewInvite", () => {
     const { result } = await renderHookWithProviders(() => useNewInvite("f1"), {
       queryClient,
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
   };
 
   test("never persists the invite's token", async () => {
@@ -99,7 +108,9 @@ describe("useFamilies", () => {
     const { result, queryClient } = await renderHookWithProviders(() =>
       useFamilies(),
     );
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
 
     expect(persist(queryClient).queries).toHaveLength(1);
   });
@@ -121,7 +132,9 @@ describe("useFamilies", () => {
     });
     expect(result.current.data?.families).toHaveLength(1);
 
-    await act(async () => api.pending("GET /families")[0].succeed());
+    await act(() => {
+      api.nextPending("GET /families").succeed();
+    });
     expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);

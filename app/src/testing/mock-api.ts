@@ -21,7 +21,7 @@ type PendingRequest = ApiRequest & {
 type RequestOptions = NonNullable<Parameters<typeof apiFetch>[2]>;
 
 // A route whose requests wait until the test answers them, through
-// `api.pending(route)`. `succeed()` answers with what `answer` returns then.
+// `api.nextPending(route)`. `succeed()` answers with what `answer` returns then.
 export const controlled = (
   answer: Handler = () => undefined,
 ): ControlledRoute => ({ answer });
@@ -38,10 +38,9 @@ export const mockApi = (
   const pending = new Map<string, PendingRequest[]>();
 
   const listIn = <T>(lists: Map<string, T[]>, route: string) => {
-    if (!lists.has(route)) {
-      lists.set(route, []);
-    }
-    return lists.get(route)!;
+    const list = lists.get(route) ?? [];
+    lists.set(route, list);
+    return list;
   };
 
   const waitForTest = (route: string, request: ApiRequest, answer: Handler) =>
@@ -110,5 +109,13 @@ export const mockApi = (
     requests: (route: Route) => listIn(requests, route),
     // The requests to a controlled route that the test hasn't answered yet.
     pending: (route: Route) => listIn(pending, route),
+    // The oldest of them, to answer it.
+    nextPending: (route: Route) => {
+      const [oldest] = listIn(pending, route);
+      if (oldest === undefined) {
+        throw new Error(`No pending request: ${route}`);
+      }
+      return oldest;
+    },
   };
 };

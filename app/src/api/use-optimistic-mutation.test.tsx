@@ -31,7 +31,9 @@ const saveItem = ({ id, value }: Change) => {
       serverItems = { ...serverItems, [id]: value };
       resolve();
     },
-    fail: (error = new Error("failed")) => reject(error),
+    fail: (error = new Error("failed")) => {
+      reject(error);
+    },
   });
   return promise;
 };
@@ -56,19 +58,34 @@ const renderItems = async () => {
     queryClient,
     items: () => result.current.items,
     save: (id: string, value: string) =>
-      act(async () => result.current.save({ id, value })),
+      act(() => {
+        result.current.save({ id, value });
+      }),
   };
 };
 
-const succeed = (index: number) => act(async () => requests[index].succeed());
+const requestAt = (index: number): Request => {
+  const request = requests[index];
+  if (request === undefined) {
+    throw new Error(`No request at index ${index}`);
+  }
+  return request;
+};
+
+const succeed = (index: number) =>
+  act(() => {
+    requestAt(index).succeed();
+  });
 const fail = (index: number, error?: Error) =>
-  act(async () => requests[index].fail(error));
+  act(() => {
+    requestAt(index).fail(error);
+  });
 
 beforeEach(() => {
   serverItems = { a: "old a", b: "old b" };
   requests = [];
   fetchItems.mockReset();
-  fetchItems.mockImplementation(async () => serverItems);
+  fetchItems.mockImplementation(() => Promise.resolve(serverItems));
 });
 
 describe("useOptimisticMutation", () => {
@@ -195,10 +212,12 @@ describe("useOptimisticMutation", () => {
     const { items, save, queryClient } = await renderItems();
     const refetch = deferred<Items>();
     fetchItems.mockReturnValueOnce(refetch.promise);
-    await act(async () => void queryClient.invalidateQueries({ queryKey }));
+    await act(() => void queryClient.invalidateQueries({ queryKey }));
 
     await save("a", "new a");
-    await act(async () => refetch.resolve({ a: "old a", b: "old b" }));
+    await act(() => {
+      refetch.resolve({ a: "old a", b: "old b" });
+    });
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
   });

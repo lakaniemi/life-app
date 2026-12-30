@@ -42,7 +42,7 @@ Don't go lower than the behavior lives either: a unit test of something that onl
 - **The router:** a navigation test gets the real one. A screen test that needs `useRouter` uses the shared router mock.
 - **Mocking a sibling hook of the unit under test needs a comment** saying where that hook is tested.
 - Mock calls are cleared between tests (`clearMocks`), so no file clears them by hand. Resetting an implementation is still the file's job.
-- `jest.mock` is hoisted above the imports, so a shared mock factory is loaded inside it with `jest.requireActual`.
+- `jest.mock` is hoisted above the imports, so a shared mock factory is loaded inside it with `jest.requireActual`, given the module's type (`requireActual<typeof MockRouter>`). Without it, the result is `any`.
 
 ## Structure
 

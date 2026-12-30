@@ -15,7 +15,9 @@ const renderOnFocusedScreen = async () => {
   const hook = await renderHookWithProviders(() =>
     useApiQuery({ queryKey: ["items"], queryFn: fetchItems }),
   );
-  await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
+  await waitFor(() => {
+    expect(hook.result.current.isSuccess).toBe(true);
+  });
 
   const changeScreenFocus = (isFocused: boolean) => {
     jest.mocked(useIsFocused).mockReturnValue(isFocused);
@@ -41,7 +43,9 @@ describe("useApiQuery", () => {
     await changeScreenFocus(false);
     await changeScreenFocus(true);
 
-    await waitFor(() => expect(fetchItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(fetchItems).toHaveBeenCalledTimes(2);
+    });
   });
 
   test("leaves a screen out of focus alone when the app returns to the foreground", async () => {
@@ -54,14 +58,18 @@ describe("useApiQuery", () => {
       queryFn: fetchOther,
     });
     const unsubscribe = other.subscribe(() => {});
-    await waitFor(() => expect(other.getCurrentResult().isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(other.getCurrentResult().isSuccess).toBe(true);
+    });
 
-    await act(async () => {
+    await act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
 
-    await waitFor(() => expect(fetchOther).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(fetchOther).toHaveBeenCalledTimes(2);
+    });
     expect(fetchItems).toHaveBeenCalledTimes(1);
     unsubscribe();
   });

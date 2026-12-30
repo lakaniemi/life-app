@@ -33,7 +33,9 @@ export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
             </Text>
             <IconButton
               icon="pencil-outline"
-              onPress={() => setIsEditingName(true)}
+              onPress={() => {
+                setIsEditingName(true);
+              }}
               accessibilityLabel={t("account.editName")}
               style={styles.editButton}
             />
@@ -55,7 +57,9 @@ export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
           label={t("account.name")}
           initialName={name}
           onSave={rename.mutate}
-          onClose={() => setIsEditingName(false)}
+          onClose={() => {
+            setIsEditingName(false);
+          }}
         />
       )}
     </Screen>

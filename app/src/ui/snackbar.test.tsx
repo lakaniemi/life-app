@@ -65,7 +65,9 @@ describe("SnackbarProvider", () => {
     await renderAndShow();
 
     // Paper's 200 ms entry animation, then its 7 s default duration.
-    await act(() => jest.advanceTimersByTime(200 + 7000));
+    await act(() => {
+      jest.advanceTimersByTime(200 + 7000);
+    });
 
     expect(screen.queryByText("Couldn't save the item.")).not.toBeOnTheScreen();
     expect(screen.getByText("Couldn't refresh.")).toBeOnTheScreen();

@@ -51,7 +51,9 @@ export const JoinWithInviteScreen = () => {
             text === "" ? undefined : (
               <TextInput.Icon
                 icon="close"
-                onPress={() => setText("")}
+                onPress={() => {
+                  setText("");
+                }}
                 accessibilityLabel={t("common.clear")}
               />
             )
@@ -68,9 +70,9 @@ export const JoinWithInviteScreen = () => {
           </Button>
           <Button
             mode="contained"
-            onPress={() =>
-              router.push({ pathname: "/join", params: { token } })
-            }
+            onPress={() => {
+              router.push({ pathname: "/join", params: { token } });
+            }}
             disabled={token === undefined}
           >
             {t("joinWithInvite.continue")}

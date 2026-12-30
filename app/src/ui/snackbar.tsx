@@ -39,7 +39,9 @@ export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
     setQueue((messages) => messages.filter((message) => message.id !== id));
   };
 
-  const clear = () => setQueue([]);
+  const clear = () => {
+    setQueue([]);
+  };
 
   const current = queue[0];
 
@@ -52,7 +54,9 @@ export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
         <Snackbar
           key={current.id}
           visible
-          onDismiss={() => dismiss(current.id)}
+          onDismiss={() => {
+            dismiss(current.id);
+          }}
           action={current.action}
           duration={current.duration}
         >

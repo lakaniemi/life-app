@@ -1,4 +1,8 @@
-import { CameraView, useCameraPermissions } from "expo-camera";
+import {
+  CameraView,
+  PermissionStatus,
+  useCameraPermissions,
+} from "expo-camera";
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +26,7 @@ const ScanInvite = () => {
   const [permission, requestPermission, refreshPermission] =
     useCameraPermissions();
   const [hasCameraFailed, setHasCameraFailed] = useState(false);
-  const isUndetermined = permission?.status === "undetermined";
+  const isUndetermined = permission?.status === PermissionStatus.UNDETERMINED;
   const isGranted = permission?.granted === true;
 
   useEffect(() => {
@@ -41,7 +45,9 @@ const ScanInvite = () => {
         void refreshPermission();
       }
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+    };
   }, [isGranted, refreshPermission]);
 
   if (hasCameraFailed) {
@@ -54,7 +60,13 @@ const ScanInvite = () => {
   }
 
   if (isGranted) {
-    return <Scanner onFail={() => setHasCameraFailed(true)} />;
+    return (
+      <Scanner
+        onFail={() => {
+          setHasCameraFailed(true);
+        }}
+      />
+    );
   }
 
   if (permission === null || isUndetermined) {
@@ -119,7 +131,9 @@ const Scanner = ({ onFail }: { onFail: () => void }) => {
               style={styles.fill}
               accessibilityLabel={t("scanInvite.camera")}
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={({ data }) => handleScan(data)}
+              onBarcodeScanned={({ data }) => {
+                handleScan(data);
+              }}
               onMountError={onFail}
             />
           )}
@@ -156,7 +170,11 @@ const ScanStep = ({ visual, title, description, children }: ScanStepProps) => {
     <FamilySetupStep visual={visual} title={title} description={description}>
       <View style={styles.actions}>
         {children}
-        <Button onPress={() => router.push("/join-with-invite")}>
+        <Button
+          onPress={() => {
+            router.push("/join-with-invite");
+          }}
+        >
           {t("scanInvite.pasteInstead")}
         </Button>
       </View>

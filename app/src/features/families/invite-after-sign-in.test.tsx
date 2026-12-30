@@ -4,6 +4,7 @@ import { act, screen } from "expo-router/testing-library";
 import type { Family } from "@/features/families/api";
 import { familyFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
+import type * as MockAppShell from "@/testing/mock-app-shell";
 import { setSession } from "@/testing/mock-app-shell";
 import {
   mockLaunchLink,
@@ -16,13 +17,19 @@ import {
 jest.mock("@/api/client");
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn() }));
 jest.mock("@/ui/app-providers", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockAppProviders(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockAppProviders(),
 );
 jest.mock("@/features/app-update/update-gate", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockUpdateGate(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockUpdateGate(),
 );
 jest.mock("@/features/session/session-provider", () =>
-  jest.requireActual("@/testing/mock-app-shell").mockSessionProvider(),
+  jest
+    .requireActual<typeof MockAppShell>("@/testing/mock-app-shell")
+    .mockSessionProvider(),
 );
 
 const nostromo = familyFixture({ id: "f1", name: "Nostromo" });
@@ -54,8 +61,14 @@ const openLinkWhileRunning = async () => {
   return app;
 };
 
-const signIn = () => act(async () => setSession("signedIn"));
-const signOut = () => act(async () => setSession("signedOut"));
+const signIn = () =>
+  act(() => {
+    setSession("signedIn");
+  });
+const signOut = () =>
+  act(() => {
+    setSession("signedOut");
+  });
 
 describe("useOpenInviteAfterSignIn", () => {
   describe("with a link that started the app", () => {
@@ -162,7 +175,9 @@ describe("useOpenInviteAfterSignIn", () => {
     await signIn();
 
     expect(app.getPathnameWithParams()).toBe("/join?token=second");
-    await act(async () => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/family-setup");
   });
 

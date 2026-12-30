@@ -33,9 +33,7 @@ beforeEach(() => {
   });
   jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
     changeAppState = listener;
-    return { remove: jest.fn() } as ReturnType<
-      typeof AppState.addEventListener
-    >;
+    return { remove: jest.fn() };
   });
 
   connectQueryManagers();
@@ -95,15 +93,17 @@ describe("connectQueryManagers", () => {
       queryFn,
     });
     const unsubscribe = observer.subscribe(() => {});
-    await waitFor(() =>
-      expect(observer.getCurrentResult().isSuccess).toBe(true),
-    );
+    await waitFor(() => {
+      expect(observer.getCurrentResult().isSuccess).toBe(true);
+    });
 
     changeAppState("background");
     expect(queryFn).toHaveBeenCalledTimes(1);
 
     changeAppState("active");
-    await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(queryFn).toHaveBeenCalledTimes(2);
+    });
 
     unsubscribe();
     queryClient.unmount();

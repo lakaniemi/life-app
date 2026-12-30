@@ -21,12 +21,16 @@ import { useSnackbar } from "@/ui/snackbar";
 jest.mock("expo-secure-store", () => {
   const stored = new Map<string, string>();
   return {
-    getItemAsync: jest.fn(async (key: string) => stored.get(key) ?? null),
-    setItemAsync: jest.fn(async (key: string, value: string) => {
+    getItemAsync: jest.fn((key: string) =>
+      Promise.resolve(stored.get(key) ?? null),
+    ),
+    setItemAsync: jest.fn((key: string, value: string) => {
       stored.set(key, value);
+      return Promise.resolve();
     }),
-    deleteItemAsync: jest.fn(async (key: string) => {
+    deleteItemAsync: jest.fn((key: string) => {
       stored.delete(key);
+      return Promise.resolve();
     }),
   };
 });
@@ -54,7 +58,12 @@ const Probe = () => {
       <Pressable role="button" onPress={() => void signOut()}>
         <Text>Sign out</Text>
       </Pressable>
-      <Pressable role="button" onPress={() => snackbar.show("Couldn't save")}>
+      <Pressable
+        role="button"
+        onPress={() => {
+          snackbar.show("Couldn't save");
+        }}
+      >
         <Text>Show snackbar</Text>
       </Pressable>
     </>
@@ -112,14 +121,17 @@ describe("SessionProvider", () => {
 
   test("signs out in the API and at Google, then clears the session", async () => {
     const calls: string[] = [];
-    jest.mocked(logout).mockImplementation(async () => {
-      calls.push(`logout with ${getSessionToken()}`);
+    jest.mocked(logout).mockImplementation(() => {
+      calls.push(`logout with ${getSessionToken() ?? "no token"}`);
+      return Promise.resolve();
     });
-    jest.mocked(GoogleSignIn.signOut).mockImplementation(async () => {
+    jest.mocked(GoogleSignIn.signOut).mockImplementation(() => {
       calls.push("google sign-out");
+      return Promise.resolve();
     });
-    mockClearQueryCache.mockImplementation(async () => {
+    mockClearQueryCache.mockImplementation(() => {
       calls.push("clear cache");
+      return Promise.resolve();
     });
     await setSessionToken("stored-token");
     await renderProvider();
@@ -156,7 +168,9 @@ describe("SessionProvider", () => {
     await press("Show snackbar");
     expect(screen.getByText("Couldn't save")).toBeOnTheScreen();
 
-    await act(async () => notifySessionRejected("stored-token"));
+    await act(() => {
+      notifySessionRejected("stored-token");
+    });
 
     expect(screen.queryByText("Couldn't save")).toBeNull();
   });
@@ -166,7 +180,9 @@ describe("SessionProvider", () => {
     await renderProvider();
     await screen.findByText("signedIn");
 
-    await act(async () => notifySessionRejected("stored-token"));
+    await act(() => {
+      notifySessionRejected("stored-token");
+    });
 
     expect(screen.getByText("signedOut")).toBeOnTheScreen();
     expect(mockClearQueryCache).toHaveBeenCalled();

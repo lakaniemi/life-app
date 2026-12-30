@@ -14,12 +14,15 @@ import {
   renderFamily,
   setMembers,
 } from "@/features/families/test-utils";
+import type * as MockRouter from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
-  jest.requireActual("@/testing/mock-router").mockExpoRouter(),
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
 );
 jest.mock("@/features/session/session-provider", () => ({
   useSession: () => ({ status: "signedIn" }),
@@ -65,9 +68,9 @@ describe("leaving the family", () => {
 
     await press("OK");
 
-    await waitFor(() =>
-      expect(screen.queryByText("Make someone else an admin first")).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByText("Make someone else an admin first")).toBeNull();
+    });
     expect(api.requests(leaveFamily)).toHaveLength(0);
   });
 
@@ -82,14 +85,18 @@ describe("leaving the family", () => {
     await press("Leave");
 
     expect(api.requests(leaveFamily)).toHaveLength(1);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    });
     expect(screen.getByText("Ripley's family")).toBeOnTheScreen();
 
-    await act(async () => api.pending(leaveFamily)[0].succeed());
+    await act(() => {
+      api.nextPending(leaveFamily).succeed();
+    });
 
-    await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText("Kane")).toBeNull();
+    });
     expect(cachedFamilies(queryClient)).toEqual([]);
   });
 
@@ -100,11 +107,11 @@ describe("leaving the family", () => {
     await choose("Leave family");
     await press("Leave");
 
-    await act(async () =>
+    await act(() => {
       api
-        .pending(leaveFamily)[0]
-        .fail(new ApiError(409, "sole_admin", "A family must keep an admin")),
-    );
+        .nextPending(leaveFamily)
+        .fail(new ApiError(409, "sole_admin", "A family must keep an admin"));
+    });
 
     expect(
       await screen.findByText(
@@ -122,13 +129,15 @@ describe("leaving the family", () => {
     await choose("Leave family");
     await press("Leave");
 
-    await act(async () =>
+    await act(() => {
       api
-        .pending(leaveFamily)[0]
-        .fail(new ApiError(404, "not_found", "Not found")),
-    );
+        .nextPending(leaveFamily)
+        .fail(new ApiError(404, "not_found", "Not found"));
+    });
 
-    await waitFor(() => expect(screen.queryByText("Kane")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText("Kane")).toBeNull();
+    });
     expect(cachedFamilies(queryClient)).toEqual([]);
   });
 });
@@ -155,13 +164,17 @@ describe("deleting the family", () => {
     await press("Delete");
 
     expect(api.requests(deleteFamily)).toHaveLength(1);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    });
 
-    await act(async () => api.pending(deleteFamily)[0].succeed());
+    await act(() => {
+      api.nextPending(deleteFamily).succeed();
+    });
 
-    await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText("Dallas")).toBeNull();
+    });
     expect(cachedFamilies(queryClient)).toEqual([]);
   });
 
@@ -171,13 +184,15 @@ describe("deleting the family", () => {
     await choose("Delete family");
     await press("Delete");
 
-    await act(async () =>
+    await act(() => {
       api
-        .pending(deleteFamily)[0]
-        .fail(new ApiError(404, "not_found", "Not found")),
-    );
+        .nextPending(deleteFamily)
+        .fail(new ApiError(404, "not_found", "Not found"));
+    });
 
-    await waitFor(() => expect(screen.queryByText("Dallas")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText("Dallas")).toBeNull();
+    });
   });
 
   test("shows a failure in the dialog, and forgets it once closed", async () => {
@@ -186,17 +201,17 @@ describe("deleting the family", () => {
     await choose("Delete family");
     await press("Delete");
 
-    await act(async () =>
-      api.pending(deleteFamily)[0].fail(new NetworkError("no response")),
-    );
+    await act(() => {
+      api.nextPending(deleteFamily).fail(new NetworkError("no response"));
+    });
 
     expect(await screen.findByText(/Couldn't connect/)).toBeOnTheScreen();
     expect(screen.getByText("Delete Ripley's family?")).toBeOnTheScreen();
 
     await press("Cancel");
-    await waitFor(() =>
-      expect(screen.queryByText("Delete Ripley's family?")).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByText("Delete Ripley's family?")).toBeNull();
+    });
     await choose("Delete family");
 
     expect(
