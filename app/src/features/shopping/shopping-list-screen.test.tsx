@@ -7,7 +7,7 @@ import { ShoppingListScreen } from "@/features/shopping/shopping-list-screen";
 import { shoppingListFixture, shoppingListItemFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
-import { press, renderScreen } from "@/testing/render-screen";
+import { press, pullToRefresh, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-router", () =>
@@ -15,7 +15,8 @@ jest.mock("expo-router", () =>
 );
 // The active family is tested with the families feature's own screens.
 jest.mock("@/features/families/active-family", () => ({
-  useActiveFamily: () => ({ id: "f1" }),
+  useActiveFamily: () =>
+    jest.requireActual("@/testing/fixtures").familyFixture(),
 }));
 
 const getLists = "GET /families/f1/shopping-lists?completed=false";
@@ -56,6 +57,7 @@ const renderList = (listId = "l1") =>
 const findItem = (name: string) => screen.findByRole("checkbox", { name });
 const queryItem = (name: string) => screen.queryByRole("checkbox", { name });
 
+// Reads the label from the props, because no query returns the names in order.
 const itemNames = () =>
   screen
     .getAllByRole("checkbox")
@@ -71,12 +73,26 @@ describe("ShoppingListScreen", () => {
     expect(itemNames()).toEqual(["Bananas", "Milk", "Yoghurt"]);
   });
 
-  test("shows the list's title and how much is ticked", async () => {
-    items = [{ ...milk, ticked: true }, yoghurt, bananas];
+  test("shows the list's name", async () => {
+    api.on(getLists, () => ({
+      shoppingLists: [shoppingListFixture({ name: "Cottage trip" })],
+    }));
+    await renderList();
+
+    expect(await screen.findByText("Cottage trip")).toBeOnTheScreen();
+  });
+
+  test("shows the creation date of a list without a name", async () => {
     await renderList();
 
     expect(await screen.findByText("List · 12 Oct")).toBeOnTheScreen();
-    expect(screen.getByText("1 of 3 ticked")).toBeOnTheScreen();
+  });
+
+  test("shows how much is ticked", async () => {
+    items = [{ ...milk, ticked: true }, yoghurt, bananas];
+    await renderList();
+
+    expect(await screen.findByText("1 of 3 ticked")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("checkbox", { name: "Yoghurt" }));
 
@@ -151,10 +167,7 @@ describe("ShoppingListScreen", () => {
     await findItem("Milk");
     items = [yoghurt];
 
-    // The refresh control has no role or text, and its test mock drops a
-    // testID, so the event goes to the list that holds it.
-    const { refreshControl } = screen.getByTestId("shopping-list").props;
-    await act(async () => refreshControl.props.onRefresh());
+    await pullToRefresh("shopping-list");
 
     expect(await findItem("Yoghurt")).toBeOnTheScreen();
     expect(queryItem("Milk")).toBeNull();
