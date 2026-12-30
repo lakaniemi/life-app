@@ -616,6 +616,55 @@ func TestCompletedShoppingListItems(t *testing.T) {
 	checkDiff(t, "items", want, decode[shoppingListEnvelope](t, rec).ShoppingList.Items)
 }
 
+func TestListShoppingItemSuggestions(t *testing.T) {
+	t.Parallel()
+
+	t.Run("suggests each name on the family's grocery lists once, the most used first", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		olderID := fixture.server.seedShoppingList(t, fixture.family.ID, "Older")
+		newerID := fixture.server.seedShoppingList(t, fixture.family.ID, "Newer")
+		// The older list gets its items last: the newest list decides, not the
+		// newest item.
+		fixture.addShoppingListItem(t, newerID, map[string]any{"id": uuid.New(), "name": "Milk", "category": "dairy"})
+		fixture.addShoppingListItem(t, newerID, map[string]any{"id": uuid.New(), "name": "Bread", "category": "bread"})
+		fixture.addShoppingListItem(t, olderID, map[string]any{"id": uuid.New(), "name": "milk"})
+		fixture.addShoppingListItem(t, olderID, map[string]any{"id": uuid.New(), "name": "Apples", "category": "produce"})
+		fixture.server.completeShoppingList(t, fixture.family.ID, olderID)
+		// Neither of these may add names, or make Bread as common as Milk.
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice", map[string]any{
+			"id": uuid.New(), "kind": "plain", "items": []any{
+				map[string]any{"id": uuid.New(), "name": "Bread"},
+				map[string]any{"id": uuid.New(), "name": "Screws"},
+			},
+		})
+		checkStatus(t, rec, http.StatusCreated)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		otherFamilysListID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
+		fixture.server.seedShoppingListItem(t, joneses.ID, otherFamilysListID, "Bread")
+		fixture.server.seedShoppingListItem(t, joneses.ID, otherFamilysListID, "Cake")
+
+		rec = fixture.do(t, http.MethodGet, fixture.familyPath()+"/shopping-item-suggestions", "Bob", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		checkBody(t, rec, map[string]any{"shoppingItemSuggestions": []any{
+			map[string]any{"name": "Milk", "category": "dairy"},
+			map[string]any{"name": "Apples", "category": "produce"},
+			map[string]any{"name": "Bread", "category": "bread"},
+		}})
+	})
+
+	t.Run("is an empty list without items", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+
+		rec := fixture.do(t, http.MethodGet, fixture.familyPath()+"/shopping-item-suggestions", "Alice", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		checkBody(t, rec, map[string]any{"shoppingItemSuggestions": []any{}})
+	})
+}
+
 func TestListShoppingLists(t *testing.T) {
 	t.Parallel()
 
