@@ -4,6 +4,7 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
+import { updateShoppingListItem } from "@/features/shopping/cache-updates";
 import { categories } from "@/features/shopping/categories";
 
 const shoppingListItemSchema = z.object({
@@ -29,7 +30,7 @@ const shoppingListsSchema = z.object({
   shoppingLists: z.array(shoppingListSchema),
 });
 
-type ShoppingLists = z.infer<typeof shoppingListsSchema>;
+export type ShoppingLists = z.infer<typeof shoppingListsSchema>;
 
 const shoppingListItemEnvelopeSchema = z.object({
   shoppingListItem: shoppingListItemSchema,
@@ -51,7 +52,7 @@ export const useOpenShoppingLists = (familyId: string) =>
       ),
   });
 
-type TickChange = { listId: string; itemId: string; ticked: boolean };
+type TickChange ={ listId: string; itemId: string; ticked: boolean };
 
 export const useTickItem = (familyId: string) => {
   const { t } = useTranslation();
@@ -64,18 +65,8 @@ export const useTickItem = (familyId: string) => {
         shoppingListItemEnvelopeSchema,
         { method: "PATCH", body: { ticked } },
       ),
-    applyChange: (current: ShoppingLists, { listId, itemId, ticked }) => ({
-      shoppingLists: current.shoppingLists.map((list) =>
-        list.id === listId
-          ? {
-              ...list,
-              items: list.items.map((item) =>
-                item.id === itemId ? { ...item, ticked } : item,
-              ),
-            }
-          : list,
-      ),
-    }),
+    applyChange: (current: ShoppingLists, { listId, itemId, ticked }) =>
+      updateShoppingListItem(current, listId, itemId, { ticked }),
     failureMessage: t("shopping.tickFailed"),
   });
 };
