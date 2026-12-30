@@ -45,7 +45,9 @@ const HealthStatus = () => {
   return (
     <View style={styles.status}>
       <Text variant="headlineMedium">{t("home.title")}</Text>
-      <Text variant="bodyLarge">{t(`home.apiStatus.${health.data.status}`)}</Text>
+      <Text variant="bodyLarge">
+        {t(`home.apiStatus.${health.data.status}`)}
+      </Text>
       <Text variant="bodySmall">
         {t("home.apiVersion", { version: health.data.version.slice(0, 7) })}
       </Text>

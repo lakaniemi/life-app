@@ -74,7 +74,9 @@ const InvitePreview = ({ token }: { token: string }) => {
     <Invitation
       token={token}
       invitedFamily={invitedFamily}
-      isMember={families.data.families.some(({ id }) => id === invitedFamily.id)}
+      isMember={families.data.families.some(
+        ({ id }) => id === invitedFamily.id,
+      )}
       activeFamily={activeFamily}
     />
   );

@@ -148,7 +148,9 @@ describe("renaming the family", () => {
     await rename("Nostromo");
 
     expect(await screen.findByText("Nostromo")).toBeOnTheScreen();
-    expect(api.requests(renameFamily)).toEqual([{ body: { name: "Nostromo" } }]);
+    expect(api.requests(renameFamily)).toEqual([
+      { body: { name: "Nostromo" } },
+    ]);
 
     await act(async () => api.pending(renameFamily)[0].succeed());
 

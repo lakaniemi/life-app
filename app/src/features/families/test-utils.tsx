@@ -8,11 +8,7 @@ import {
 } from "@/features/families/active-family";
 import type { Family, Member } from "@/features/families/api";
 import { FamilyScreen } from "@/features/families/family-screen";
-import {
-  familyFixture,
-  memberFixture,
-  userFixture,
-} from "@/testing/fixtures";
+import { familyFixture, memberFixture, userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { renderScreen } from "@/testing/render-screen";
 

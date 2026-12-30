@@ -60,8 +60,7 @@ const renderItems = async () => {
   };
 };
 
-const succeed = (index: number) =>
-  act(async () => requests[index].succeed());
+const succeed = (index: number) => act(async () => requests[index].succeed());
 const fail = (index: number, error?: Error) =>
   act(async () => requests[index].fail(error));
 

@@ -21,7 +21,8 @@ jest.mock("expo-file-system", () => ({
   File: Object.assign(
     jest.fn(() => mockFile),
     {
-      createDownloadTask: (...args: unknown[]) => mockCreateDownloadTask(...args),
+      createDownloadTask: (...args: unknown[]) =>
+        mockCreateDownloadTask(...args),
     },
   ),
   Paths: { cache: "file:///cache" },

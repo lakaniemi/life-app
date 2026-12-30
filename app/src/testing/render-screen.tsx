@@ -25,7 +25,10 @@ type TestProvidersProps = {
 
 // The providers every screen has in the app. Used directly only by a test that
 // renders a route tree, as its layout.
-export const TestProviders = ({ queryClient, children }: TestProvidersProps) => (
+export const TestProviders = ({
+  queryClient,
+  children,
+}: TestProvidersProps) => (
   <QueryClientProvider client={queryClient}>
     <TestPaperProvider>
       <SnackbarProvider>{children}</SnackbarProvider>

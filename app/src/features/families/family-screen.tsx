@@ -178,9 +178,7 @@ const MemberRow = ({ member, isCurrentUser, canManage }: MemberRowProps) => {
         </View>
       )}
       description={
-        member.role === "unknown"
-          ? undefined
-          : t(`family.roles.${member.role}`)
+        member.role === "unknown" ? undefined : t(`family.roles.${member.role}`)
       }
       right={hasMenu ? () => <MemberMenu member={member} /> : undefined}
     />

@@ -4,7 +4,10 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { NetworkError } from "@/api/errors";
 import type { ShoppingListItem } from "@/features/shopping/api";
 import { ShoppingListScreen } from "@/features/shopping/shopping-list-screen";
-import { shoppingListFixture, shoppingListItemFixture } from "@/testing/fixtures";
+import {
+  shoppingListFixture,
+  shoppingListItemFixture,
+} from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { never } from "@/testing/promises";
 import { press, pullToRefresh, renderScreen } from "@/testing/render-screen";

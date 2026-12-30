@@ -19,9 +19,7 @@ describe("googleWebClientId", () => {
   test("is the configured client ID", () => {
     const config = loadConfigWith(required);
 
-    expect(config.googleWebClientId).toBe(
-      "123-abc.apps.googleusercontent.com",
-    );
+    expect(config.googleWebClientId).toBe("123-abc.apps.googleusercontent.com");
   });
 
   test("fails at load when it isn't a client ID", () => {
