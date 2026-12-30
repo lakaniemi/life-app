@@ -19,7 +19,7 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage });
 
 // A new app version starts with an empty cache, not data cached under older
 // schemas.
-const buster = `${nativeApplicationVersion}+${nativeBuildVersion}`;
+const buster = [nativeApplicationVersion, nativeBuildVersion].join("+");
 
 type QueryProviderProps = {
   children: ReactNode;

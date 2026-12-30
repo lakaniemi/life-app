@@ -122,7 +122,7 @@ describe("SessionProvider", () => {
   test("signs out in the API and at Google, then clears the session", async () => {
     const calls: string[] = [];
     jest.mocked(logout).mockImplementation(() => {
-      calls.push(`logout with ${getSessionToken()}`);
+      calls.push(`logout with ${getSessionToken() ?? "no token"}`);
       return Promise.resolve();
     });
     jest.mocked(GoogleSignIn.signOut).mockImplementation(() => {

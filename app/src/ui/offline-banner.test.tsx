@@ -62,7 +62,7 @@ describe("OfflineBanner", () => {
   });
 
   test("doesn't count a query that opts out of persistence as cached data", async () => {
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey: ["session-only"],
       queryFn: () => "data",
       meta: { persist: false },

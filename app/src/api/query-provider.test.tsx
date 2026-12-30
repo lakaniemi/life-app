@@ -95,6 +95,6 @@ describe("useClearQueryCache", () => {
     await act(() => clearQueryCache());
 
     expect(queryClient.getQueryData(["items"])).toBeUndefined();
-    expect(await storedCache())?.toBeUndefined();
+    expect(await storedCache()).toBeUndefined();
   });
 });

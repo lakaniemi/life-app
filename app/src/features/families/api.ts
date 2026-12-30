@@ -163,8 +163,10 @@ export const useAcceptInvite = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ token }: { token: string; family: InvitedFamily }) =>
-      apiFetch(`${invitePath(token)}/accept`, z.void(), { method: "POST" }),
+    mutationFn: (invite: { token: string; family: InvitedFamily }) =>
+      apiFetch(`${invitePath(invite.token)}/accept`, z.void(), {
+        method: "POST",
+      }),
     onSuccess: (_, { family }) =>
       addToFamiliesList(queryClient, { ...family, role: "member" }),
   });

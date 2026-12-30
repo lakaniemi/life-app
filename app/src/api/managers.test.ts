@@ -33,9 +33,7 @@ beforeEach(() => {
   });
   jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
     changeAppState = listener;
-    return { remove: jest.fn() } as ReturnType<
-      typeof AppState.addEventListener
-    >;
+    return { remove: jest.fn() };
   });
 
   connectQueryManagers();

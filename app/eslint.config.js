@@ -1,5 +1,6 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require("eslint/config");
+const typescriptEslint = require("@typescript-eslint/eslint-plugin");
 const expoConfig = require("eslint-config-expo/flat");
 const jest = require("eslint-plugin-jest");
 
@@ -52,6 +53,27 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ["**/*.ts", "**/*.tsx"],
+    extends: [typescriptEslint.configs["flat/strict-type-checked"]],
+    languageOptions: {
+      parserOptions: { projectService: true },
+    },
+    rules: {
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        {
+          allowAny: false,
+          allowBoolean: false,
+          allowNever: false,
+          allowNullish: false,
+          allowNumber: true,
+          allowRegExp: false,
+        },
+      ],
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+  {
     files: testFiles,
     extends: [jest.configs["flat/recommended"]],
     rules: {
@@ -62,6 +84,11 @@ module.exports = defineConfig([
         // Helpers that assert.
         { assertFunctionNames: ["expect", "waitForListFetches"] },
       ],
+      // Matchers such as expect.objectContaining are typed as any.
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      // The same rule, except that it allows expect(object.method).
+      "@typescript-eslint/unbound-method": "off",
+      "jest/unbound-method": "error",
     },
   },
   {

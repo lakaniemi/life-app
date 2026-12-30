@@ -1,4 +1,8 @@
-import { CameraView, useCameraPermissions } from "expo-camera";
+import {
+  CameraView,
+  PermissionStatus,
+  useCameraPermissions,
+} from "expo-camera";
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +26,7 @@ const ScanInvite = () => {
   const [permission, requestPermission, refreshPermission] =
     useCameraPermissions();
   const [hasCameraFailed, setHasCameraFailed] = useState(false);
-  const isUndetermined = permission?.status === "undetermined";
+  const isUndetermined = permission?.status === PermissionStatus.UNDETERMINED;
   const isGranted = permission?.granted === true;
 
   useEffect(() => {

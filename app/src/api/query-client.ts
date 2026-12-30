@@ -77,7 +77,7 @@ export const subscribeToRefreshErrors = (
     if (event.query.state.data === undefined) {
       return;
     }
-    const { error } = event.action;
+    const error: unknown = event.action.error;
     if (
       error instanceof ApiError &&
       (error.status === 403 || error.status === 404)

@@ -9,6 +9,7 @@ import { View } from "react-native";
 // The camera is a plain view that keeps its props.
 export const mockExpoCamera = () => ({
   CameraView: (props: object) => <View {...props} />,
+  PermissionStatus: { UNDETERMINED: "undetermined" },
   useCameraPermissions: () => [{ granted: true }, jest.fn(), jest.fn()],
 });
 

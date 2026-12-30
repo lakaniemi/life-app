@@ -1,12 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, StyleSheet } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  type ImageSourcePropType,
+} from "react-native";
 import { useTheme } from "react-native-paper";
 
 // Google's pre-approved button, whose look Google's branding rules fix. The
 // text is part of the image, so another language needs Google's localized
 // asset. Metro picks the @2x/@3x file for the screen density.
-const lightButton = require("@/assets/images/google-sign-in-light.png");
-const darkButton = require("@/assets/images/google-sign-in-dark.png");
+const lightButton =
+  require("@/assets/images/google-sign-in-light.png") as ImageSourcePropType;
+const darkButton =
+  require("@/assets/images/google-sign-in-dark.png") as ImageSourcePropType;
 
 type GoogleSignInButtonProps = {
   onPress: () => void;

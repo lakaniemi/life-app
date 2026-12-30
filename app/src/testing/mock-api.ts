@@ -38,10 +38,9 @@ export const mockApi = (
   const pending = new Map<string, PendingRequest[]>();
 
   const listIn = <T>(lists: Map<string, T[]>, route: string) => {
-    if (!lists.has(route)) {
-      lists.set(route, []);
-    }
-    return lists.get(route)!;
+    const list = lists.get(route) ?? [];
+    lists.set(route, list);
+    return list;
   };
 
   const waitForTest = (route: string, request: ApiRequest, answer: Handler) =>
