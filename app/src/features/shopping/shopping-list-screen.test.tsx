@@ -64,10 +64,10 @@ const renderList = (listId = "l1") =>
 const findItem = (name: string) => screen.findByRole("checkbox", { name });
 const queryItem = (name: string) => screen.queryByRole("checkbox", { name });
 
-// Reads the label from the props, because no query returns the names in order.
 const itemNames = () =>
   screen
     .getAllByRole("checkbox")
+    // eslint-disable-next-line no-restricted-syntax -- no query returns the names in order
     .map((checkbox) => checkbox.props.accessibilityLabel as string);
 
 describe("ShoppingListScreen", () => {
@@ -170,6 +170,7 @@ describe("ShoppingListScreen", () => {
   });
 
   test("shows what others have changed when pulled down", async () => {
+    items = [milk];
     await renderList();
     await findItem("Milk");
     items = [yoghurt];
