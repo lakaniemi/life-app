@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { screen } from "expo-router/testing-library";
+import { act, screen } from "expo-router/testing-library";
 
 import { familyFixture, shoppingListFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
@@ -51,7 +51,20 @@ describe("navigation of a shopping list", () => {
     ).toBeOnTheScreen();
   });
 
-  test("goes Home from a list that isn't open, also when a link started the app", async () => {
+  test("goes back to the Home below from a list that isn't open", async () => {
+    const app = await renderApp("/");
+    await screen.findByText("Home of Nostromo");
+    await act(() => {
+      router.push("/shopping-lists/gone");
+    });
+
+    await pressOnceShown("Go to Home");
+
+    expect(app.getPathname()).toBe("/");
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  test("goes Home from a list that isn't open when a link started the app", async () => {
     const app = await renderApp("/shopping-lists/gone");
 
     await pressOnceShown("Go to Home");

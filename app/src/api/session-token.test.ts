@@ -20,7 +20,7 @@ type SessionTokenModule = typeof import("@/api/session-token");
 const loadModule = () => {
   let fresh: unknown;
   jest.isolateModules(() => {
-    fresh = jest.requireActual("@/api/session-token");
+    fresh = jest.requireActual<SessionTokenModule>("@/api/session-token");
   });
   return fresh as SessionTokenModule;
 };

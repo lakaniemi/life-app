@@ -67,9 +67,9 @@ export const renderHookWithProviders = async <Result,>(
 export const press = (name: string) =>
   fireEvent.press(screen.getByRole("button", { name }));
 
-// The refresh control has no role or text, and its test mock drops a testID.
-// It's the first child of the scroll view, which is found by its testID.
+// The refresh control is the scroll view's first child.
 export const pullToRefresh = async (scrollViewTestID: string) => {
+  // eslint-disable-next-line no-restricted-syntax -- neither has a role or text, and the refresh control's test mock drops a testID
   const [refreshControl] = screen.getByTestId(scrollViewTestID).children;
   if (refreshControl === undefined || typeof refreshControl === "string") {
     throw new Error("Expected the refresh control");
