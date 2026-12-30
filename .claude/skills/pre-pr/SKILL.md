@@ -1,13 +1,13 @@
 ---
 name: pre-pr
-description: Check a finished branch against this repo's written rules (comments, tests, docs, PR size) and fix what breaks them. Use before a branch's first push, and on the new commits before later pushes.
+description: Check a finished branch against this repo's written rules (comments, tests, docs, PR size) and fix what breaks them. Use before opening a PR, and on the new commits before pushing to an open one.
 ---
 
 # Pre-PR checklist
 
 Check the branch as a reviewer who didn't write it. The rules were read before the work started, so reread them now instead of relying on memory.
 
-Before a branch's first push, check the whole diff: `git fetch origin`, then `git diff origin/main...`. For a later push, check only the commits that aren't pushed yet: `git diff @{upstream}...`.
+Before opening a PR, check the whole diff: `git fetch origin`, then `git diff origin/main...`. When the PR is already open, check only the commits that aren't pushed yet: `git diff @{upstream}...`.
 
 Do every step, and write out the lists. A step without its list hasn't been done.
 
@@ -18,6 +18,6 @@ Do every step, and write out the lists. A step without its list hasn't been done
 5. **Size.** Run the command under "Pull requests" in the root `CLAUDE.md`. Over the target, stop and ask the user, unless they have already agreed to this PR going over.
 6. **Checks.** After the fixes, run the commands the root `CLAUDE.md` lists for each part touched.
 
-Put each fix in the unpushed commit it belongs to. Once a PR is open, make it a new commit instead.
+Commit the fixes separately, on top of the existing commits.
 
 Finish with a short report in the chat: the lists from steps 1 and 2, the broken rules from step 3, what you changed, and anything the user should decide.

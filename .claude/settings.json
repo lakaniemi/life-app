@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git push *)",
+            "if": "Bash(gh pr create *)",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/remind-pre-pr.sh"
           }
         ]

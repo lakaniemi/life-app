@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-# Claude Code hook: blocks the first push of a branch once, as a reminder to run
-# the pre-pr skill. Exit code 2 blocks the push and shows Claude the message.
+# Claude Code hook: blocks opening a branch's PR once, as a reminder to run the
+# pre-pr skill. Exit code 2 blocks the command and shows Claude the message.
 set -euo pipefail
 
 # The `if` filter in settings.json also lets through commands that Claude Code
 # can't analyse, such as loops with variables.
 command=$(jq -r '.tool_input.command')
-if [[ "$command" != *"git push"* ]]; then
+if [[ "$command" != *"gh pr create"* ]]; then
   exit 0
 fi
 
 branch=$(git branch --show-current)
-if [[ -z "$branch" || "$branch" == main ]]; then
-  exit 0
-fi
-if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+if [[ -z "$branch" ]]; then
   exit 0
 fi
 
@@ -25,5 +22,5 @@ if git config --local "$reminded" > /dev/null; then
 fi
 
 git config --local "$reminded" true
-echo "Run the pre-pr skill on this branch, then push again." >&2
+echo "Run the pre-pr skill on this branch, then open the PR again." >&2
 exit 2
