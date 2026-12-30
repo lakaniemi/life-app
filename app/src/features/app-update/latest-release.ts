@@ -1,4 +1,3 @@
-import { skipToken } from "@tanstack/react-query";
 import { nativeBuildVersion } from "expo-application";
 import { z } from "zod";
 
@@ -60,14 +59,13 @@ export const isNewer = (
   ownCode: number | undefined,
 ): boolean => ownCode !== undefined && latest.versionCode > ownCode;
 
-export const useNewerRelease = () => {
-  // A local copy, as TypeScript doesn't narrow an import inside a callback.
-  const url = latestReleaseUrl;
-
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the URL is fixed at build time
-  return useApiQuery({
+export const useNewerRelease = () =>
+  useApiQuery({
     queryKey: appUpdateKeys.latestRelease(),
-    queryFn: url === undefined ? skipToken : () => fetchLatestRelease(url),
+    queryFn: () =>
+      latestReleaseUrl === undefined
+        ? null
+        : fetchLatestRelease(latestReleaseUrl),
     staleTime: checkIntervalMs,
     // What is newer depends on the running build, and an old answer would
     // show a banner offline at launch, where Install can't work.
@@ -75,4 +73,3 @@ export const useNewerRelease = () => {
     select: (latest) =>
       latest && isNewer(latest, ownVersionCode()) ? latest : undefined,
   });
-};
