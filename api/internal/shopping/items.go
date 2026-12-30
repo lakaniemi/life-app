@@ -28,40 +28,46 @@ type NewItem struct {
 // already on the list, ignoring case, it returns that item, with its own ID,
 // and changes nothing. That also makes the call safe to retry.
 //
-// It returns ErrListNotFound if the family has no such open list, and
-// ErrIDTaken if a different item has the ID.
+// It returns ErrListNotFound if the family has no such list, ErrListCompleted
+// if the list is completed, and ErrIDTaken if a different item has the ID.
 func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
 	var added db.ShoppingListItem
 	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
-		existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
-			FamilyID: actor.FamilyID, ListID: listID, Name: item.Name,
-		})
-		if err == nil {
-			added = existing
-			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("get shopping list item by name: %w", err)
-		}
-
-		added, err = txQueries.CreateShoppingListItem(ctx, db.CreateShoppingListItemParams{
-			ID:       item.ID,
-			FamilyID: actor.FamilyID,
-			ListID:   listID,
-			Name:     item.Name,
-			Category: item.Category,
-			Quantity: item.Quantity,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrIDTaken
-		}
-		if err != nil {
-			return fmt.Errorf("create shopping list item: %w", err)
-		}
-		return nil
+		var err error
+		added, err = addItem(ctx, txQueries, actor.FamilyID, listID, item)
+		return err
 	})
 	if err != nil {
 		return db.ShoppingListItem{}, err
+	}
+	return added, nil
+}
+
+// addItem must run in a transaction that has locked or created the list.
+func addItem(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
+	existing, err := txQueries.GetShoppingListItemByName(ctx, db.GetShoppingListItemByNameParams{
+		FamilyID: familyID, ListID: listID, Name: item.Name,
+	})
+	if err == nil {
+		return existing, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return db.ShoppingListItem{}, fmt.Errorf("get shopping list item by name: %w", err)
+	}
+
+	added, err := txQueries.CreateShoppingListItem(ctx, db.CreateShoppingListItemParams{
+		ID:       item.ID,
+		FamilyID: familyID,
+		ListID:   listID,
+		Name:     item.Name,
+		Category: item.Category,
+		Quantity: item.Quantity,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.ShoppingListItem{}, ErrIDTaken
+	}
+	if err != nil {
+		return db.ShoppingListItem{}, fmt.Errorf("create shopping list item: %w", err)
 	}
 	return added, nil
 }
@@ -77,9 +83,9 @@ type ItemChanges struct {
 // ChangeItem changes an item on an open list of the actor's family and returns
 // the updated item.
 //
-// It returns ErrListNotFound if the family has no such open list,
-// ErrItemNotFound if the item isn't on it, and ErrNameTaken if another item on
-// the list has the new name, ignoring case.
+// It returns ErrListNotFound if the family has no such list, ErrListCompleted
+// if the list is completed, ErrItemNotFound if the item isn't on it, and
+// ErrNameTaken if another item on the list has the new name, ignoring case.
 func (s *Service) ChangeItem(ctx context.Context, actor db.FamilyMember, listID, itemID uuid.UUID, changes ItemChanges) (db.ShoppingListItem, error) {
 	var changed db.ShoppingListItem
 	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
@@ -113,8 +119,8 @@ func (s *Service) ChangeItem(ctx context.Context, actor db.FamilyMember, listID,
 }
 
 // RemoveItem removes an item from an open list of the actor's family. It
-// returns ErrListNotFound if the family has no such open list, and
-// ErrItemNotFound if the item isn't on it.
+// returns ErrListNotFound if the family has no such list, ErrListCompleted if
+// the list is completed, and ErrItemNotFound if the item isn't on it.
 func (s *Service) RemoveItem(ctx context.Context, actor db.FamilyMember, listID, itemID uuid.UUID) error {
 	return s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
 		removedCount, err := txQueries.DeleteShoppingListItem(ctx, db.DeleteShoppingListItemParams{

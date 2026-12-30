@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -24,7 +25,7 @@ func TestCreateShoppingList(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusCreated)
 		checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
-			"id": unnamedID.String(), "kind": "groceries", "name": nil, "createdAt": anyTimestamp, "items": []any{},
+			"id": unnamedID.String(), "kind": "groceries", "name": nil, "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{},
 		}})
 
 		rec = fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Bob",
@@ -32,11 +33,54 @@ func TestCreateShoppingList(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusCreated)
 		checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
-			"id": namedID.String(), "kind": "plain", "name": "Hardware store", "createdAt": anyTimestamp, "items": []any{},
+			"id": namedID.String(), "kind": "plain", "name": "Hardware store", "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{},
 		}})
 		if lists := fixture.openShoppingLists(t); len(lists) != 2 {
 			t.Errorf("open lists = %+v, want both", lists)
 		}
+	})
+
+	t.Run("a list is created with items, in the given order and each name once", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID, milkID, breadID, eggsID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Bob",
+			map[string]any{"id": listID, "kind": "groceries", "items": []any{
+				map[string]any{"id": milkID, "name": " Milk ", "category": "dairy", "quantity": 2},
+				map[string]any{"id": breadID, "name": "Bread"},
+				map[string]any{"id": uuid.New(), "name": "mILK", "quantity": 5},
+				map[string]any{"id": eggsID, "name": "Eggs"},
+			}})
+
+		checkStatus(t, rec, http.StatusCreated)
+		checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
+			"id": listID.String(), "kind": "groceries", "name": nil, "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{
+				map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
+				map[string]any{"id": breadID.String(), "name": "Bread", "category": "other", "quantity": 1.0, "ticked": false},
+				map[string]any{"id": eggsID.String(), "name": "Eggs", "category": "other", "quantity": 1.0, "ticked": false},
+			},
+		}})
+		created := decode[shoppingListEnvelope](t, rec).ShoppingList
+		checkDiff(t, "open lists", []shoppingListResponse{created}, fixture.openShoppingLists(t))
+	})
+
+	t.Run("no list is created if an item's id is taken", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		existingID := fixture.server.seedShoppingList(t, fixture.family.ID, "Existing")
+		itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, existingID, "Milk")
+		before := fixture.openShoppingLists(t)
+
+		rec := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice",
+			map[string]any{"id": uuid.New(), "kind": "groceries", "items": []any{
+				map[string]any{"id": uuid.New(), "name": "Bread"},
+				map[string]any{"id": itemID, "name": "Eggs"},
+			}})
+
+		checkStatus(t, rec, http.StatusConflict)
+		checkErrorCode(t, rec, "id_taken")
+		checkDiff(t, "open lists", before, fixture.openShoppingLists(t))
 	})
 
 	t.Run("repeating an id returns the existing list unchanged", func(t *testing.T) {
@@ -45,9 +89,13 @@ func TestCreateShoppingList(t *testing.T) {
 		listID := uuid.New()
 
 		first := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice",
-			map[string]any{"id": listID, "kind": "groceries", "name": "Original"})
+			map[string]any{"id": listID, "kind": "groceries", "name": "Original", "items": []any{
+				map[string]any{"id": uuid.New(), "name": "Milk"},
+			}})
 		second := fixture.do(t, http.MethodPost, fixture.shoppingListsPath(), "Alice",
-			map[string]any{"id": listID, "kind": "plain", "name": "Changed"})
+			map[string]any{"id": listID, "kind": "plain", "name": "Changed", "items": []any{
+				map[string]any{"id": uuid.New(), "name": "Bread"},
+			}})
 
 		checkStatus(t, first, http.StatusCreated)
 		checkStatus(t, second, http.StatusCreated)
@@ -75,7 +123,7 @@ func TestCreateShoppingList(t *testing.T) {
 		checkStatus(t, rec, http.StatusOK)
 		checkBody(t, rec, map[string]any{
 			"shoppingLists": []any{
-				map[string]any{"id": listID.String(), "kind": "groceries", "name": "Party", "createdAt": anyTimestamp, "items": []any{}},
+				map[string]any{"id": listID.String(), "kind": "groceries", "name": "Party", "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{}},
 			},
 			"nextPageToken": nil,
 		})
@@ -93,6 +141,10 @@ func TestCreateShoppingList(t *testing.T) {
 			{"missing id", map[string]any{"kind": "groceries"}, fieldError{Field: "id", Rule: "required"}},
 			{"unknown kind", map[string]any{"id": uuid.New(), "kind": "wishes"}, fieldError{Field: "kind", Rule: "oneof"}},
 			{"blank name", map[string]any{"id": uuid.New(), "kind": "plain", "name": "  "}, fieldError{Field: "name", Rule: "min"}},
+			{"invalid item", map[string]any{"id": uuid.New(), "kind": "groceries", "items": []any{
+				map[string]any{"id": uuid.New(), "name": "Milk"},
+				map[string]any{"id": uuid.New(), "name": "  "},
+			}}, fieldError{Field: "items[1].name", Rule: "required"}},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -103,6 +155,108 @@ func TestCreateShoppingList(t *testing.T) {
 				checkDiff(t, "fields", []fieldError{tt.want}, decode[errorResponse](t, rec).Error.Fields)
 			})
 		}
+	})
+}
+
+func TestPatchShoppingList(t *testing.T) {
+	t.Parallel()
+
+	t.Run("any member changes a list, and what isn't sent stays as it is", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		otherID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		milkID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+
+		steps := []struct {
+			name          string
+			body          map[string]any
+			wantName      string
+			wantCompleted bool
+		}{
+			{"rename", map[string]any{"name": " Cottage "}, "Cottage", false},
+			{"complete", map[string]any{"completed": true}, "Cottage", true},
+			{"rename when completed", map[string]any{"name": "Cottage trip"}, "Cottage trip", true},
+			{"change nothing", map[string]any{}, "Cottage trip", true},
+			{"reopen", map[string]any{"completed": false}, "Cottage trip", false},
+		}
+		// Each step continues from the previous one, so they aren't subtests.
+		for _, step := range steps {
+			t.Log(step.name)
+			rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Bob", step.body)
+
+			var wantCompletedAt any
+			if step.wantCompleted {
+				wantCompletedAt = anyTimestamp
+			}
+			checkStatus(t, rec, http.StatusOK)
+			checkBody(t, rec, map[string]any{"shoppingList": map[string]any{
+				"id": listID.String(), "kind": "groceries", "name": step.wantName, "createdAt": anyTimestamp,
+				"completed": step.wantCompleted, "completedAt": wantCompletedAt, "items": []any{
+					map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
+				},
+			}})
+			var openIDs []uuid.UUID
+			for _, list := range fixture.openShoppingLists(t) {
+				openIDs = append(openIDs, list.ID)
+			}
+			wantOpenIDs := []uuid.UUID{listID, otherID}
+			if step.wantCompleted {
+				wantOpenIDs = []uuid.UUID{otherID}
+			}
+			checkDiff(t, "open lists", wantOpenIDs, openIDs)
+		}
+	})
+
+	t.Run("a completed list keeps its completion time", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+		patchedCompletedAt := func(body map[string]any) *time.Time {
+			t.Helper()
+			rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", body)
+			checkStatus(t, rec, http.StatusOK)
+			return decode[shoppingListEnvelope](t, rec).ShoppingList.CompletedAt
+		}
+
+		completedAt := patchedCompletedAt(map[string]any{"completed": true})
+
+		checkDiff(t, "time after completing again", completedAt, patchedCompletedAt(map[string]any{"completed": true}))
+		checkDiff(t, "time after renaming", completedAt, patchedCompletedAt(map[string]any{"name": "Renamed"}))
+	})
+
+	t.Run("only the family's lists are found", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		otherFamilysID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
+
+		for _, listID := range []string{uuid.NewString(), "not-a-uuid", otherFamilysID.String()} {
+			rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID, "Alice", map[string]any{"completed": true})
+
+			checkStatus(t, rec, http.StatusNotFound)
+			checkErrorCode(t, rec, "not_found")
+		}
+
+		openLists, err := fixture.server.queries.ListOpenShoppingLists(t.Context(), joneses.ID)
+		if err != nil {
+			t.Fatalf("list the other family's open lists: %v", err)
+		}
+		if len(openLists) != 1 {
+			t.Errorf("the other family has %d open lists, want 1", len(openLists))
+		}
+	})
+
+	t.Run("rejects a blank name", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+
+		rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", map[string]any{"name": "  "})
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkErrorCode(t, rec, "invalid_body")
+		checkDiff(t, "fields", []fieldError{{Field: "name", Rule: "min"}}, decode[errorResponse](t, rec).Error.Fields)
 	})
 }
 
@@ -183,16 +337,11 @@ func TestCreateShoppingListItem(t *testing.T) {
 		checkDiff(t, "list", want, fixture.openShoppingLists(t)[0].Items)
 	})
 
-	t.Run("only the family's open lists are found", func(t *testing.T) {
+	t.Run("only the family's lists are found", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 		joneses := fixture.server.seedFamily(t, "Joneses")
 		otherFamilysID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
-		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
-		_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_lists SET completed_at = now() WHERE id = $1", completedID)
-		if err != nil {
-			t.Fatalf("complete list: %v", err)
-		}
 
 		tests := []struct {
 			name   string
@@ -201,7 +350,6 @@ func TestCreateShoppingListItem(t *testing.T) {
 			{"unknown", uuid.NewString()},
 			{"malformed", "not-a-uuid"},
 			{"another family's", otherFamilysID.String()},
-			{"completed", completedID.String()},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -213,7 +361,7 @@ func TestCreateShoppingListItem(t *testing.T) {
 			})
 		}
 
-		// Neither list can be read as Alice, so this asks the database.
+		// Alice can't read the other family's list, so this asks the database.
 		var itemCount int
 		if err := fixture.server.pool.QueryRow(t.Context(), "SELECT count(*) FROM shopping_list_items").Scan(&itemCount); err != nil {
 			t.Fatalf("count items: %v", err)
@@ -386,12 +534,6 @@ func TestShoppingListItemNotFound(t *testing.T) {
 	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
 	itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
 	otherListID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
-	completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
-	completedItemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, completedID, "Eggs")
-	_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_lists SET completed_at = now() WHERE id = $1", completedID)
-	if err != nil {
-		t.Fatalf("complete list: %v", err)
-	}
 	joneses := fixture.server.seedFamily(t, "Joneses")
 	otherFamilysListID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
 	otherFamilysItemID := fixture.server.seedShoppingListItem(t, joneses.ID, otherFamilysListID, "Cake")
@@ -420,7 +562,6 @@ func TestShoppingListItemNotFound(t *testing.T) {
 		{"malformed item", listID.String(), "not-a-uuid"},
 		{"malformed list", "not-a-uuid", itemID.String()},
 		{"item on another list", otherListID.String(), itemID.String()},
-		{"item on a completed list", completedID.String(), completedItemID.String()},
 		{"another family's list", otherFamilysListID.String(), otherFamilysItemID.String()},
 		{"another family's item", listID.String(), otherFamilysItemID.String()},
 	}
@@ -441,6 +582,40 @@ func TestShoppingListItemNotFound(t *testing.T) {
 	checkDiff(t, "items", before, allItems())
 }
 
+func TestCompletedShoppingListItems(t *testing.T) {
+	t.Parallel()
+	fixture := newFamilyFixture(t, family.RoleMember)
+	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+	itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+	fixture.server.completeShoppingList(t, fixture.family.ID, listID)
+	itemsPath := fixture.shoppingListItemsPath(listID)
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		body   any
+	}{
+		{"add", http.MethodPost, itemsPath, map[string]any{"id": uuid.New(), "name": "Bread"}},
+		{"change", http.MethodPatch, itemsPath + "/" + itemID.String(), map[string]any{"ticked": true}},
+		{"remove", http.MethodDelete, itemsPath + "/" + itemID.String(), nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := fixture.do(t, tt.method, tt.path, "Alice", tt.body)
+
+			checkStatus(t, rec, http.StatusConflict)
+			checkErrorCode(t, rec, "list_completed")
+		})
+	}
+
+	// Reopening is the only way to read the list through the API.
+	rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", map[string]any{"completed": false})
+	checkStatus(t, rec, http.StatusOK)
+	want := []shoppingListItemResponse{{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 2}}
+	checkDiff(t, "items", want, decode[shoppingListEnvelope](t, rec).ShoppingList.Items)
+}
+
 func TestListShoppingLists(t *testing.T) {
 	t.Parallel()
 
@@ -456,21 +631,18 @@ func TestListShoppingLists(t *testing.T) {
 		// Someone else's list, which must not be listed.
 		joneses := fixture.server.seedFamily(t, "Joneses")
 		fixture.server.seedShoppingList(t, joneses.ID, "Party")
-		_, err := fixture.server.pool.Exec(t.Context(), "UPDATE shopping_lists SET completed_at = now() WHERE id = $1", completedID)
-		if err != nil {
-			t.Fatalf("complete list: %v", err)
-		}
+		fixture.server.completeShoppingList(t, fixture.family.ID, completedID)
 
 		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=false", "Bob", nil)
 
 		checkStatus(t, rec, http.StatusOK)
 		checkBody(t, rec, map[string]any{
 			"shoppingLists": []any{
-				map[string]any{"id": newerID.String(), "kind": "groceries", "name": "Newer", "createdAt": anyTimestamp, "items": []any{
+				map[string]any{"id": newerID.String(), "kind": "groceries", "name": "Newer", "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{
 					map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
 					map[string]any{"id": breadID.String(), "name": "Bread", "category": "dairy", "quantity": 2.0, "ticked": false},
 				}},
-				map[string]any{"id": olderID.String(), "kind": "groceries", "name": "Older", "createdAt": anyTimestamp, "items": []any{
+				map[string]any{"id": olderID.String(), "kind": "groceries", "name": "Older", "createdAt": anyTimestamp, "completed": false, "completedAt": nil, "items": []any{
 					map[string]any{"id": eggsID.String(), "name": "Eggs", "category": "dairy", "quantity": 2.0, "ticked": false},
 				}},
 			},

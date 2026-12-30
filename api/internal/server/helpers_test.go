@@ -169,6 +169,14 @@ func (s testServer) seedShoppingListItem(t *testing.T, familyID, listID uuid.UUI
 	return itemID
 }
 
+func (s testServer) completeShoppingList(t *testing.T, familyID, listID uuid.UUID) {
+	t.Helper()
+	_, err := s.queries.UpdateShoppingList(t.Context(), db.UpdateShoppingListParams{FamilyID: familyID, ID: listID, Completed: new(true)})
+	if err != nil {
+		t.Fatalf("complete shopping list: %v", err)
+	}
+}
+
 type seededUser struct {
 	db.User
 	token string

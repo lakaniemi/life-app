@@ -6,10 +6,10 @@
 //
 // # Concurrency
 //
-// Every change to an existing list or its items runs in withOpenList, which
-// locks the list first, so that none lands in a list that has just been
-// completed. Postgres checks the query's WHERE clause again after waiting for
-// the lock.
+// Every change to a list's items runs in withOpenList, which locks the list
+// first, so that none lands in a list that has just been completed. After
+// waiting for the lock, Postgres returns the row as it is by then. ChangeList
+// needs no transaction, because its single UPDATE takes the same lock.
 package shopping
 
 import (
@@ -31,8 +31,11 @@ const (
 )
 
 var (
-	// ErrListNotFound also covers completed lists, which can't be changed.
+	// ErrListNotFound also covers another family's lists.
 	ErrListNotFound = errors.New("shopping list not found")
+	// ErrListCompleted is only for changing items. The list itself can still
+	// be changed.
+	ErrListCompleted = errors.New("the shopping list is completed")
 	// ErrItemNotFound also covers items that are on another list.
 	ErrItemNotFound = errors.New("shopping list item not found")
 	// ErrIDTaken means that the ID the caller chose is used by something else.
@@ -59,22 +62,48 @@ type ListWithItems struct {
 	Items []db.ShoppingListItem
 }
 
-// CreateList creates an open list in the actor's family. A nil name leaves it
-// unnamed. If the family already has a list with this ID, the call is taken
-// as a retry: it returns that list as it is now and changes nothing. If
-// another family has it, it returns ErrIDTaken.
-func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, kind string, name *string) (ListWithItems, error) {
-	_, err := s.queries.CreateShoppingList(ctx, db.CreateShoppingListParams{
-		ID:       listID,
-		FamilyID: actor.FamilyID,
-		Kind:     kind,
-		Name:     name,
+// NewList is a list to create.
+type NewList struct {
+	ID    uuid.UUID
+	Kind  string
+	Name  *string
+	Items []NewItem
+}
+
+// CreateList creates an open list with its items in the actor's family. Items
+// are added as by AddItem, so a repeated name is on the list once. If the
+// family already has a list with this ID, the call is taken as a retry: it
+// returns that list as it is now and changes nothing.
+//
+// It returns ErrIDTaken, and creates nothing, if another family has a list with
+// the ID or if an item's ID is in use.
+func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, newList NewList) (ListWithItems, error) {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		txQueries := s.queries.WithTx(tx)
+		createdCount, err := txQueries.CreateShoppingList(ctx, db.CreateShoppingListParams{
+			ID:       newList.ID,
+			FamilyID: actor.FamilyID,
+			Kind:     newList.Kind,
+			Name:     newList.Name,
+		})
+		if err != nil {
+			return fmt.Errorf("create shopping list: %w", err)
+		}
+		if createdCount == 0 {
+			return nil
+		}
+		for _, item := range newList.Items {
+			if _, err := addItem(ctx, txQueries, actor.FamilyID, newList.ID, item); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
-		return ListWithItems{}, fmt.Errorf("create shopping list: %w", err)
+		return ListWithItems{}, err
 	}
 
-	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: actor.FamilyID, ID: listID})
+	list, err := s.queries.GetShoppingList(ctx, db.GetShoppingListParams{FamilyID: actor.FamilyID, ID: newList.ID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ListWithItems{}, ErrIDTaken
 	}
@@ -82,6 +111,35 @@ func (s *Service) CreateList(ctx context.Context, actor db.FamilyMember, listID 
 		return ListWithItems{}, fmt.Errorf("get created shopping list: %w", err)
 	}
 	// A retry can find items that were added since the first attempt.
+	lists, err := s.withItems(ctx, actor.FamilyID, []db.ShoppingList{list})
+	if err != nil {
+		return ListWithItems{}, err
+	}
+	return lists[0], nil
+}
+
+// ListChanges are the changes to make to a list. A nil field stays as it is.
+type ListChanges struct {
+	Name      *string
+	Completed *bool
+}
+
+// ChangeList changes a list of the actor's family, open or completed, and
+// returns the updated list. It returns ErrListNotFound if the family has no
+// such list.
+func (s *Service) ChangeList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, changes ListChanges) (ListWithItems, error) {
+	list, err := s.queries.UpdateShoppingList(ctx, db.UpdateShoppingListParams{
+		FamilyID:  actor.FamilyID,
+		ID:        listID,
+		Name:      changes.Name,
+		Completed: changes.Completed,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ListWithItems{}, ErrListNotFound
+	}
+	if err != nil {
+		return ListWithItems{}, fmt.Errorf("update shopping list: %w", err)
+	}
 	lists, err := s.withItems(ctx, actor.FamilyID, []db.ShoppingList{list})
 	if err != nil {
 		return ListWithItems{}, err
@@ -120,8 +178,9 @@ func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.
 }
 
 // withOpenList runs fn in a transaction that holds the list's lock, and commits
-// if fn returns nil. It returns ErrListNotFound if the family has no such open
-// list. Inside fn, use txQueries: s.queries would run outside the transaction.
+// if fn returns nil. It returns ErrListNotFound if the family has no such list,
+// and ErrListCompleted if the list is completed. Inside fn, use txQueries:
+// s.queries would run outside the transaction.
 func (s *Service) withOpenList(ctx context.Context, familyID, listID uuid.UUID, fn func(txQueries *db.Queries) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		txQueries := s.queries.WithTx(tx)
@@ -133,12 +192,15 @@ func (s *Service) withOpenList(ctx context.Context, familyID, listID uuid.UUID, 
 }
 
 func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) error {
-	_, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
+	list, err := txQueries.LockShoppingList(ctx, db.LockShoppingListParams{FamilyID: familyID, ID: listID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrListNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("lock shopping list: %w", err)
+	}
+	if list.CompletedAt != nil {
+		return ErrListCompleted
 	}
 	return nil
 }

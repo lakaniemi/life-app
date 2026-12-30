@@ -13,12 +13,25 @@ SELECT * FROM shopping_lists
 WHERE family_id = $1 AND completed_at IS NULL
 ORDER BY created_at DESC, id DESC;
 
--- name: LockOpenShoppingList :one
--- Locks the list's row until the transaction ends, and finds nothing if the
--- list is completed. See the internal/shopping package doc for why.
+-- name: LockShoppingList :one
+-- Locks the list's row until the transaction ends. See the internal/shopping
+-- package doc for why.
 SELECT * FROM shopping_lists
-WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
+WHERE family_id = $1 AND id = $2
 FOR UPDATE;
+
+-- name: UpdateShoppingList :one
+-- Completing a completed list keeps its original completion time.
+UPDATE shopping_lists
+SET name = coalesce(sqlc.narg(name), name),
+    completed_at = CASE
+        WHEN sqlc.narg(completed)::boolean THEN coalesce(completed_at, now())
+        WHEN NOT sqlc.narg(completed)::boolean THEN NULL
+        ELSE completed_at
+    END,
+    updated_at = now()
+WHERE family_id = sqlc.arg(family_id) AND id = sqlc.arg(id)
+RETURNING *;
 
 -- name: ListShoppingListItems :many
 SELECT * FROM shopping_list_items
@@ -30,9 +43,10 @@ SELECT * FROM shopping_list_items
 WHERE family_id = $1 AND list_id = $2 AND lower(name) = lower(sqlc.arg(name));
 
 -- name: CreateShoppingListItem :one
--- Inserts and returns nothing if the id is taken.
-INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity)
-VALUES ($1, $2, $3, $4, $5, $6)
+-- Inserts and returns nothing if the id is taken. now() would give all items
+-- added in one transaction the same created_at, which they are ordered by.
+INSERT INTO shopping_list_items (id, family_id, list_id, name, category, quantity, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 

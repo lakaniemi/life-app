@@ -29,20 +29,24 @@ func newShoppingListItemResponse(item db.ShoppingListItem) shoppingListItemRespo
 }
 
 type shoppingListResponse struct {
-	ID        uuid.UUID                  `json:"id"`
-	Kind      string                     `json:"kind"`
-	Name      *string                    `json:"name"`
-	CreatedAt time.Time                  `json:"createdAt"`
-	Items     []shoppingListItemResponse `json:"items"`
+	ID          uuid.UUID                  `json:"id"`
+	Kind        string                     `json:"kind"`
+	Name        *string                    `json:"name"`
+	CreatedAt   time.Time                  `json:"createdAt"`
+	Completed   bool                       `json:"completed"`
+	CompletedAt *time.Time                 `json:"completedAt"`
+	Items       []shoppingListItemResponse `json:"items"`
 }
 
 func newShoppingListResponse(list shopping.ListWithItems) shoppingListResponse {
 	return shoppingListResponse{
-		ID:        list.ID,
-		Kind:      list.Kind,
-		Name:      list.Name,
-		CreatedAt: list.CreatedAt,
-		Items:     mapSlice(list.Items, newShoppingListItemResponse),
+		ID:          list.ID,
+		Kind:        list.Kind,
+		Name:        list.Name,
+		CreatedAt:   list.CreatedAt,
+		Completed:   list.CompletedAt != nil,
+		CompletedAt: list.CompletedAt,
+		Items:       mapSlice(list.Items, newShoppingListItemResponse),
 	}
 }
 
@@ -53,9 +57,10 @@ type shoppingListEnvelope struct {
 
 type createShoppingListRequest struct {
 	// ID lets the app retry safely: repeating a request creates the list once.
-	ID   uuid.UUID `json:"id" validate:"required"`
-	Kind string    `json:"kind" validate:"required,oneof=groceries plain"`
-	Name *string   `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
+	ID    uuid.UUID                       `json:"id" validate:"required"`
+	Kind  string                          `json:"kind" validate:"required,oneof=groceries plain"`
+	Name  *string                         `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
+	Items []createShoppingListItemRequest `json:"items" mod:"dive" validate:"dive"`
 }
 
 func handleCreateShoppingList(shoppingService *shopping.Service) apiHandler {
@@ -67,11 +72,42 @@ func handleCreateShoppingList(shoppingService *shopping.Service) apiHandler {
 			return err
 		}
 
-		list, err := shoppingService.CreateList(ctx, actor, req.ID, req.Kind, req.Name)
+		list, err := shoppingService.CreateList(ctx, actor, shopping.NewList{
+			ID:    req.ID,
+			Kind:  req.Kind,
+			Name:  req.Name,
+			Items: mapSlice(req.Items, createShoppingListItemRequest.toNewItem),
+		})
 		if err != nil {
 			return err
 		}
 		return writeJSON(w, http.StatusCreated, shoppingListEnvelope{ShoppingList: newShoppingListResponse(list)})
+	}
+}
+
+type patchShoppingListRequest struct {
+	Name      *string `json:"name" mod:"trim" validate:"omitempty,min=1,max=100"`
+	Completed *bool   `json:"completed"`
+}
+
+func handlePatchShoppingList(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+		var req patchShoppingListRequest
+		if err := decodeAndValidateRequest(w, r, &req); err != nil {
+			return err
+		}
+
+		list, err := shoppingService.ChangeList(ctx, actor, listID, shopping.ListChanges{Name: req.Name, Completed: req.Completed})
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, http.StatusOK, shoppingListEnvelope{ShoppingList: newShoppingListResponse(list)})
 	}
 }
 
@@ -125,6 +161,17 @@ type createShoppingListItemRequest struct {
 	Quantity *int32    `json:"quantity" validate:"omitempty,min=1"`
 }
 
+func (req createShoppingListItemRequest) toNewItem() shopping.NewItem {
+	newItem := shopping.NewItem{ID: req.ID, Name: req.Name, Category: shopping.CategoryOther, Quantity: 1}
+	if req.Category != nil {
+		newItem.Category = *req.Category
+	}
+	if req.Quantity != nil {
+		newItem.Quantity = *req.Quantity
+	}
+	return newItem
+}
+
 func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
@@ -137,15 +184,8 @@ func handleCreateShoppingListItem(shoppingService *shopping.Service) apiHandler 
 		if err := decodeAndValidateRequest(w, r, &req); err != nil {
 			return err
 		}
-		newItem := shopping.NewItem{ID: req.ID, Name: req.Name, Category: shopping.CategoryOther, Quantity: 1}
-		if req.Category != nil {
-			newItem.Category = *req.Category
-		}
-		if req.Quantity != nil {
-			newItem.Quantity = *req.Quantity
-		}
 
-		item, err := shoppingService.AddItem(ctx, actor, listID, newItem)
+		item, err := shoppingService.AddItem(ctx, actor, listID, req.toNewItem())
 		if err != nil {
 			return err
 		}
