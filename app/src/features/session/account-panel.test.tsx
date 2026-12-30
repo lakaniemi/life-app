@@ -112,10 +112,14 @@ describe("AccountPanel", () => {
     await openPanel();
     await screen.findByText("Ellen");
 
-    await act(() => onlineManager.setOnline(false));
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
 
     expect(screen.queryByText(/^Offline/)).toBeNull();
-    await act(() => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
   });
 
   test("opens the family screen from the family's row, and back returns to the panel", async () => {
@@ -126,7 +130,9 @@ describe("AccountPanel", () => {
     await fireEvent.press(screen.getByText("Ripley's family"));
 
     expect(app.getPathname()).toBe("/family");
-    await act(() => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/account");
     expect(screen.getByText("Sign out")).toBeOnTheScreen();
   });
@@ -180,7 +186,9 @@ describe("editing the name", () => {
     expect(await screen.findByText("Ada")).toBeOnTheScreen();
     expect(renames()).toEqual([{ body: { name: "Ada" } }]);
 
-    await act(() => pendingRename().succeed());
+    await act(() => {
+      pendingRename().succeed();
+    });
 
     expect(screen.getByText("Ada")).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't save your name.")).toBeNull();
@@ -192,7 +200,9 @@ describe("editing the name", () => {
     await rename("Ada");
     await screen.findByText("Ada");
 
-    await act(() => pendingRename().fail());
+    await act(() => {
+      pendingRename().fail();
+    });
 
     expect(screen.getByText("Ellen")).toBeOnTheScreen();
     expect(screen.getByText("Couldn't save your name.")).toBeOnTheScreen();
@@ -210,9 +220,13 @@ describe("editing the name", () => {
     await screen.findByText("Ada");
     await press("Close");
 
-    await act(() => pendingRename().fail());
+    await act(() => {
+      pendingRename().fail();
+    });
     await press("Retry");
-    await act(() => pendingRename().succeed());
+    await act(() => {
+      pendingRename().succeed();
+    });
 
     expect(savedName).toBe("Ada");
   });

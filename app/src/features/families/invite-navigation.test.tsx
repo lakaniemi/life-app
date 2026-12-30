@@ -71,7 +71,9 @@ describe("navigation with an invite link", () => {
   test("lets a user without a family join, and ends on Home alone", async () => {
     const app = await renderApp("/");
     expect(await screen.findByText("Family setup")).toBeOnTheScreen();
-    await act(() => router.push(invite));
+    await act(() => {
+      router.push(invite);
+    });
 
     await pressOnceShown("Join");
 
@@ -94,7 +96,9 @@ describe("navigation with an invite link", () => {
     families = [sulaco];
     const app = await renderApp("/");
     await screen.findByText("Home of Sulaco");
-    await act(() => router.push(invite));
+    await act(() => {
+      router.push(invite);
+    });
 
     await pressOnceShown("Continue");
 
@@ -105,7 +109,9 @@ describe("navigation with an invite link", () => {
   test("closes to the screen below", async () => {
     const app = await renderApp("/");
     await screen.findByText("Family setup");
-    await act(() => router.push(invite));
+    await act(() => {
+      router.push(invite);
+    });
 
     await pressOnceShown("Close");
 
@@ -137,12 +143,16 @@ describe("navigation with an invite link", () => {
   test("opens the current family on top of Home from a link while the app runs", async () => {
     families = [nostromo];
     const app = await renderApp("/");
-    await act(() => router.navigate(invite));
+    await act(() => {
+      router.navigate(invite);
+    });
 
     await pressOnceShown("Open current family");
     expect(app.getPathname()).toBe("/family");
 
-    await act(() => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/");
     expect(router.canGoBack()).toBe(false);
   });
@@ -154,7 +164,9 @@ describe("navigation with an invite link", () => {
     await pressOnceShown("Open current family");
     expect(app.getPathname()).toBe("/family");
 
-    await act(() => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/");
     expect(router.canGoBack()).toBe(false);
   });
@@ -162,7 +174,9 @@ describe("navigation with an invite link", () => {
   test("leaves no invite behind when the user leaves their family and joins", async () => {
     families = [nostromo];
     const app = await renderApp("/");
-    await act(() => router.push(invite));
+    await act(() => {
+      router.push(invite);
+    });
     await pressOnceShown("Open current family");
 
     families = [];
@@ -170,7 +184,9 @@ describe("navigation with an invite link", () => {
     expect(app.getPathname()).toBe("/family-setup");
     expect(router.canGoBack()).toBe(false);
 
-    await act(() => router.push(invite));
+    await act(() => {
+      router.push(invite);
+    });
     await pressOnceShown("Join");
 
     expect(await screen.findByText("Home of Sulaco")).toBeOnTheScreen();
@@ -183,7 +199,9 @@ describe("navigation with an invite link", () => {
     const pasteAndContinue = async () => {
       const app = await renderApp("/");
       await screen.findByText("Family setup");
-      await act(() => router.push("/join-with-invite"));
+      await act(() => {
+        router.push("/join-with-invite");
+      });
       await fireEvent.changeText(
         screen.getByLabelText("Invite link"),
         pastedText,
@@ -227,7 +245,9 @@ describe("navigation with an invite link", () => {
     test("closes to family setup, not the camera", async () => {
       const app = await renderApp("/");
       await screen.findByText("Family setup");
-      await act(() => router.push("/scan-invite"));
+      await act(() => {
+        router.push("/scan-invite");
+      });
 
       await scanQrCode("lifeapp://join?token=t0k3n");
       expect(app.getPathnameWithParams()).toBe(invite);

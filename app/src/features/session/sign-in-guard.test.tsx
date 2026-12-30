@@ -69,7 +69,9 @@ describe("RootLayout's sign-in guard", () => {
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
 
-    await act(() => setSession("signedOut"));
+    await act(() => {
+      setSession("signedOut");
+    });
 
     expect(app.getPathname()).toBe("/sign-in");
     expect(screen.getByText("Sign-in screen")).toBeOnTheScreen();
@@ -80,10 +82,14 @@ describe("RootLayout's sign-in guard", () => {
     setSession("signedIn");
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
-    await act(() => router.navigate("/account"));
+    await act(() => {
+      router.navigate("/account");
+    });
     expect(app.getPathname()).toBe("/account");
 
-    await act(() => setSession("signedOut"));
+    await act(() => {
+      setSession("signedOut");
+    });
 
     expect(app.getPathname()).toBe("/sign-in");
     expect(screen.queryByText("Account panel")).toBeNull();

@@ -30,11 +30,11 @@ const findBanner = () => screen.findByText(/A new version is available/);
 // asserted only once the check has an answer.
 const renderBannerAndCheck = async () => {
   const { queryClient } = await renderScreen(<UpdateBanner />);
-  await waitFor(() =>
+  await waitFor(() => {
     expect(
       queryClient.getQueryState(appUpdateKeys.latestRelease())?.status,
-    ).toBe("success"),
-  );
+    ).toBe("success");
+  });
 };
 
 describe("UpdateBanner", () => {
@@ -142,7 +142,9 @@ describe("UpdateBanner", () => {
 
       jest.spyOn(Date, "now").mockReturnValue(now + 61 * 60 * 1000);
       await returnToForeground();
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

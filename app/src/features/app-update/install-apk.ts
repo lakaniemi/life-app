@@ -28,8 +28,9 @@ export const downloadAndInstall = async ({
 
   const task = File.createDownloadTask(latestApkUrl, file, {
     // totalBytes is -1 when the response has no Content-Length.
-    onProgress: ({ bytesWritten, totalBytes }) =>
-      onProgress(totalBytes > 0 ? bytesWritten / totalBytes : undefined),
+    onProgress: ({ bytesWritten, totalBytes }) => {
+      onProgress(totalBytes > 0 ? bytesWritten / totalBytes : undefined);
+    },
     signal,
   });
   // null means the task was paused, which nothing here does.
@@ -69,7 +70,9 @@ export const useApkInstall = () => {
     setState({ status: "downloading", progress: undefined });
     try {
       await downloadAndInstall({
-        onProgress: (progress) => setState({ status: "downloading", progress }),
+        onProgress: (progress) => {
+          setState({ status: "downloading", progress });
+        },
         signal: controller.signal,
       });
       setState({ status: "idle" });

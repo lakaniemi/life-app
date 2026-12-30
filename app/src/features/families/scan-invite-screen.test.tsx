@@ -116,10 +116,14 @@ describe("ScanInviteScreen", () => {
       mockPermission("refusedForGood");
       await renderScanInvite();
 
-      await act(() => changeAppState("background"));
+      await act(() => {
+        changeAppState("background");
+      });
       expect(refreshPermission).not.toHaveBeenCalled();
 
-      await act(() => changeAppState("active"));
+      await act(() => {
+        changeAppState("active");
+      });
       expect(refreshPermission).toHaveBeenCalledTimes(1);
     });
   });

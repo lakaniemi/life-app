@@ -23,7 +23,9 @@ describe("useExternalStore", () => {
     const { result } = await renderHook(() => useExternalStore(store));
     expect(result.current).toBe("a");
 
-    await act(() => store.set("b"));
+    await act(() => {
+      store.set("b");
+    });
 
     expect(result.current).toBe("b");
   });

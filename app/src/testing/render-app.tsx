@@ -68,7 +68,9 @@ export const renderApp = (initialUrl: string) =>
 // app.
 export const openLink = (path: Href) =>
   act(() => {
-    urlListeners.forEach((listener) => listener({ url: `lifeapp:/${path}` }));
+    urlListeners.forEach((listener) => {
+      listener({ url: `lifeapp:/${path}` });
+    });
     router.navigate(path);
   });
 

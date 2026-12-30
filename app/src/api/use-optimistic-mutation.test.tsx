@@ -31,7 +31,9 @@ const saveItem = ({ id, value }: Change) => {
       serverItems = { ...serverItems, [id]: value };
       resolve();
     },
-    fail: (error = new Error("failed")) => reject(error),
+    fail: (error = new Error("failed")) => {
+      reject(error);
+    },
   });
   return promise;
 };
@@ -56,7 +58,9 @@ const renderItems = async () => {
     queryClient,
     items: () => result.current.items,
     save: (id: string, value: string) =>
-      act(() => result.current.save({ id, value })),
+      act(() => {
+        result.current.save({ id, value });
+      }),
   };
 };
 
@@ -68,9 +72,14 @@ const requestAt = (index: number): Request => {
   return request;
 };
 
-const succeed = (index: number) => act(() => requestAt(index).succeed());
+const succeed = (index: number) =>
+  act(() => {
+    requestAt(index).succeed();
+  });
 const fail = (index: number, error?: Error) =>
-  act(() => requestAt(index).fail(error));
+  act(() => {
+    requestAt(index).fail(error);
+  });
 
 beforeEach(() => {
   serverItems = { a: "old a", b: "old b" };
@@ -206,7 +215,9 @@ describe("useOptimisticMutation", () => {
     await act(() => void queryClient.invalidateQueries({ queryKey }));
 
     await save("a", "new a");
-    await act(() => refetch.resolve({ a: "old a", b: "old b" }));
+    await act(() => {
+      refetch.resolve({ a: "old a", b: "old b" });
+    });
 
     expect(items()).toEqual({ a: "new a", b: "old b" });
   });

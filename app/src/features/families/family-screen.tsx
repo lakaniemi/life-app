@@ -89,7 +89,9 @@ const FamilyHeader = () => {
         {isAdmin && (
           <IconButton
             icon="pencil-outline"
-            onPress={() => setIsRenaming(true)}
+            onPress={() => {
+              setIsRenaming(true);
+            }}
             accessibilityLabel={t("family.rename")}
             style={styles.renameButton}
           />
@@ -100,8 +102,12 @@ const FamilyHeader = () => {
           title={t("family.rename")}
           label={t("family.name")}
           initialName={family.name}
-          onSave={(name) => rename.mutate({ familyId: family.id, name })}
-          onClose={() => setIsRenaming(false)}
+          onSave={(name) => {
+            rename.mutate({ familyId: family.id, name });
+          }}
+          onClose={() => {
+            setIsRenaming(false);
+          }}
         />
       )}
     </View>

@@ -9,7 +9,9 @@ export const connectQueryManagers = () => {
     const subscription = AppState.addEventListener("change", (state) => {
       setFocused(state === "active");
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+    };
   });
 
   onlineManager.setEventListener((setOnline) => {
@@ -29,6 +31,8 @@ export const connectQueryManagers = () => {
       })
       // Without a reading, stay with TanStack Query's default: online.
       .catch(() => {});
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+    };
   });
 };

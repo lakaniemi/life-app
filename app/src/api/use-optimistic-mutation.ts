@@ -93,7 +93,9 @@ export const useOptimisticMutation = <TData, TVariables>({
         snackbar.show(message, {
           action: {
             label: t("common.retry"),
-            onPress: () => mutation.mutate(variables),
+            onPress: () => {
+              mutation.mutate(variables);
+            },
           },
         });
       }

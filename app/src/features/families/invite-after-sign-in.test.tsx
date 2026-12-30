@@ -61,8 +61,14 @@ const openLinkWhileRunning = async () => {
   return app;
 };
 
-const signIn = () => act(() => setSession("signedIn"));
-const signOut = () => act(() => setSession("signedOut"));
+const signIn = () =>
+  act(() => {
+    setSession("signedIn");
+  });
+const signOut = () =>
+  act(() => {
+    setSession("signedOut");
+  });
 
 describe("useOpenInviteAfterSignIn", () => {
   describe("with a link that started the app", () => {
@@ -169,7 +175,9 @@ describe("useOpenInviteAfterSignIn", () => {
     await signIn();
 
     expect(app.getPathnameWithParams()).toBe("/join?token=second");
-    await act(() => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/family-setup");
   });
 

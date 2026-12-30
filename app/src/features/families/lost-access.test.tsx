@@ -30,8 +30,9 @@ beforeEach(() => {
   api = mockApi({ "GET /families": () => ({ families: [ours] }) });
 });
 
-const answerList = (families: Family[]) =>
+const answerList = (families: Family[]) => {
   api.on("GET /families", () => ({ families }));
+};
 
 // Opens with the list cached, which the mount then refetches.
 const renderListener = async (cached: Family[]) => {
@@ -111,10 +112,16 @@ describe("useNoticeLostAccess", () => {
     const queryClient = await renderListener([ours]);
     await waitForListFetches(queryClient, 1);
 
-    await act(() => signedIn.set(false));
-    await act(() => queryClient.clear());
+    await act(() => {
+      signedIn.set(false);
+    });
+    await act(() => {
+      queryClient.clear();
+    });
     answerList([]);
-    await act(() => signedIn.set(true));
+    await act(() => {
+      signedIn.set(true);
+    });
 
     await waitForListFetches(queryClient, 2);
     expect(screen.queryByText(/no longer in/)).not.toBeOnTheScreen();

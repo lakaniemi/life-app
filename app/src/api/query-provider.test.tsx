@@ -43,7 +43,9 @@ const renderInProvider = async () => {
     },
   );
   // Nothing is saved before the stored cache has been read.
-  await waitFor(() => expect(result.current.isRestoring).toBe(false));
+  await waitFor(() => {
+    expect(result.current.isRestoring).toBe(false);
+  });
   return result.current;
 };
 
@@ -69,15 +71,15 @@ describe("QueryProvider", () => {
       networkMode: "online",
     });
     void mutation.mutate();
-    await waitFor(() =>
-      expect(mutation.getCurrentResult().isPaused).toBe(true),
-    );
+    await waitFor(() => {
+      expect(mutation.getCurrentResult().isPaused).toBe(true);
+    });
 
     await act(() => queryClient.setQueryData(["items"], ["milk"]));
 
-    await waitFor(async () =>
-      expect((await storedCache())?.queries).toHaveLength(1),
-    );
+    await waitFor(async () => {
+      expect((await storedCache())?.queries).toHaveLength(1);
+    });
     expect((await storedCache())?.mutations).toEqual([]);
   });
 });
@@ -86,9 +88,9 @@ describe("useClearQueryCache", () => {
   test("clears the cache and its copy on the device", async () => {
     const { queryClient, clearQueryCache } = await renderInProvider();
     await act(() => queryClient.setQueryData(["items"], ["milk"]));
-    await waitFor(async () =>
-      expect((await storedCache())?.queries).toHaveLength(1),
-    );
+    await waitFor(async () => {
+      expect((await storedCache())?.queries).toHaveLength(1);
+    });
 
     await act(() => clearQueryCache());
 

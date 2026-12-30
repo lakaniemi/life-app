@@ -80,7 +80,9 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
         description={t("shopping.notOpen.description")}
         action={{
           label: t("shopping.notOpen.goHome"),
-          onPress: () => router.dismissTo("/"),
+          onPress: () => {
+            router.dismissTo("/");
+          },
         }}
       />
     );
@@ -108,13 +110,13 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
                 <ItemRow
                   key={item.id}
                   item={item}
-                  onPress={() =>
+                  onPress={() => {
                     tickItem.mutate({
                       listId,
                       itemId: item.id,
                       ticked: !item.ticked,
-                    })
-                  }
+                    });
+                  }}
                 />
               ))}
             </CategoryCard>

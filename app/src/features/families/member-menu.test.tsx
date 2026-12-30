@@ -100,7 +100,9 @@ describe("changing someone else's role", () => {
       { body: { role: "admin" } },
     ]);
 
-    await act(() => api.nextPending(changeDallasRole).succeed());
+    await act(() => {
+      api.nextPending(changeDallasRole).succeed();
+    });
 
     expect(screen.getAllByText("Admin")).toHaveLength(2);
     expect(screen.queryByText("Couldn't change the role.")).toBeNull();
@@ -111,14 +113,18 @@ describe("changing someone else's role", () => {
     await openMenu("Dallas");
     await choose("Make admin");
 
-    await act(() => api.nextPending(changeDallasRole).fail());
+    await act(() => {
+      api.nextPending(changeDallasRole).fail();
+    });
 
     expect(screen.getAllByText("Admin")).toHaveLength(1);
     expect(screen.getByText("Couldn't change the role.")).toBeOnTheScreen();
 
     await press("Retry");
 
-    await waitFor(() => expect(screen.getAllByText("Admin")).toHaveLength(2));
+    await waitFor(() => {
+      expect(screen.getAllByText("Admin")).toHaveLength(2);
+    });
     expect(api.requests(changeDallasRole)).toHaveLength(2);
   });
 });
@@ -139,7 +145,9 @@ describe("removing a member", () => {
     expect(screen.queryByText("Remove Dallas?")).toBeNull();
     expect(api.requests(removeDallas)).toHaveLength(1);
 
-    await act(() => api.nextPending(removeDallas).succeed());
+    await act(() => {
+      api.nextPending(removeDallas).succeed();
+    });
 
     expect(screen.queryByText("Dallas")).toBeNull();
   });
@@ -151,11 +159,11 @@ describe("removing a member", () => {
     await press("Remove");
 
     setMembers([ellen]);
-    await act(() =>
+    await act(() => {
       api
         .nextPending(removeDallas)
-        .fail(new ApiError(404, "not_found", "Not found")),
-    );
+        .fail(new ApiError(404, "not_found", "Not found"));
+    });
 
     expect(screen.queryByText("Dallas")).toBeNull();
     expect(screen.queryByText("Couldn't remove the member.")).toBeNull();

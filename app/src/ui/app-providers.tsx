@@ -33,7 +33,9 @@ const QueryProviderWithSnackbar = ({ children }: { children: ReactNode }) => {
 
   return (
     <QueryProvider
-      onRefreshError={() => snackbar.show(t("errors.refreshFailed"))}
+      onRefreshError={() => {
+        snackbar.show(t("errors.refreshFailed"));
+      }}
     >
       {children}
     </QueryProvider>

@@ -40,7 +40,9 @@ const sessionListeners = new Set<() => void>();
 // app is rendered.
 export const setSession = (status: SessionStatus) => {
   sessionStatus = status;
-  sessionListeners.forEach((listener) => listener());
+  sessionListeners.forEach((listener) => {
+    listener();
+  });
 };
 
 const subscribeToSession = (listener: () => void) => {

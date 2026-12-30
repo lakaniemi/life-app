@@ -58,7 +58,9 @@ export const useNoticeLostAccess = () => {
         const stillIn = new Set(current.families.map(({ id }) => id));
         previous.families
           .filter(({ id }) => !stillIn.has(id))
-          .forEach((family) => showLost(family));
+          .forEach((family) => {
+            showLost(family);
+          });
       }
       previous = current;
     });

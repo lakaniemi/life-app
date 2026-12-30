@@ -134,9 +134,9 @@ describe("useApkInstall", () => {
     await act(() => {
       finishDownload(mockFile);
     });
-    await waitFor(() =>
-      expect(result.current.state).toEqual({ status: "idle" }),
-    );
+    await waitFor(() => {
+      expect(result.current.state).toEqual({ status: "idle" });
+    });
     expect(startActivityAsync).toHaveBeenCalledTimes(1);
   });
 

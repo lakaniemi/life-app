@@ -32,10 +32,17 @@ export const UpdateBanner = () => {
         />
       )}
       actions={[
-        { label: t("appUpdate.later"), onPress: () => setDismissed(true) },
+        {
+          label: t("appUpdate.later"),
+          onPress: () => {
+            setDismissed(true);
+          },
+        },
         {
           label: t("appUpdate.install"),
-          onPress: () => router.push("/update"),
+          onPress: () => {
+            router.push("/update");
+          },
         },
       ]}
     >

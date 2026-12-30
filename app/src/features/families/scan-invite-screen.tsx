@@ -41,7 +41,9 @@ const ScanInvite = () => {
         void refreshPermission();
       }
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+    };
   }, [isGranted, refreshPermission]);
 
   if (hasCameraFailed) {
@@ -54,7 +56,13 @@ const ScanInvite = () => {
   }
 
   if (isGranted) {
-    return <Scanner onFail={() => setHasCameraFailed(true)} />;
+    return (
+      <Scanner
+        onFail={() => {
+          setHasCameraFailed(true);
+        }}
+      />
+    );
   }
 
   if (permission === null || isUndetermined) {
@@ -119,7 +127,9 @@ const Scanner = ({ onFail }: { onFail: () => void }) => {
               style={styles.fill}
               accessibilityLabel={t("scanInvite.camera")}
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={({ data }) => handleScan(data)}
+              onBarcodeScanned={({ data }) => {
+                handleScan(data);
+              }}
               onMountError={onFail}
             />
           )}
@@ -156,7 +166,11 @@ const ScanStep = ({ visual, title, description, children }: ScanStepProps) => {
     <FamilySetupStep visual={visual} title={title} description={description}>
       <View style={styles.actions}>
         {children}
-        <Button onPress={() => router.push("/join-with-invite")}>
+        <Button
+          onPress={() => {
+            router.push("/join-with-invite");
+          }}
+        >
           {t("scanInvite.pasteInstead")}
         </Button>
       </View>

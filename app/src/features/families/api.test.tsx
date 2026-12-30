@@ -65,7 +65,9 @@ describe("useInvitePreview", () => {
     const { result, queryClient } = await renderHookWithProviders(() =>
       useInvitePreview("t0k3n"),
     );
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
 
     expect(persist(queryClient).queries).toEqual([]);
   });
@@ -76,7 +78,9 @@ describe("useNewInvite", () => {
     const { result } = await renderHookWithProviders(() => useNewInvite("f1"), {
       queryClient,
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
   };
 
   test("never persists the invite's token", async () => {
@@ -104,7 +108,9 @@ describe("useFamilies", () => {
     const { result, queryClient } = await renderHookWithProviders(() =>
       useFamilies(),
     );
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
 
     expect(persist(queryClient).queries).toHaveLength(1);
   });
@@ -126,7 +132,9 @@ describe("useFamilies", () => {
     });
     expect(result.current.data?.families).toHaveLength(1);
 
-    await act(() => api.nextPending("GET /families").succeed());
+    await act(() => {
+      api.nextPending("GET /families").succeed();
+    });
     expect(result.current.data?.families).toEqual([]);
 
     expect(persist(queryClient).queries).toEqual([]);

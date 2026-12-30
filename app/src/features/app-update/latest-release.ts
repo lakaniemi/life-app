@@ -29,7 +29,9 @@ export const fetchLatestRelease = async (
   url: string,
 ): Promise<LatestRelease | null> => {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, requestTimeoutMs);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {

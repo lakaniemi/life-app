@@ -22,7 +22,9 @@ export const SignInScreen = () => {
   } = useGoogleSignIn();
 
   const onMount = useEffectEvent(() => void signInAutomatically());
-  useEffect(() => onMount(), []);
+  useEffect(() => {
+    onMount();
+  }, []);
 
   // Not the shared Screen: there's no header to sit below, and the offline
   // banner's "showing cached data" doesn't apply when signed out.

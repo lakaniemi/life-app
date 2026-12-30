@@ -54,8 +54,9 @@ const renderJoin = (token = "t0k3n", queryClient = createTestQueryClient()) =>
   );
 
 const joinButton = () => screen.getByRole("button", { name: "Join" });
-const expectNoJoin = () =>
+const expectNoJoin = () => {
   expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+};
 
 describe("JoinScreen", () => {
   test("names the family, and joins nothing by itself", async () => {
@@ -106,7 +107,9 @@ describe("JoinScreen", () => {
     await renderJoin();
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
 
-    await act(() => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
 
     expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
   });
@@ -201,7 +204,9 @@ describe("joining", () => {
     const { queryClient } = await renderJoin();
     await screen.findByText("Sulaco");
     await fireEvent.press(joinButton());
-    await waitFor(() => expect(joinButton()).toBeDisabled());
+    await waitFor(() => {
+      expect(joinButton()).toBeDisabled();
+    });
     return queryClient;
   };
 
@@ -214,38 +219,42 @@ describe("joining", () => {
       families: [],
     });
 
-    await act(() => api.nextPending(acceptInvite).succeed());
+    await act(() => {
+      api.nextPending(acceptInvite).succeed();
+    });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(queryClient.getQueryData(familyKeys.list())).toEqual({
         families: [{ ...sulaco, role: "member" }],
-      }),
-    );
+      });
+    });
   });
 
   test("shows a failure, and can be tried again", async () => {
     await renderAndJoin();
 
-    await act(() =>
-      api.nextPending(acceptInvite).fail(new NetworkError("no response")),
-    );
+    await act(() => {
+      api.nextPending(acceptInvite).fail(new NetworkError("no response"));
+    });
 
     expect(await screen.findByText(/^Couldn't connect/)).toBeOnTheScreen();
 
     await fireEvent.press(joinButton());
 
-    await waitFor(() =>
-      expect(api.requests("POST /invites/t0k3n/accept")).toHaveLength(2),
-    );
-    await waitFor(() =>
-      expect(screen.queryByText(/^Couldn't connect/)).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(api.requests("POST /invites/t0k3n/accept")).toHaveLength(2);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(/^Couldn't connect/)).toBeNull();
+    });
   });
 
   test("says so when the invite has expired since it was opened", async () => {
     await renderAndJoin();
 
-    await act(() => api.nextPending(acceptInvite).fail(notFound));
+    await act(() => {
+      api.nextPending(acceptInvite).fail(notFound);
+    });
 
     expect(
       await screen.findByText("This invite has expired or isn't valid"),

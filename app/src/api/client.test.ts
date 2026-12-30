@@ -293,9 +293,9 @@ describe("apiFetch", () => {
     fetchMock.mockImplementation(
       (_input, init) =>
         new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () =>
-            reject(new Error("Aborted")),
-          );
+          init?.signal?.addEventListener("abort", () => {
+            reject(new Error("Aborted"));
+          });
         }),
     );
 
@@ -312,7 +312,9 @@ describe("apiFetch", () => {
     fetchMock.mockImplementation(
       (_input, init) =>
         new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(aborted));
+          init?.signal?.addEventListener("abort", () => {
+            reject(aborted);
+          });
         }),
     );
     const controller = new AbortController();

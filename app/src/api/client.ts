@@ -67,7 +67,9 @@ export const apiFetch = async <T>(
       notifySessionRejected(token);
     }
     if (error.status === 403 || error.status === 404) {
-      forbiddenOrNotFoundListeners.forEach((listener) => listener(path));
+      forbiddenOrNotFoundListeners.forEach((listener) => {
+        listener(path);
+      });
     }
     throw error;
   }
@@ -97,7 +99,9 @@ const send = async (
   token: string | undefined,
 ): Promise<Response> => {
   const controller = new AbortController();
-  const abort = () => controller.abort();
+  const abort = () => {
+    controller.abort();
+  };
   const timeout = setTimeout(abort, requestTimeoutMs);
   if (signal?.aborted) {
     abort();

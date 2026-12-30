@@ -91,9 +91,9 @@ export const useGoogleSignIn = () => {
     pending.current = true;
     setState({ status: "pending", isGoogleOpen: false });
 
-    const failureMessage = await runSignIn(mode, signIn, (isGoogleOpen) =>
-      setState({ status: "pending", isGoogleOpen }),
-    );
+    const failureMessage = await runSignIn(mode, signIn, (isGoogleOpen) => {
+      setState({ status: "pending", isGoogleOpen });
+    });
 
     pending.current = false;
     setState(

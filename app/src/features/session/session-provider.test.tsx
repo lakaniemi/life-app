@@ -58,7 +58,12 @@ const Probe = () => {
       <Pressable role="button" onPress={() => void signOut()}>
         <Text>Sign out</Text>
       </Pressable>
-      <Pressable role="button" onPress={() => snackbar.show("Couldn't save")}>
+      <Pressable
+        role="button"
+        onPress={() => {
+          snackbar.show("Couldn't save");
+        }}
+      >
         <Text>Show snackbar</Text>
       </Pressable>
     </>
@@ -163,7 +168,9 @@ describe("SessionProvider", () => {
     await press("Show snackbar");
     expect(screen.getByText("Couldn't save")).toBeOnTheScreen();
 
-    await act(() => notifySessionRejected("stored-token"));
+    await act(() => {
+      notifySessionRejected("stored-token");
+    });
 
     expect(screen.queryByText("Couldn't save")).toBeNull();
   });
@@ -173,7 +180,9 @@ describe("SessionProvider", () => {
     await renderProvider();
     await screen.findByText("signedIn");
 
-    await act(() => notifySessionRejected("stored-token"));
+    await act(() => {
+      notifySessionRejected("stored-token");
+    });
 
     expect(screen.getByText("signedOut")).toBeOnTheScreen();
     expect(mockClearQueryCache).toHaveBeenCalled();

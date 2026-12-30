@@ -78,7 +78,9 @@ describe("FamilySetupScreen", () => {
     expect(screen.queryByText(createCard)).toBeNull();
     expect(screen.queryByText(joinCard)).toBeNull();
 
-    await act(() => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
 
     expect(await screen.findByText(createCard)).toBeOnTheScreen();
   });
@@ -89,7 +91,9 @@ describe("FamilySetupScreen", () => {
     await renderScreen(
       <FamilySetupScreen banner={<Text>Update available</Text>} />,
     );
-    await act(() => api.nextPending("GET /me").succeed());
+    await act(() => {
+      api.nextPending("GET /me").succeed();
+    });
 
     expect(screen.getByText("Update available")).toBeOnTheScreen();
     expect(

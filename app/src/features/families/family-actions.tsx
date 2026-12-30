@@ -57,7 +57,9 @@ const InviteRow = () => {
     <List.Item
       title={t("invite.title")}
       left={(props) => <List.Icon {...props} icon="account-plus-outline" />}
-      onPress={() => router.push("/invite")}
+      onPress={() => {
+        router.push("/invite");
+      }}
       accessibilityRole="button"
     />
   );
@@ -84,7 +86,9 @@ const LeaveRow = ({ currentUserId, isSoleAdmin }: LeaveRowProps) => {
       <List.Item
         title={t("family.leave")}
         left={(props) => <List.Icon {...props} icon="logout" />}
-        onPress={() => setIsOpen(true)}
+        onPress={() => {
+          setIsOpen(true);
+        }}
         accessibilityRole="button"
       />
       {isOpen && isSoleAdmin && (
@@ -99,7 +103,9 @@ const LeaveRow = ({ currentUserId, isSoleAdmin }: LeaveRowProps) => {
           title={t("family.leaveDialog.title", { name: family.name })}
           message={t("family.leaveDialog.message")}
           confirmLabel={t("family.leaveDialog.confirm")}
-          onConfirm={() => leave.mutate(family.id)}
+          onConfirm={() => {
+            leave.mutate(family.id);
+          }}
           onClose={close}
           isPending={leave.isPending}
           error={leave.error === null ? undefined : leaveError(leave.error)}
@@ -140,7 +146,9 @@ const DeleteRow = () => {
         left={(props) => (
           <List.Icon {...props} icon="delete-outline" color={colors.error} />
         )}
-        onPress={() => setIsOpen(true)}
+        onPress={() => {
+          setIsOpen(true);
+        }}
         accessibilityRole="button"
       />
       {isOpen && (
@@ -148,7 +156,9 @@ const DeleteRow = () => {
           title={t("family.deleteDialog.title", { name: family.name })}
           message={t("family.deleteDialog.message")}
           confirmLabel={t("family.deleteDialog.confirm")}
-          onConfirm={() => deleteFamily.mutate(family.id)}
+          onConfirm={() => {
+            deleteFamily.mutate(family.id);
+          }}
           onClose={close}
           isPending={deleteFamily.isPending}
           error={

@@ -70,10 +70,14 @@ describe("RootLayout's family guard", () => {
     setSession("signedOut");
     const app = await renderApp("/");
 
-    await act(() => setSession("signedIn"));
+    await act(() => {
+      setSession("signedIn");
+    });
     expect(app.getPathname()).toBe("/family-setup");
 
-    await act(() => api.nextPending("GET /families").succeed());
+    await act(() => {
+      api.nextPending("GET /families").succeed();
+    });
 
     expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/");
@@ -102,10 +106,14 @@ describe("RootLayout's family guard", () => {
     setSession("signedIn");
     const app = await renderApp("/");
 
-    await act(() => router.push("/update"));
+    await act(() => {
+      router.push("/update");
+    });
     expect(app.getPathname()).toBe("/update");
 
-    await act(() => router.back());
+    await act(() => {
+      router.back();
+    });
     expect(app.getPathname()).toBe("/family-setup");
   });
 
@@ -126,7 +134,9 @@ describe("RootLayout's family guard", () => {
     setSession("signedIn");
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
-    await act(() => router.navigate("/account"));
+    await act(() => {
+      router.navigate("/account");
+    });
     expect(app.getPathname()).toBe("/account");
 
     await act(() => cacheFamilies([]));
@@ -141,7 +151,9 @@ describe("RootLayout's family guard", () => {
     setSession("signedIn");
     const app = await renderApp("/");
     await screen.findByText("Family setup");
-    await act(() => router.push("/create-family"));
+    await act(() => {
+      router.push("/create-family");
+    });
 
     await fireEvent.press(
       await screen.findByRole("button", { name: "Create family" }),
@@ -159,7 +171,9 @@ describe("RootLayout's family guard", () => {
     await screen.findByText("Family setup");
     families = [nostromo];
 
-    await act(() => router.push("/create-family"));
+    await act(() => {
+      router.push("/create-family");
+    });
 
     expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/");
@@ -179,10 +193,14 @@ describe("RootLayout's family guard", () => {
     cacheFamilies([nostromo]);
     const app = await renderApp("/");
 
-    await act(() => setSession("signedOut"));
+    await act(() => {
+      setSession("signedOut");
+    });
     appQueryClient().clear();
     api.on("GET /families", never);
-    await act(() => setSession("signedIn"));
+    await act(() => {
+      setSession("signedIn");
+    });
 
     expect(app.getPathname()).toBe("/family-setup");
     expect(screen.queryByText("Home of Nostromo")).toBeNull();

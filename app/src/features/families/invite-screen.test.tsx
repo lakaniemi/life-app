@@ -117,7 +117,9 @@ describe("InviteScreen", () => {
     await renderInvite();
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
 
-    await act(() => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
 
     expect(await findQrCode()).toBeOnTheScreen();
   });

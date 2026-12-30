@@ -84,7 +84,9 @@ describe("HomeScreen", () => {
     ).toBeOnTheScreen();
     expect(api.requests("GET /health")).toEqual([]);
 
-    await act(() => onlineManager.setOnline(true));
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
 
     expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
   });

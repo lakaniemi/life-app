@@ -59,13 +59,17 @@ const FamilySetup = () => {
           icon="home-plus-outline"
           title={t("familySetup.create.title")}
           description={t("familySetup.create.description")}
-          onPress={() => router.push("/create-family")}
+          onPress={() => {
+            router.push("/create-family");
+          }}
         />
         <ChoiceCard
           icon="account-multiple-plus-outline"
           title={t("familySetup.join.title")}
           description={t("familySetup.join.description")}
-          onPress={() => router.push("/scan-invite")}
+          onPress={() => {
+            router.push("/scan-invite");
+          }}
         />
       </View>
     </FamilySetupStep>
