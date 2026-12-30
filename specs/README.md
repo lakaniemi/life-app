@@ -29,7 +29,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] API: suggest items from the family's earlier lists
    - [x] App: the list screen, with ticking
    - [ ] App: Finish shopping, with the sheet for unticked items
-   - [ ] App: the edit screen, and the pencil that opens it from the list screen
+   - [ ] App: the edit screen, and what opens it from the list screen (the pencil, and "Add items" on an empty list)
    - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
    - [ ] App release
 2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips

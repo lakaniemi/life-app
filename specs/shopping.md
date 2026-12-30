@@ -27,7 +27,7 @@ It's built in iterations. The first covers grocery lists without names, which is
 
 ### Editing a list
 
-A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. Editing has to be easy and powerful, and everything else about the screen gives way to that. It has a text field above the suggestions, which are grouped by category:
+A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. What drives its design is that editing is easy and powerful. It has a text field above the suggestions, which are grouped by category:
 
 ```
 [ Add an item…                    ]
@@ -101,7 +101,7 @@ A fixed set, in the order of a typical walk through the store:
 5. An item's category is `other` when not given. The app sends the category of the suggestion it adds.
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
 7. A new list can be created with items, which are added as in rule 4: a name given twice is on the list once. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
-8. Finishing marks the list completed and does nothing else. The app creates the next list itself, with the items that are still needed, before it completes the old one.
+8. Finishing marks the list completed and does nothing else. If the user chose items to move, the app creates the next list itself, with those items, before it completes the old one.
 9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed or reopened, although the app doesn't offer reopening.
 10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
 
@@ -127,7 +127,7 @@ App. Showing and ticking a list are covered by the tests in `app/src/features/sh
 - Tapping a suggestion adds it with its category, and tapping it again removes it.
 - Enter adds the typed item, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2.
 - A new item shows under Other at once, and under the chosen category after choosing one.
-- The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place.
+- The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place, and the count of ticked items follows.
 - A list that isn't open shows that it doesn't exist or has already been completed, with a way to Home.
 - Finishing with everything ticked asks nothing and creates no new list. Otherwise the app asks, and the items selected are on a new list, unticked, with the same quantities and categories. Choosing to move nothing creates no new list.
 
@@ -172,7 +172,7 @@ These concern only the app, and are decided when its screens are built:
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, only the list screen is, and nothing in the app links to it yet. The API contract:
+The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, only the list screen is, without its pencil, "Add items" and "Finish shopping", and nothing in the app links to it yet. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
@@ -203,7 +203,7 @@ A list always includes its items, whether it's open or finished:
 - There's no `GET /shopping-lists/{listID}/items`, because creating and finishing change a list and its items together. With one cached query, each is one optimistic update, and the shared mutation `scope` keeps an add from overtaking the creation of its list.
 - `GET /shopping-lists/{listID}`, with the same shape, can be added if a list ever has to open without its collection being loaded.
 
-Finishing is two general requests rather than an endpoint of its own. The app creates the next list with the items still needed, if there are any, and then completes the old one:
+Finishing is two general requests rather than an endpoint of its own. The app creates the next list with the items the user chose to move, if any, and then completes the old one:
 
 - What happens to the unticked items is then the app's decision, and can change without changing the API.
 - In this order, a failure loses nothing: at worst both lists are open, and Retry completes the old one.

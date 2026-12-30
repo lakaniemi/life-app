@@ -146,6 +146,7 @@ Shared components in `ui/`, used the same way on every screen:
 - **Language:** English only, but i18n-ready from day one: all copy goes through i18next (`react-i18next`), so a second language is translation work, not a refactor.
   - The copy is bundled (`i18n/en.json`), so i18next initializes synchronously and the first render has its text. `t()` keys are typed against the English copy, so a mistyped key fails typecheck.
   - The language is the first of the device's preferred languages that has copy (`expo-localization`), falling back to English. The native module is in from the start, so a second language won't need a new APK.
+  - Dates are formatted in the app's language, not the phone's region, which would put Finnish dates in English copy. Each language names its date locale, because plain `en` gives American dates.
   - i18next's plural keys need `Intl.PluralRules`, which Hermes lacked on an SDK 58 dev build, so `intl-pluralrules` polyfills it where it's missing.
 
 ## 9. Build and release
