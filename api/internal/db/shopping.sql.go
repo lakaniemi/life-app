@@ -227,21 +227,21 @@ func (q *Queries) ListShoppingListItems(ctx context.Context, arg ListShoppingLis
 	return items, nil
 }
 
-const lockOpenShoppingList = `-- name: LockOpenShoppingList :one
+const lockShoppingList = `-- name: LockShoppingList :one
 SELECT id, family_id, kind, name, created_at, updated_at, completed_at FROM shopping_lists
-WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
+WHERE family_id = $1 AND id = $2
 FOR UPDATE
 `
 
-type LockOpenShoppingListParams struct {
+type LockShoppingListParams struct {
 	FamilyID uuid.UUID
 	ID       uuid.UUID
 }
 
-// Locks the list's row until the transaction ends, and finds nothing if the
-// list is completed. See the internal/shopping package doc for why.
-func (q *Queries) LockOpenShoppingList(ctx context.Context, arg LockOpenShoppingListParams) (ShoppingList, error) {
-	row := q.db.QueryRow(ctx, lockOpenShoppingList, arg.FamilyID, arg.ID)
+// Locks the list's row until the transaction ends. See the internal/shopping
+// package doc for why.
+func (q *Queries) LockShoppingList(ctx context.Context, arg LockShoppingListParams) (ShoppingList, error) {
+	row := q.db.QueryRow(ctx, lockShoppingList, arg.FamilyID, arg.ID)
 	var i ShoppingList
 	err := row.Scan(
 		&i.ID,

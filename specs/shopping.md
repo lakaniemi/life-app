@@ -97,7 +97,7 @@ A fixed set, in the order of a typical walk through the store:
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
 7. A new list can be created with items, which are added as in rule 4: a name given twice is on the list once. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
 8. Finishing marks the list completed and does nothing else. The app creates the next list itself, with the items that are still needed, before it completes the old one.
-9. A completed list's items can't be changed, and adding to it gets 404. The list itself can be renamed or reopened, although the app doesn't offer reopening.
+9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed or reopened, although the app doesn't offer reopening.
 10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
 
 ## Acceptance criteria
@@ -113,7 +113,7 @@ API:
 - A list can be created with items, which are all on it or, if one is invalid, no list is created. Creating it again with the same id changes nothing.
 - Any member can rename a list, open or completed. A change leaves what it doesn't mention as it is.
 - Completing a list leaves its items as they are and creates no other list. Completing it again keeps the original completion time.
-- A completed list isn't among the open ones, and any change to its items gets 404.
+- A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
 App:
@@ -207,5 +207,5 @@ Finishing is two general requests rather than an endpoint of its own. The app cr
 How the data is stored and changed:
 
 - The tables are `shopping_lists` and `shopping_list_items`. The suggestions are a query on them. A stored catalogue was left out, because its names and categories would have to be kept in sync with the lists. It can still be added later, starting from the items on the lists.
-- Every change to a list's items first reads the open list with `FOR UPDATE`, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing the list itself is a single `UPDATE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Every change to a list's items first reads the list with `FOR UPDATE` and checks that it's open, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing the list itself is a single `UPDATE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
 - Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.

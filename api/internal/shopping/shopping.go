@@ -7,8 +7,8 @@
 // # Concurrency
 //
 // Every change to a list's items runs in withOpenList, which locks the list
-// first, so that none lands in a list that has just been completed. Postgres
-// checks the query's WHERE clause again after waiting for the lock. ChangeList
+// first, so that none lands in a list that has just been completed. After
+// waiting for the lock, Postgres returns the row as it is by then. ChangeList
 // needs no transaction, because its single UPDATE takes the same lock.
 package shopping
 
@@ -31,8 +31,11 @@ const (
 )
 
 var (
-	// ErrListNotFound also covers changing the items of a completed list.
+	// ErrListNotFound also covers another family's lists.
 	ErrListNotFound = errors.New("shopping list not found")
+	// ErrListCompleted is only for changing items. The list itself can still
+	// be changed.
+	ErrListCompleted = errors.New("the shopping list is completed")
 	// ErrItemNotFound also covers items that are on another list.
 	ErrItemNotFound = errors.New("shopping list item not found")
 	// ErrIDTaken means that the ID the caller chose is used by something else.
@@ -175,8 +178,9 @@ func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.
 }
 
 // withOpenList runs fn in a transaction that holds the list's lock, and commits
-// if fn returns nil. It returns ErrListNotFound if the family has no such open
-// list. Inside fn, use txQueries: s.queries would run outside the transaction.
+// if fn returns nil. It returns ErrListNotFound if the family has no such list,
+// and ErrListCompleted if the list is completed. Inside fn, use txQueries:
+// s.queries would run outside the transaction.
 func (s *Service) withOpenList(ctx context.Context, familyID, listID uuid.UUID, fn func(txQueries *db.Queries) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		txQueries := s.queries.WithTx(tx)
@@ -188,12 +192,15 @@ func (s *Service) withOpenList(ctx context.Context, familyID, listID uuid.UUID, 
 }
 
 func lockOpenList(ctx context.Context, txQueries *db.Queries, familyID, listID uuid.UUID) error {
-	_, err := txQueries.LockOpenShoppingList(ctx, db.LockOpenShoppingListParams{FamilyID: familyID, ID: listID})
+	list, err := txQueries.LockShoppingList(ctx, db.LockShoppingListParams{FamilyID: familyID, ID: listID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrListNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("lock shopping list: %w", err)
+	}
+	if list.CompletedAt.Valid {
+		return ErrListCompleted
 	}
 	return nil
 }

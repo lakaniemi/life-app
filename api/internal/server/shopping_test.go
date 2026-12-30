@@ -339,13 +339,11 @@ func TestCreateShoppingListItem(t *testing.T) {
 		checkDiff(t, "list", want, fixture.openShoppingLists(t)[0].Items)
 	})
 
-	t.Run("only the family's open lists are found", func(t *testing.T) {
+	t.Run("only the family's lists are found", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
 		joneses := fixture.server.seedFamily(t, "Joneses")
 		otherFamilysID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
-		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
-		fixture.server.completeShoppingList(t, fixture.family.ID, completedID)
 
 		tests := []struct {
 			name   string
@@ -354,7 +352,6 @@ func TestCreateShoppingListItem(t *testing.T) {
 			{"unknown", uuid.NewString()},
 			{"malformed", "not-a-uuid"},
 			{"another family's", otherFamilysID.String()},
-			{"completed", completedID.String()},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -366,7 +363,7 @@ func TestCreateShoppingListItem(t *testing.T) {
 			})
 		}
 
-		// Neither list can be read as Alice, so this asks the database.
+		// Alice can't read the other family's list, so this asks the database.
 		var itemCount int
 		if err := fixture.server.pool.QueryRow(t.Context(), "SELECT count(*) FROM shopping_list_items").Scan(&itemCount); err != nil {
 			t.Fatalf("count items: %v", err)
@@ -539,9 +536,6 @@ func TestShoppingListItemNotFound(t *testing.T) {
 	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
 	itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
 	otherListID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
-	completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
-	completedItemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, completedID, "Eggs")
-	fixture.server.completeShoppingList(t, fixture.family.ID, completedID)
 	joneses := fixture.server.seedFamily(t, "Joneses")
 	otherFamilysListID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
 	otherFamilysItemID := fixture.server.seedShoppingListItem(t, joneses.ID, otherFamilysListID, "Cake")
@@ -570,7 +564,6 @@ func TestShoppingListItemNotFound(t *testing.T) {
 		{"malformed item", listID.String(), "not-a-uuid"},
 		{"malformed list", "not-a-uuid", itemID.String()},
 		{"item on another list", otherListID.String(), itemID.String()},
-		{"item on a completed list", completedID.String(), completedItemID.String()},
 		{"another family's list", otherFamilysListID.String(), otherFamilysItemID.String()},
 		{"another family's item", listID.String(), otherFamilysItemID.String()},
 	}
@@ -589,6 +582,40 @@ func TestShoppingListItemNotFound(t *testing.T) {
 	}
 
 	checkDiff(t, "items", before, allItems())
+}
+
+func TestCompletedShoppingListItems(t *testing.T) {
+	t.Parallel()
+	fixture := newFamilyFixture(t, family.RoleMember)
+	listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Groceries")
+	itemID := fixture.server.seedShoppingListItem(t, fixture.family.ID, listID, "Milk")
+	fixture.server.completeShoppingList(t, fixture.family.ID, listID)
+	itemsPath := fixture.shoppingListItemsPath(listID)
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		body   any
+	}{
+		{"add", http.MethodPost, itemsPath, map[string]any{"id": uuid.New(), "name": "Bread"}},
+		{"change", http.MethodPatch, itemsPath + "/" + itemID.String(), map[string]any{"ticked": true}},
+		{"remove", http.MethodDelete, itemsPath + "/" + itemID.String(), nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := fixture.do(t, tt.method, tt.path, "Alice", tt.body)
+
+			checkStatus(t, rec, http.StatusConflict)
+			checkErrorCode(t, rec, "list_completed")
+		})
+	}
+
+	// Reopening is the only way to read the list through the API.
+	rec := fixture.do(t, http.MethodPatch, fixture.shoppingListsPath()+"/"+listID.String(), "Alice", map[string]any{"completed": false})
+	checkStatus(t, rec, http.StatusOK)
+	want := []shoppingListItemResponse{{ID: itemID, Name: "Milk", Category: "dairy", Quantity: 2}}
+	checkDiff(t, "items", want, decode[shoppingListEnvelope](t, rec).ShoppingList.Items)
 }
 
 func TestListShoppingLists(t *testing.T) {

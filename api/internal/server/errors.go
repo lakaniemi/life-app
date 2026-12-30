@@ -60,6 +60,7 @@ var domainErrors = []struct {
 	{family.ErrIDTaken, http.StatusConflict, "id_taken"},
 	{shopping.ErrIDTaken, http.StatusConflict, "id_taken"},
 	{shopping.ErrNameTaken, http.StatusConflict, "name_taken"},
+	{shopping.ErrListCompleted, http.StatusConflict, "list_completed"},
 	{auth.ErrInvalidIDToken, http.StatusUnauthorized, "invalid_id_token"},
 	{auth.ErrInvalidNonce, http.StatusUnauthorized, "invalid_nonce"},
 }

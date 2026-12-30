@@ -13,11 +13,11 @@ SELECT * FROM shopping_lists
 WHERE family_id = $1 AND completed_at IS NULL
 ORDER BY created_at DESC, id DESC;
 
--- name: LockOpenShoppingList :one
--- Locks the list's row until the transaction ends, and finds nothing if the
--- list is completed. See the internal/shopping package doc for why.
+-- name: LockShoppingList :one
+-- Locks the list's row until the transaction ends. See the internal/shopping
+-- package doc for why.
 SELECT * FROM shopping_lists
-WHERE family_id = $1 AND id = $2 AND completed_at IS NULL
+WHERE family_id = $1 AND id = $2
 FOR UPDATE;
 
 -- name: UpdateShoppingList :one

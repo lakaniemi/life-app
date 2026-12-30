@@ -2,6 +2,7 @@ package shopping_test
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 
@@ -72,14 +73,17 @@ func TestConcurrentAddAndComplete(t *testing.T) {
 			t.Fatalf("create list: %v", err)
 		}
 
-		var addErr, completeErr error
+		addErrs := make([]error, 10)
+		var completeErr error
 		var completed shopping.ListWithItems
 		var calls sync.WaitGroup
-		calls.Go(func() {
-			_, addErr = shoppingService.AddItem(ctx, actor, listID, shopping.NewItem{
-				ID: uuid.New(), Name: "Milk", Category: shopping.CategoryOther, Quantity: 1,
+		for i := range addErrs {
+			calls.Go(func() {
+				_, addErrs[i] = shoppingService.AddItem(ctx, actor, listID, shopping.NewItem{
+					ID: uuid.New(), Name: fmt.Sprintf("Item %d", i), Category: shopping.CategoryOther, Quantity: 1,
+				})
 			})
-		})
+		}
 		calls.Go(func() {
 			completed, completeErr = shoppingService.ChangeList(ctx, actor, listID, shopping.ListChanges{Completed: new(true)})
 		})
@@ -88,11 +92,16 @@ func TestConcurrentAddAndComplete(t *testing.T) {
 		if completeErr != nil {
 			t.Fatalf("round %d: complete list: %v", round, completeErr)
 		}
-		if addErr != nil && !errors.Is(addErr, shopping.ErrListNotFound) {
-			t.Fatalf("round %d: add item: %v", round, addErr)
+		addedCount := 0
+		for _, err := range addErrs {
+			if err == nil {
+				addedCount++
+			} else if !errors.Is(err, shopping.ErrListCompleted) {
+				t.Fatalf("round %d: add item: %v", round, err)
+			}
 		}
-		if added := addErr == nil; added != (len(completed.Items) == 1) {
-			t.Fatalf("round %d: added = %t, but the completed list has %d items", round, added, len(completed.Items))
+		if addedCount != len(completed.Items) {
+			t.Fatalf("round %d: %d items were added, but the completed list has %d", round, addedCount, len(completed.Items))
 		}
 	}
 }

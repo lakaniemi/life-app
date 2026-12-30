@@ -28,8 +28,8 @@ type NewItem struct {
 // already on the list, ignoring case, it returns that item, with its own ID,
 // and changes nothing. That also makes the call safe to retry.
 //
-// It returns ErrListNotFound if the family has no such open list, and
-// ErrIDTaken if a different item has the ID.
+// It returns ErrListNotFound if the family has no such list, ErrListCompleted
+// if the list is completed, and ErrIDTaken if a different item has the ID.
 func (s *Service) AddItem(ctx context.Context, actor db.FamilyMember, listID uuid.UUID, item NewItem) (db.ShoppingListItem, error) {
 	var added db.ShoppingListItem
 	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
@@ -83,9 +83,9 @@ type ItemChanges struct {
 // ChangeItem changes an item on an open list of the actor's family and returns
 // the updated item.
 //
-// It returns ErrListNotFound if the family has no such open list,
-// ErrItemNotFound if the item isn't on it, and ErrNameTaken if another item on
-// the list has the new name, ignoring case.
+// It returns ErrListNotFound if the family has no such list, ErrListCompleted
+// if the list is completed, ErrItemNotFound if the item isn't on it, and
+// ErrNameTaken if another item on the list has the new name, ignoring case.
 func (s *Service) ChangeItem(ctx context.Context, actor db.FamilyMember, listID, itemID uuid.UUID, changes ItemChanges) (db.ShoppingListItem, error) {
 	var changed db.ShoppingListItem
 	err := s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
@@ -119,8 +119,8 @@ func (s *Service) ChangeItem(ctx context.Context, actor db.FamilyMember, listID,
 }
 
 // RemoveItem removes an item from an open list of the actor's family. It
-// returns ErrListNotFound if the family has no such open list, and
-// ErrItemNotFound if the item isn't on it.
+// returns ErrListNotFound if the family has no such list, ErrListCompleted if
+// the list is completed, and ErrItemNotFound if the item isn't on it.
 func (s *Service) RemoveItem(ctx context.Context, actor db.FamilyMember, listID, itemID uuid.UUID) error {
 	return s.withOpenList(ctx, actor.FamilyID, listID, func(txQueries *db.Queries) error {
 		removedCount, err := txQueries.DeleteShoppingListItem(ctx, db.DeleteShoppingListItemParams{
