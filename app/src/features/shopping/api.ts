@@ -40,7 +40,6 @@ export const shoppingKeys = {
     ["families", familyId, "shopping-lists", "open"] as const,
 };
 
-// With their items. A screen for one list picks it from here by id.
 export const useOpenShoppingLists = (familyId: string) =>
   useApiQuery({
     queryKey: shoppingKeys.openLists(familyId),

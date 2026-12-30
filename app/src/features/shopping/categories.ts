@@ -1,5 +1,4 @@
-// In the order of a typical walk through the store, which is the order lists
-// are shown in. The keys are the API's.
+// Lists are shown in this order, a typical walk through the store.
 export const categories = [
   "produce",
   "bread",
@@ -19,7 +18,6 @@ export const categories = [
 
 export type Category = (typeof categories)[number];
 
-// Material Design Icons names.
 export const categoryIcons: Record<Category, string> = {
   produce: "food-apple-outline",
   bread: "bread-slice-outline",
