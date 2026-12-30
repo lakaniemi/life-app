@@ -69,8 +69,7 @@ export const useApkInstall = () => {
     setState({ status: "downloading", progress: undefined });
     try {
       await downloadAndInstall({
-        onProgress: (progress) =>
-          setState({ status: "downloading", progress }),
+        onProgress: (progress) => setState({ status: "downloading", progress }),
         signal: controller.signal,
       });
       setState({ status: "idle" });

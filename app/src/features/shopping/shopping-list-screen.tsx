@@ -167,7 +167,11 @@ const CategoryCard = ({ category, children }: CategoryCardProps) => {
   return (
     <View style={[styles.card, { backgroundColor: colors.elevation.level2 }]}>
       <View style={styles.cardTitle}>
-        <Icon source={categoryIcons[category]} size={20} color={colors.primary} />
+        <Icon
+          source={categoryIcons[category]}
+          size={20}
+          color={colors.primary}
+        />
         <Text variant="titleSmall" style={{ color: colors.primary }}>
           {t(`shopping.categories.${category}`)}
         </Text>

@@ -27,7 +27,9 @@ describe("addReleaseSigning", () => {
     const result = addReleaseSigning(template);
 
     expect(result).toContain("release {\n            if (findProperty(");
-    expect(result).toContain("storeFile file(findProperty('lifeAppUploadStoreFile'))");
+    expect(result).toContain(
+      "storeFile file(findProperty('lifeAppUploadStoreFile'))",
+    );
     expect(result).toContain("keyAlias findProperty('lifeAppUploadKeyAlias')");
   });
 
@@ -42,7 +44,9 @@ describe("addReleaseSigning", () => {
   test("leaves debug builds signed with the debug key", () => {
     const result = addReleaseSigning(template);
 
-    expect(result).toMatch(/debug \{\s+signingConfig signingConfigs\.debug\s+\}/);
+    expect(result).toMatch(
+      /debug \{\s+signingConfig signingConfigs\.debug\s+\}/,
+    );
   });
 
   test("is idempotent", () => {

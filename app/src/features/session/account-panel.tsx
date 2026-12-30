@@ -40,9 +40,7 @@ export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
           </View>
         )}
       </View>
-      <View
-        style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}
-      >
+      <View style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}>
         {familyRow}
         <List.Item
           title={t("account.signOut")}

@@ -23,7 +23,7 @@ Routine updates wait 7 days after an upstream release (`cooldown`), so a hijacke
 [`dependabot-automerge.yml`](../.github/workflows/dependabot-automerge.yml) turns on auto-merge for every Dependabot PR except majors. GitHub merges it once the required checks pass:
 
 - `api`: lint, `sqlc diff`, build and tests against Postgres, on the Go version in the Dockerfile.
-- `app`: `expo install --check`, lint, typecheck and tests.
+- `app`: `expo install --check`, format check, lint, typecheck and tests.
 - `app-build`: builds the APK when a PR changes something the native build depends on, because the other checks never compile native code. That's the app's dependencies, `app.config.ts`, `plugins/`, `modules/`, `assets/`, the Node version and the build-apk action. Each combination is built once per PR, so a later push that changes only JavaScript passes without a build. To force a rebuild, delete the PR's `app-build-…` entry from the Actions cache and re-run the job.
 
 An app update lands on `main` only. Users get it with the next APK release.
@@ -34,6 +34,7 @@ An app update lands on `main` only. Users get it with the next APK release.
 - **Expo SDK upgrades** (e.g. 58 → 59), with Expo's upgrade guide. Dependabot ignores `expo` majors.
 - **New Go versions** (e.g. 1.27 → 1.28), about twice a year: bump the Dockerfile's `golang` tag. Dependabot only takes point releases, so a `.0` release never deploys unreviewed. A Go module that needs the newer Go fails CI until then, because CI doesn't download toolchains (`GOTOOLCHAIN=local`, as in the image).
 - **sqlc releases that change the generated code.** See below.
+- **Prettier releases that change the formatting.** Prettier gets a PR of its own. If its format check fails, run `npm run format` on the branch and push the result.
 - **Versions Dependabot can't see.** These include the `golangci-lint` version in `api.yml`, Node in `app/.nvmrc`, Java in the build-apk action, `postgres` in `api.yml` and `compose.yaml`, and the `go` line in `api/go.mod`. That last one is the minimum language version, not the toolchain.
 - **A red PR.** If CI fails, the PR waits for a fix. Push the fix to its branch.
 

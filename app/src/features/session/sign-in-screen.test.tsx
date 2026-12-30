@@ -26,7 +26,8 @@ const mockSignInState = (state: {
 
 beforeEach(() => mockSignInState({}));
 
-const button = () => screen.getByRole("button", { name: "Sign in with Google" });
+const button = () =>
+  screen.getByRole("button", { name: "Sign in with Google" });
 
 describe("SignInScreen", () => {
   test("offers the automatic sheet once when it opens", async () => {

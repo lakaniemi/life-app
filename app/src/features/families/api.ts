@@ -132,7 +132,7 @@ export const useNewInvite = (familyId: string) => {
   });
 };
 
-const invitedFamilySchema =z.object({ id: z.string(), name: z.string() });
+const invitedFamilySchema = z.object({ id: z.string(), name: z.string() });
 
 export type InvitedFamily = z.infer<typeof invitedFamilySchema>;
 

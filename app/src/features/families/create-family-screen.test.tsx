@@ -43,7 +43,8 @@ const sentFamilies = () =>
 const pendingCreates = () => api.pending("POST /families");
 
 const nameField = () => screen.getByLabelText("Family name");
-const createButton = () => screen.getByRole("button", { name: "Create family" });
+const createButton = () =>
+  screen.getByRole("button", { name: "Create family" });
 
 const submit = async (name: string) => {
   await fireEvent.changeText(nameField(), name);
@@ -70,9 +71,7 @@ describe("CreateFamilyScreen", () => {
 
     await answerMe();
 
-    expect(
-      await screen.findByDisplayValue("Ellen's family"),
-    ).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue("Ellen's family")).toBeOnTheScreen();
   });
 
   test("never replaces what was typed, not even when it was cleared", async () => {

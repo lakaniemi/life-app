@@ -28,8 +28,7 @@ export const useActiveFamilyIfAny = (): Family | undefined =>
   useContext(ActiveFamilyContext);
 
 // For the route guard.
-export const useHasFamily = (): boolean =>
-  useActiveFamilyIfAny() !== undefined;
+export const useHasFamily = (): boolean => useActiveFamilyIfAny() !== undefined;
 
 // For screens behind the route guard, where there always is one.
 export const useActiveFamily = (): Family => {

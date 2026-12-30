@@ -120,6 +120,11 @@ updates:
       expo:
         patterns: [expo]
         update-types: [minor, patch]
+      # Also on its own: a release that formats something differently fails
+      # format:check until `npm run format` is run on the branch.
+      prettier:
+        patterns: [prettier]
+        update-types: [minor, patch]
       npm:
         patterns: ['*']
         update-types: [minor, patch]

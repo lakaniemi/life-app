@@ -25,7 +25,11 @@ export const UpdateBanner = () => {
       // A function, so the icon takes the theme's colour. Banner draws a plain
       // string icon in a default colour.
       icon={({ size }) => (
-        <Icon source="cellphone-arrow-down" size={size} color={colors.success} />
+        <Icon
+          source="cellphone-arrow-down"
+          size={size}
+          color={colors.success}
+        />
       )}
       actions={[
         { label: t("appUpdate.later"), onPress: () => setDismissed(true) },

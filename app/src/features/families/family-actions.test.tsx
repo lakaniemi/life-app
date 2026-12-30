@@ -77,9 +77,7 @@ describe("leaving the family", () => {
     await screen.findByText("Kane");
 
     await choose("Leave family");
-    expect(
-      await screen.findByText("Leave Ripley's family?"),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText("Leave Ripley's family?")).toBeOnTheScreen();
 
     await press("Leave");
 

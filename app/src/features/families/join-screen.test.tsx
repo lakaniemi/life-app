@@ -150,7 +150,9 @@ describe("JoinScreen", () => {
     await renderJoin();
 
     expect(await screen.findByText("Sulaco")).toBeOnTheScreen();
-    expect(screen.getByText(/leave or delete Nostromo first/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/leave or delete Nostromo first/),
+    ).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Open current family" }),
     ).toBeOnTheScreen();

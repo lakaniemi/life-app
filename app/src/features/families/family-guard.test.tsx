@@ -56,7 +56,10 @@ describe("RootLayout's family guard", () => {
   });
 
   test("shows setup after sign-in until the families are known, and then Home", async () => {
-    api.on("GET /families", controlled(() => ({ families })));
+    api.on(
+      "GET /families",
+      controlled(() => ({ families })),
+    );
     setSession("signedOut");
     const app = await renderApp("/");
 

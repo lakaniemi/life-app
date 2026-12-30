@@ -9,7 +9,11 @@ type NoticeDialogProps = {
 
 // For telling the user why something can't be done. Render it only while it's
 // open.
-export const NoticeDialog = ({ title, message, onClose }: NoticeDialogProps) => {
+export const NoticeDialog = ({
+  title,
+  message,
+  onClose,
+}: NoticeDialogProps) => {
   const { t } = useTranslation();
 
   return (

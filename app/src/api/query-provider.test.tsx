@@ -65,7 +65,9 @@ describe("QueryProvider", () => {
       networkMode: "online",
     });
     void mutation.mutate();
-    await waitFor(() => expect(mutation.getCurrentResult().isPaused).toBe(true));
+    await waitFor(() =>
+      expect(mutation.getCurrentResult().isPaused).toBe(true),
+    );
 
     await act(async () => queryClient.setQueryData(["items"], ["milk"]));
 

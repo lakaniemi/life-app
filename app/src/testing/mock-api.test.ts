@@ -67,7 +67,9 @@ describe("mockApi", () => {
   });
 
   test("answers with a replaced handler, and once with a one-off", async () => {
-    const api = mockApi({ "GET /items/i1": () => ({ item: { name: "Milk" } }) });
+    const api = mockApi({
+      "GET /items/i1": () => ({ item: { name: "Milk" } }),
+    });
     const nameOf = async () =>
       (await apiFetch("/items/i1", itemSchema)).item.name;
 

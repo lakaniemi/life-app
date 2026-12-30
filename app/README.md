@@ -90,9 +90,10 @@ The SHA-1 goes to Google's Android OAuth client for the production package (`doc
 ## Checks
 
 ```bash
+npm run format        # Prettier, writes the changes
 npm run lint
 npm run typecheck
 npm test
 ```
 
-CI runs these, plus `npx expo install --check`, which fails when a package drifts from the SDK's versions.
+CI runs these, with `npm run format:check` in place of `format`, plus `npx expo install --check`, which fails when a package drifts from the SDK's versions.
