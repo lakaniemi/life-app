@@ -21,6 +21,36 @@ const useQueryRestriction = {
     "Use useApiQuery from @/api/use-api-query, which pauses queries of screens out of focus.",
 };
 
+// The rules of docs/TESTING.md that no plugin covers.
+const testSyntaxRestrictions = [
+  {
+    // jest/require-top-level-describe would also reject top-level hooks.
+    selector:
+      "Program > ExpressionStatement > CallExpression:matches([callee.name='test'], [callee.object.name='test'], [callee.callee.object.name='test'])",
+    message: "Put the test in a describe named for the unit under test.",
+  },
+  {
+    selector:
+      "CallExpression[callee.callee.object.name='describe'][callee.callee.property.name='each'] CallExpression[callee.callee.object.name='test'][callee.callee.property.name='each']",
+    message: "Don't cross describe.each with test.each.",
+  },
+  {
+    selector: "NewExpression[callee.name='QueryClient']",
+    message: "Render through the helpers in @/testing/render-screen.",
+  },
+  {
+    selector:
+      "MemberExpression:matches([property.name=/ByTestId$/], [property.name='props'])",
+    message:
+      "Find it by role or text, or disable this rule with the reason why that can't work.",
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='jest'][callee.property.name='requireActual']:not([typeArguments])",
+    message: "Give the module's type: requireActual<typeof Module>.",
+  },
+];
+
 module.exports = defineConfig([
   expoConfig,
   tanstackQuery.configs["flat/recommended"],
@@ -94,6 +124,12 @@ module.exports = defineConfig([
       "testing-library/render-result-naming-convention": "off",
       // Without the pattern above: tests may import the test helpers.
       "no-restricted-imports": ["error", { paths: [useQueryRestriction] }],
+      "no-restricted-syntax": ["error", ...testSyntaxRestrictions],
+      "jest/consistent-test-it": [
+        "error",
+        { fn: "test", withinDescribe: "test" },
+      ],
+      "jest/max-nested-describe": ["error", { max: 2 }],
       "jest/expect-expect": [
         "error",
         // Helpers that assert.

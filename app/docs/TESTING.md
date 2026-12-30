@@ -58,7 +58,7 @@ Don't go lower than the behavior lives either: a unit test of something that onl
 - **Always `await` `fireEvent`, `render` and `act`:** in RNTL 14 they are async.
 - `findBy` for something that appears. `waitFor` for something that disappears, or for state outside the UI.
 - **A "nothing happened" assertion first waits for something positive** that happens after the request settles. Otherwise it passes before the code has run.
-- No `getByTestId` or `.props` without a comment saying why role and text can't find it.
+- No `getByTestId` or `.props`, unless role and text can't find it. Lint rejects them, so the comment that disables the rule says why.
 
 ## Copy
 
