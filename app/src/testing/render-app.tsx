@@ -13,6 +13,7 @@ import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
 import ScanInviteRoute from "@/app/scan-invite";
 import ShoppingListRoute from "@/app/shopping-lists/[listId]";
+import FinishShoppingRoute from "@/app/shopping-lists/[listId]/finish";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys, type Family } from "@/features/families/api";
 import { appQueryClient, resetAppShell } from "@/testing/mock-app-shell";
@@ -58,6 +59,7 @@ export const renderApp = (initialUrl: string) =>
       family: () => <Text>Family</Text>,
       invite: () => <Text>Invite</Text>,
       "shopping-lists/[listId]": ShoppingListRoute,
+      "shopping-lists/[listId]/finish": FinishShoppingRoute,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },
     { initialUrl },
@@ -86,5 +88,5 @@ export const expectModalWarning = () =>
   jest.spyOn(console, "warn").mockImplementation(() => {});
 
 // For a button on a screen that has just opened, which may still be loading.
-export const pressOnceShown = async (name: string) =>
+export const pressOnceShown = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole("button", { name }));

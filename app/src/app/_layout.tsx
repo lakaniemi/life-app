@@ -65,6 +65,16 @@ const RootStack = () => {
             name="shopping-lists/[listId]"
             options={{ presentation: "card", animation: "slide_from_right" }}
           />
+          <Stack.Screen
+            name="shopping-lists/[listId]/finish"
+            options={{
+              presentation: "formSheet",
+              headerShown: false,
+              sheetAllowedDetents: "fitToContents",
+              sheetGrabberVisible: true,
+              sheetCornerRadius: 28,
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasFamily} redirectTo="/">
           <Stack.Screen name="family-setup" options={{ headerShown: false }} />

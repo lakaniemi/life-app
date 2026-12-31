@@ -1,3 +1,10 @@
+import {
+  hashKey,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
@@ -32,6 +39,10 @@ const shoppingListsSchema = z.object({
 
 export type ShoppingLists = z.infer<typeof shoppingListsSchema>;
 
+const shoppingListEnvelopeSchema = z.object({
+  shoppingList: shoppingListSchema,
+});
+
 const shoppingListItemEnvelopeSchema = z.object({
   shoppingListItem: shoppingListItemSchema,
 });
@@ -39,6 +50,7 @@ const shoppingListItemEnvelopeSchema = z.object({
 export const shoppingKeys = {
   openLists: (familyId: string) =>
     ["families", familyId, "shopping-lists", "open"] as const,
+  finishList: (nextListId: string) => ["finish-list", nextListId] as const,
 };
 
 export const useOpenShoppingLists = (familyId: string) =>
@@ -70,3 +82,56 @@ export const useTickItem = (familyId: string) => {
     failureMessage: t("shopping.tickFailed"),
   });
 };
+
+type FinishedList = { listId: string; itemsToMove: ShoppingListItem[] };
+
+// Trying again with the same `nextListId` never creates a second new list.
+export const useFinishList = (familyId: string, nextListId: string) => {
+  const queryClient = useQueryClient();
+  const openLists = shoppingKeys.openLists(familyId);
+
+  return useMutation({
+    mutationKey: shoppingKeys.finishList(nextListId),
+    // The scope of the ticks, so that one still being saved gets there before
+    // the list is completed.
+    scope: { id: hashKey(openLists) },
+    mutationFn: async ({ listId, itemsToMove }: FinishedList) => {
+      // In this order, a failure in between loses no items.
+      if (itemsToMove.length > 0) {
+        await apiFetch(
+          `/families/${familyId}/shopping-lists`,
+          shoppingListEnvelopeSchema,
+          {
+            method: "POST",
+            body: {
+              id: nextListId,
+              kind: "groceries",
+              items: itemsToMove.map(({ name, category, quantity }) => ({
+                id: randomUUID(),
+                name,
+                category,
+                quantity,
+              })),
+            },
+          },
+        );
+      }
+      await apiFetch(
+        `/families/${familyId}/shopping-lists/${listId}`,
+        shoppingListEnvelopeSchema,
+        { method: "PATCH", body: { completed: true } },
+      );
+    },
+    // After a failure too, because the new list may have been created.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: openLists });
+    },
+  });
+};
+
+// The latest attempt to finish a list, whichever screen started it.
+export const useFinishAttempt = (nextListId: string) =>
+  useMutationState({
+    filters: { mutationKey: shoppingKeys.finishList(nextListId) },
+    select: ({ state }) => ({ status: state.status, error: state.error }),
+  }).at(-1);

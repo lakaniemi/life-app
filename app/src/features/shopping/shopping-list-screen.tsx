@@ -1,10 +1,13 @@
+import { randomUUID } from "expo-crypto";
 import { useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
   Avatar,
+  Button,
   Checkbox,
+  HelperText,
   Icon,
   ProgressBar,
   Text,
@@ -15,6 +18,8 @@ import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamily } from "@/features/families/active-family";
 import {
+  useFinishAttempt,
+  useFinishList,
   useOpenShoppingLists,
   useTickItem,
   type ShoppingList,
@@ -25,6 +30,7 @@ import {
   categoryIcons,
   type Category,
 } from "@/features/shopping/categories";
+import { itemLabel } from "@/features/shopping/item-label";
 import { listTitle } from "@/features/shopping/list-title";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
@@ -46,6 +52,17 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
   // Not the query's isRefetching, which is also true for silent background
   // refetches.
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // Kept across attempts, so that trying again never creates a second list.
+  const [nextListId] = useState(() => randomUUID());
+  const isFinished = useFinishAttempt(nextListId)?.status === "success";
+
+  // Not in FinishShopping, which goes away with the list: the lists can reload
+  // without it in the same render that finishing succeeds.
+  useEffect(() => {
+    if (isFinished) {
+      router.dismissTo("/");
+    }
+  }, [isFinished, router]);
 
   const refresh = async () => {
     setIsRefreshing(true);
@@ -71,6 +88,10 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
   }
 
   const list = lists.data.shoppingLists.find(({ id }) => id === listId);
+
+  if (list === undefined && isFinished) {
+    return null;
+  }
 
   if (list === undefined) {
     return (
@@ -121,9 +142,54 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
               ))}
             </CategoryCard>
           ))}
+          <FinishShopping list={list} nextListId={nextListId} />
         </>
       )}
     </ScrollView>
+  );
+};
+
+type FinishShoppingProps = { list: ShoppingList; nextListId: string };
+
+const FinishShopping = ({ list, nextListId }: FinishShoppingProps) => {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { id: familyId } = useActiveFamily();
+  const finishList = useFinishList(familyId, nextListId);
+  // Not finishList's own state: the sheet starts an attempt too, and closes
+  // before it's done.
+  const attempt = useFinishAttempt(nextListId);
+  const isDisabled =
+    attempt?.status === "pending" || attempt?.status === "success";
+
+  const finish = () => {
+    if (list.items.every((item) => item.ticked)) {
+      finishList.mutate({ listId: list.id, itemsToMove: [] });
+    } else {
+      router.push({
+        pathname: "/shopping-lists/[listId]/finish",
+        params: { listId: list.id, nextListId },
+      });
+    }
+  };
+
+  return (
+    <View>
+      <Button
+        mode="contained"
+        icon="check"
+        onPress={finish}
+        loading={attempt?.status === "pending"}
+        disabled={isDisabled}
+      >
+        {t("shopping.finish.button")}
+      </Button>
+      {attempt?.status === "error" && (
+        <HelperText type="error" accessibilityLiveRegion="polite">
+          {errorMessage(attempt.error)}
+        </HelperText>
+      )}
+    </View>
   );
 };
 
@@ -186,21 +252,13 @@ const CategoryCard = ({ category, children }: CategoryCardProps) => {
 type ItemRowProps = { item: ShoppingListItem; onPress: () => void };
 
 const ItemRow = ({ item, onPress }: ItemRowProps) => {
-  const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
     <Checkbox.Item
       mode="android"
       position="leading"
-      label={
-        item.quantity > 1
-          ? t("shopping.itemWithQuantity", {
-              quantity: item.quantity,
-              name: item.name,
-            })
-          : item.name
-      }
+      label={itemLabel(item)}
       status={item.ticked ? "checked" : "unchecked"}
       onPress={onPress}
       style={styles.row}

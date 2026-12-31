@@ -11,6 +11,7 @@ import {
 } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import type * as MockRouter from "@/testing/mock-router";
+import { mockRouter } from "@/testing/mock-router";
 import { never } from "@/testing/promises";
 import { press, pullToRefresh, renderScreen } from "@/testing/render-screen";
 
@@ -25,6 +26,7 @@ jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
     jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
 }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => "l2" }));
 
 const getLists = "GET /families/f1/shopping-lists?completed=false";
 const changeMilk = "PATCH /families/f1/shopping-lists/l1/items/milk";
@@ -230,5 +232,84 @@ describe("ticking an item", () => {
 
     expect(milkCheckbox()).toBeChecked();
     expect(api.requests(changeMilk)[1]).toEqual({ body: { ticked: true } });
+  });
+});
+
+describe("finishing a list", () => {
+  const completeList = "PATCH /families/f1/shopping-lists/l1";
+
+  const finishButton = () =>
+    screen.getByRole("button", { name: /Finish shopping/ });
+
+  beforeEach(() => {
+    api.on(
+      completeList,
+      controlled(() => ({ shoppingList: shoppingListFixture({ items }) })),
+    );
+  });
+
+  test("isn't offered on an empty list", async () => {
+    items = [];
+    await renderList();
+    await screen.findByText(/Nothing on/);
+
+    expect(
+      screen.queryByRole("button", { name: /Finish shopping/ }),
+    ).toBeNull();
+  });
+
+  test("opens the question even when nothing is ticked", async () => {
+    await renderList();
+    await findItem("Milk");
+
+    await fireEvent.press(finishButton());
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/shopping-lists/[listId]/finish",
+      params: { listId: "l1", nextListId: "l2" },
+    });
+    expect(api.requests(completeList)).toEqual([]);
+  });
+
+  test("asks nothing and creates no list when everything is ticked", async () => {
+    items = [{ ...milk, ticked: true }];
+    await renderList();
+    await findItem("Milk");
+
+    await fireEvent.press(finishButton());
+
+    expect(api.requests(completeList)).toEqual([{ body: { completed: true } }]);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(finishButton()).toBeDisabled();
+  });
+
+  test("waits for a tick that's still being saved", async () => {
+    items = [milk];
+    await renderList();
+    await fireEvent.press(await findItem("Milk"));
+
+    await fireEvent.press(finishButton());
+    expect(api.requests(completeList)).toEqual([]);
+    await act(() => {
+      api.nextPending(changeMilk).succeed();
+    });
+
+    expect(api.requests(completeList)).toHaveLength(1);
+  });
+
+  test("says when it fails, and can be tried again", async () => {
+    items = [{ ...milk, ticked: true }];
+    await renderList();
+    await findItem("Milk");
+    await fireEvent.press(finishButton());
+
+    await act(() => {
+      api.nextPending(completeList).fail(new NetworkError("no response"));
+    });
+    expect(screen.getByText(/Couldn't connect/)).toBeOnTheScreen();
+    await fireEvent.press(finishButton());
+
+    expect(api.requests(completeList)).toHaveLength(2);
+    expect(screen.queryByText(/Couldn't connect/)).toBeNull();
   });
 });

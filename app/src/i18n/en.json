@@ -168,6 +168,13 @@
       "description": "This list doesn't exist or has already been completed.",
       "goHome": "Go to Home"
     },
+    "finish": {
+      "button": "Finish shopping",
+      "question": "Still need these?",
+      "move_one": "Move {{count}} item to a new list",
+      "move_other": "Move {{count}} items to a new list",
+      "moveNothing": "No thanks, just finish"
+    },
     "categories": {
       "produce": "Fruit & vegetables",
       "bread": "Bread",
