@@ -18,6 +18,7 @@ Features share one frame: how the app is navigated, where personal settings live
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of cards. Each feature can contribute a card, either for the family (e.g. the current shopping list) or for the user personally.
 - **No tab bar** until there are at least three main destinations. Until then, a feature opens from its Home card.
+- **Links from outside open only invites** ([families.md](families.md#ui)). Any other `lifeapp://` link starts the app as usual, or leaves a running app on the screen it's on.
 - **The app needs a connection.** Without one, it still shows the last data it loaded, read-only, under an "Offline · showing cached data" banner. The account panel doesn't show the banner, because it's a menu on top of another screen.
 - **Changes show immediately.** Edits appear as soon as they're made and are saved in the background. If saving fails after automatic retries, the change is undone and a snackbar says what failed, and if the connection was the cause, with **Retry**.
   - The exception is a change that decides which screens the user can reach, such as creating or deleting a family. It waits for the server, with progress in the button that was pressed, because undoing it would throw the user from one screen to another. Finishing a shopping list waits too ([shopping.md](shopping.md#finishing)).
@@ -49,6 +50,7 @@ Covered by the tests in `app/src/features/session/` (the account panel), `app/sr
 - When the download fails, the Install update screen says so, and **Retry** or the GitHub link are offered.
 - With no newer release, or when the release check fails, nothing is shown.
 - When the API turns the app away as too old, nothing but the "Update required" screen is reachable. Its **Install**, or the download link when the download fails, leads to a version the API accepts.
+- A link from outside opens no screen but an invite's preview (covered by `app/src/features/families/native-intent.test.ts`).
 
 ## UI
 

@@ -29,7 +29,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] API: suggest items from the family's earlier lists
    - [x] App: the list screen, with ticking
    - [x] App: Finish shopping, with the sheet for unticked items
-   - [ ] App: links from outside open only `join`. The sheet for unticked items relies on it: it needs an id that only the list screen passes
+   - [x] App: links from outside open only `join`. The sheet for unticked items relies on it: it needs an id that only the list screen passes
    - [ ] App: the edit screen, and what opens it from the list screen (the pencil, and "Add items" on an empty list)
    - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
    - [ ] App release
