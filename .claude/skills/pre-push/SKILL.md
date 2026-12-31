@@ -1,13 +1,13 @@
 ---
-name: pre-pr
-description: Check a finished branch against this repo's written rules (comments, tests, docs, PR size) and fix what breaks them. Use before opening a PR, and on the new commits before pushing to an open one.
+name: pre-push
+description: Check unpushed commits against this repo's written rules (comments, tests, docs, PR size) and fix what breaks them. Use before every push with new commits, also when the PR is already open.
 ---
 
-# Pre-PR checklist
+# Pre-push checklist
 
-Check the branch as a reviewer who didn't write it. The rules were read before the work started, so reread them now instead of relying on memory.
+Check the commits as a reviewer who didn't write them. The rules were read before the work started, so reread them now instead of relying on memory.
 
-Before opening a PR, check the whole diff: `git fetch origin`, then `git diff origin/main...`. When the PR is already open, check only the commits that aren't pushed yet: `git diff @{upstream}...`.
+Before a branch's first push, check the whole diff: `git fetch origin`, then `git diff origin/main...`. For a later push, check only the commits that aren't pushed yet: `git diff @{upstream}...`. If the checklist has already run on some of them, check only the ones added since, such as its own fixes.
 
 Do every step, and write out the lists. A step without its list hasn't been done.
 
