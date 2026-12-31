@@ -16,7 +16,7 @@
   - **Deep links:** every route can be opened by a link from outside the app. A new screen that does something when it opens, such as starting a download or sending a request that changes data, must be harmless when opened that way. The existing cases are in the architecture doc, under Deep links.
 - **Server data:** TanStack Query only.
   - Each feature's `api.ts` declares zod schemas for responses (types are inferred from them), a query-key factory and named hooks. Screens use those hooks, never raw `useQuery` keys.
-  - Mutations are optimistic, roll back on failure and show a snackbar with Retry, all through `useOptimisticMutation` (`src/api/`). Those that decide which screens the user can reach (creating, joining, leaving or deleting a family) wait for the server instead.
+  - Mutations are optimistic, roll back on failure and show a snackbar with Retry, all through `useOptimisticMutation` (`src/api/`). Those that decide which screens the user can reach (creating, joining, leaving or deleting a family), and finishing a shopping list, wait for the server instead.
   - Changes to nested cached data go in pure helpers in the feature's `cache-updates.ts`, named for what they change (`updateShoppingListItem`), not inline in a hook.
   - Timestamps stay ISO strings in schemas. Enums from the API get an unknown-value fallback.
   - The API compatibility level (a constant in `src/api/`, sent as `App-Compat-Level`) is bumped in the update that starts depending on a breaking API change.

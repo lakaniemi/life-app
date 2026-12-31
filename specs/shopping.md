@@ -61,6 +61,7 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
   - **Move 2 items and finish** copies the selected items to a new list and closes this one. Its count follows the selection, and with nothing selected it's disabled.
   - **No thanks, just finish** closes the list and moves nothing, whatever is selected.
   - Closing the sheet goes back to the list without finishing it.
+- Finishing waits for the server, unlike other changes to a list. The sheet closes as soon as it's answered, and the Finish shopping button shows the progress. Then Home opens. If it fails, the list stays open with a message by the button, which can be pressed again.
 - The finished list stays as it was, so it also shows what wasn't bought. Finished lists are kept as history, although no screen shows them yet.
 
 ### Editing while someone shops
@@ -121,7 +122,7 @@ API:
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
-App. Showing and ticking a list are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
+App. Showing, ticking and finishing a list are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
 
 - With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
 - Tapping a suggestion adds it with its category, and tapping it again removes it.
@@ -130,13 +131,14 @@ App. Showing and ticking a list are covered by the tests in `app/src/features/sh
 - The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place, and the count of ticked items follows.
 - A list that isn't open shows that it doesn't exist or has already been completed, with a way to Home.
 - Finishing with everything ticked asks nothing and creates no new list. Otherwise the app asks, and the items selected are on a new list, unticked, with the same quantities and categories. Choosing to move nothing creates no new list.
+- A finished list leads Home. If finishing fails, the list says so, and trying again doesn't create a second new list.
 
 ## UI
 
 - **Home card ("Shopping"):** the open lists, newest first. Each shows its name, or its creation date without one, and its item count ("12 items"), with two actions: **Open** and **Edit list**, which goes straight to the edit screen. It looks the same while someone is shopping.
   - With no list open, the card has only "Create a new list", which goes straight to the new list's edit screen.
   - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
-- **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping". Categories without items are hidden, and within a category the items are in the order they were added.
+- **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping" as a button below the last item, where a trip usually ends. Categories without items are hidden, and within a category the items are in the order they were added.
   - An empty list says "Nothing on the list", with no explanation, and offers **Add items**, which opens the edit screen. The button comes with that screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
   - Finish shopping isn't offered while nothing is ticked, because the new list would be the same as the old one.
@@ -165,14 +167,13 @@ Their order is decided after the first has been in use.
 
 ## Open questions
 
-These concern only the app, and are decided when its screens are built:
+This concerns only the app, and is decided when its edit screen is built:
 
-- **Where "Finish shopping" goes:** below the last item, floating over the list, or as a checkmark in the app bar next to the pencil. Prototyped when it's built.
 - **How the edit screen changes the category** of an item that's already on the list.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, only the list screen is, without its pencil, "Add items" and "Finish shopping", and nothing in the app links to it yet. The API contract:
+The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, only the list screen and finishing a list are, without the pencil and "Add items", and nothing in the app links to it yet. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
@@ -200,13 +201,13 @@ Installed apps rely on these parts, so they have to be right from the start:
 A list always includes its items, whether it's open or finished:
 
 - The lists queries are the app's only source for items. A screen picks its list by id from the cached query. The edit screen uses the suggestions only for what isn't on the list.
-- There's no `GET /shopping-lists/{listID}/items`, because creating and finishing change a list and its items together. With one cached query, each is one optimistic update, and the shared mutation `scope` keeps an add from overtaking the creation of its list.
+- There's no `GET /shopping-lists/{listID}/items`, because creating and finishing concern a list and its items together. With one cached query, creating is one optimistic update and finishing one refetch, and the shared mutation `scope` keeps an add from overtaking the creation of its list.
 - `GET /shopping-lists/{listID}`, with the same shape, can be added if a list ever has to open without its collection being loaded.
 
 Finishing is two general requests rather than an endpoint of its own. The app creates the next list with the items the user chose to move, if any, and then completes the old one:
 
 - What happens to the unticked items is then the app's decision, and can change without changing the API.
-- In this order, a failure loses nothing: at worst both lists are open, and Retry completes the old one.
+- In this order, a failure loses nothing: at worst both lists are open, and trying again completes the old one. The new list then stays as it was first created, even if other items are selected the second time. That's rare enough to accept.
 - An item that someone adds between the app reading the list and completing it stays on the finished list. That's rare enough to accept.
 
 How the data is stored and changed:
