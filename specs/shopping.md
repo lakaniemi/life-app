@@ -58,7 +58,7 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
 
 - **Finish shopping** closes the list. If every item is ticked, it closes at once.
 - Otherwise a sheet, "Still need these?", lists the unticked items, all selected at first. An item left selected by mistake is only an extra one on the next list, while one left out by mistake doesn't get bought.
-  - **Move 2 items to a new list** copies the selected items to a new list and closes this one. Its count follows the selection, and with nothing selected it's disabled.
+  - **Move 2 items to a new list** copies the selected items there and closes this one. Its count follows the selection, and with nothing selected it's disabled.
   - **No thanks, just finish** closes the list and moves nothing, whatever is selected.
   - Closing the sheet goes back to the list without finishing it.
 - Finishing waits for the server, unlike other changes to a list. The sheet closes as soon as it's answered, and the Finish shopping button shows the progress. Then Home opens. If it fails, the list stays open with a message by the button, which can be pressed again.

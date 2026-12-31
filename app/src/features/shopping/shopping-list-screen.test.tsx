@@ -248,7 +248,17 @@ describe("finishing a list", () => {
     );
   });
 
-  test("asks about the unticked items, even before anything is ticked", async () => {
+  test("isn't offered on an empty list", async () => {
+    items = [];
+    await renderList();
+    await screen.findByText(/Nothing on/);
+
+    expect(
+      screen.queryByRole("button", { name: /Finish shopping/ }),
+    ).toBeNull();
+  });
+
+  test("opens the question even when nothing is ticked", async () => {
     await renderList();
     await findItem("Milk");
 
