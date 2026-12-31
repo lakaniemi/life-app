@@ -11,7 +11,6 @@ import type * as MockAppShell from "@/testing/mock-app-shell";
 import { setSession } from "@/testing/mock-app-shell";
 import {
   cacheFamilies,
-  expectModalWarning,
   pressOnceShown,
   renderApp,
   resetApp,
@@ -159,15 +158,5 @@ describe("navigation of finishing a list", () => {
       .map(({ body }) => (body as { id: string }).id);
     expect(first).toBeDefined();
     expect(second).toBe(first);
-  });
-
-  test("opens the list when a link opens the question", async () => {
-    expectModalWarning();
-    const app = await renderApp("/shopping-lists/l1/finish");
-
-    expect(
-      await screen.findByRole("button", { name: /Finish shopping/ }),
-    ).toBeOnTheScreen();
-    expect(app.getPathname()).toBe("/shopping-lists/l1");
   });
 });

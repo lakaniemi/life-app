@@ -81,9 +81,9 @@ export const openLink = (path: Href & string) =>
 export const cacheFamilies = (families: Family[]) =>
   appQueryClient().setQueryData(familyKeys.list(), { families });
 
-// When a modal is first in the stack for a render, Expo Router warns about it in
-// development, once. That happens when a guard removes Home from under the open
-// account panel, and when a link opens a sheet that redirects.
+// When a guard removes Home from under the open account panel, the panel is
+// first in the stack for one render. Expo Router warns about that in
+// development, once.
 export const expectModalWarning = () =>
   jest.spyOn(console, "warn").mockImplementation(() => {});
 
