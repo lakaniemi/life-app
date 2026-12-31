@@ -124,7 +124,7 @@ describe("navigation of finishing a list", () => {
 
   const moveMilk = async () => {
     await pressOnceShown(/Finish shopping/);
-    await pressOnceShown("Move 1 item and finish");
+    await pressOnceShown("Move 1 item to a new list");
   };
 
   test("returns to the list while saving, and then goes Home", async () => {

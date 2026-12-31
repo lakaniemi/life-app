@@ -142,9 +142,7 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
               ))}
             </CategoryCard>
           ))}
-          {list.items.some((item) => item.ticked) && (
-            <FinishShopping list={list} nextListId={nextListId} />
-          )}
+          <FinishShopping list={list} nextListId={nextListId} />
         </>
       )}
     </ScrollView>

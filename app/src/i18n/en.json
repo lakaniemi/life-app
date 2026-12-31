@@ -171,8 +171,8 @@
     "finish": {
       "button": "Finish shopping",
       "question": "Still need these?",
-      "move_one": "Move {{count}} item and finish",
-      "move_other": "Move {{count}} items and finish",
+      "move_one": "Move {{count}} item to a new list",
+      "move_other": "Move {{count}} items to a new list",
       "moveNothing": "No thanks, just finish"
     },
     "categories": {

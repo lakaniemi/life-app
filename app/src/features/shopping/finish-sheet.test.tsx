@@ -72,7 +72,7 @@ describe("FinishSheet", () => {
     await renderSheet();
     await deselect("Bananas");
 
-    await press("Move 1 item and finish");
+    await press("Move 1 item to a new list");
 
     expect(api.requests(createList)).toEqual([
       {
@@ -97,14 +97,14 @@ describe("FinishSheet", () => {
   test("can't move anything with nothing selected", async () => {
     await renderSheet();
     expect(
-      screen.getByRole("button", { name: "Move 2 items and finish" }),
+      screen.getByRole("button", { name: "Move 2 items to a new list" }),
     ).toBeEnabled();
 
     await deselect("2× Milk");
     await deselect("Bananas");
 
     expect(
-      screen.getByRole("button", { name: "Move 0 items and finish" }),
+      screen.getByRole("button", { name: "Move 0 items to a new list" }),
     ).toBeDisabled();
   });
 

@@ -248,13 +248,17 @@ describe("finishing a list", () => {
     );
   });
 
-  test("isn't offered while nothing is ticked", async () => {
+  test("asks about the unticked items, even before anything is ticked", async () => {
     await renderList();
     await findItem("Milk");
 
-    expect(
-      screen.queryByRole("button", { name: /Finish shopping/ }),
-    ).toBeNull();
+    await fireEvent.press(finishButton());
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/shopping-lists/[listId]/finish",
+      params: { listId: "l1", nextListId: "l2" },
+    });
+    expect(api.requests(completeList)).toEqual([]);
   });
 
   test("asks nothing and creates no list when everything is ticked", async () => {

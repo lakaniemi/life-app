@@ -58,7 +58,7 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
 
 - **Finish shopping** closes the list. If every item is ticked, it closes at once.
 - Otherwise a sheet, "Still need these?", lists the unticked items, all selected at first. An item left selected by mistake is only an extra one on the next list, while one left out by mistake doesn't get bought.
-  - **Move 2 items and finish** copies the selected items to a new list and closes this one. Its count follows the selection, and with nothing selected it's disabled.
+  - **Move 2 items to a new list** copies the selected items to a new list and closes this one. Its count follows the selection, and with nothing selected it's disabled.
   - **No thanks, just finish** closes the list and moves nothing, whatever is selected.
   - Closing the sheet goes back to the list without finishing it.
 - Finishing waits for the server, unlike other changes to a list. The sheet closes as soon as it's answered, and the Finish shopping button shows the progress. Then Home opens. If it fails, the list stays open with a message by the button, which can be pressed again.
@@ -141,7 +141,7 @@ App. Showing, ticking and finishing a list are covered by the tests in `app/src/
 - **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping" as a button below the last item, where a trip usually ends. Categories without items are hidden, and within a category the items are in the order they were added.
   - An empty list says "Nothing on the list", with no explanation, and offers **Add items**, which opens the edit screen. The button comes with that screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
-  - Finish shopping isn't offered while nothing is ticked, because the new list would be the same as the old one.
+  - Finish shopping is there even when nothing is ticked, because a button that appears only after the first tick is confusing. An empty list doesn't have it.
 - **Edit screen:** as under [Editing a list](#editing-a-list). Items are full-width rows rather than chips, because the quantity stepper needs the space. This is worth another look once it has been used on a phone.
   - Without suggestions, it says that the items added will show up there the next time.
 - Loading, errors and being offline look as in [app-shell.md](app-shell.md#ui).
