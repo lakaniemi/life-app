@@ -27,25 +27,27 @@ It's built in iterations. The first covers grocery lists without names, which is
 
 ### Editing a list
 
-A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. What drives its design is that editing is easy and powerful. It has a text field above the suggestions, which are grouped by category:
+A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. It's mainly for adding, and two things have to be easy: adding one item quickly, and going through the suggestions for a week's shopping. The list screen is the overview. The edit screen has a text field above one list of everything that's suggested or already on the list, grouped by category in store order:
 
 ```
 [ Add an item…                    ]
- Soy sauce:  (Sauces) (Dairy) (Frozen) …
- Dairy
+ 12 on the list
+ Dairy & eggs
    ✓ Milk                      −  2  +
-     Yoghurt
+   + Yoghurt
  Sauces, spices & oils
-     Ketchup
+   + Ketchup
 ```
 
-- **Tapping** an item adds it to the list, and tapping it again removes it. An item on the list has a quantity stepper.
-- **Typing** filters the suggestions. Enter adds the text as an item, clears the field and keeps the focus, so that several items can be typed in a row.
-- A number in front sets the quantity: "2 milk" adds Milk with quantity 2. Otherwise "2 milk" would become a suggestion of its own.
-- A typed name that matches a suggestion, ignoring case, uses the suggestion's name and category.
-- **A new item** goes under Other at once, and a row of category buttons for it appears below the field. Choosing one is optional, and typing can go on without it. The choice is remembered for the next time.
-- The category of an item already on the list can be changed too. Otherwise a wrong one would keep coming back with the suggestions. How is an [open question](#open-questions).
-- Every change is saved immediately. There's nothing to confirm when leaving the screen.
+- **Tapping** a row adds the item to the list, and tapping it again removes it. Rows stay where they are when tapped. An item on the list has a quantity stepper, from 1 to 99.
+- **Typing** filters the rows. Tapping a match adds it and clears the field. Enter does the same when the text is the name of a row, ignoring case, and uses that row's spelling and category. The field keeps the focus, so that several items can be typed in a row.
+- **A number in front**, from 1 to 99, is the quantity, also when tapping a match: "2 milk" adds Milk with quantity 2. Otherwise "2 milk" would become a suggestion of its own. A larger number stays in the name, so that "500 g minced meat" isn't 500 items.
+- **Typing an item that's already on the list** sets its quantity when there's a number: "3 milk" makes it three. Without one, nothing changes, and the screen says that it's already there.
+- **A new name needs a category before it's added.** The first row is then a button, **Add "soy sauce"**, which does the same as Enter: the rows are replaced with "Choose a category to add "soy sauce"" and a button for each category. None is preselected. Choosing one adds the item and clears the field. Cancel, Back and editing the text return to the rows and keep the text. Leaving the screen adds nothing.
+- **Changing the category** of an item on the list takes a long press, which opens a dialog with the same buttons. It's hidden on purpose, because it's rare, but without it a wrong category would keep coming back with the suggestions. Screen readers offer it as an action with a name.
+  - Only an item on the list has a category to change, because a suggestion isn't stored. Removing the item again loses the change. That's accepted.
+- **The line below the field** counts the items on the list. For three seconds, a message such as "Added 2× Milk" replaces it when the rows can't show what happened: after Enter, after tapping a match while filtering, and after moving an item to another category.
+- Every change is saved without confirming, also when leaving the screen.
 - A ticked item is still on the list, so it shows as added here too.
 
 ### Shopping
@@ -125,9 +127,12 @@ API:
 App. Showing, ticking and finishing a list are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
 
 - With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
-- Tapping a suggestion adds it with its category, and tapping it again removes it.
-- Enter adds the typed item, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2.
-- A new item shows under Other at once, and under the chosen category after choosing one.
+- Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
+- The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
+- Typing filters the rows. Enter adds a known name with its own spelling and category, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2, and "500 g minced meat" is a name.
+- "3 milk" with Milk already on the list sets its quantity to 3. "milk" changes nothing and says that it's there.
+- A new name isn't added until a category is chosen, and is then under that category. Cancelling keeps the text and adds nothing.
+- A long press on an item on the list, or the screen reader's action, opens the categories, and choosing one moves the item there.
 - The list shows its items grouped in store order, without empty categories. Ticking keeps an item in place, and the count of ticked items follows.
 - A list that isn't open shows that it doesn't exist or has already been completed, with a way to Home.
 - Finishing with everything ticked asks nothing and creates no new list. Otherwise the app asks, and the items selected are on a new list, unticked, with the same quantities and categories. Choosing to move nothing creates no new list.
@@ -142,8 +147,12 @@ App. Showing, ticking and finishing a list are covered by the tests in `app/src/
   - An empty list says "Nothing on the list", with no explanation, and offers **Add items**, which opens the edit screen. The button comes with that screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
   - Finish shopping is there even when nothing is ticked, because a button that appears only after the first tick is confusing. An empty list doesn't have it.
-- **Edit screen:** as under [Editing a list](#editing-a-list). Items are full-width rows rather than chips, because the quantity stepper needs the space. This is worth another look once it has been used on a phone.
-  - Without suggestions, it says that the items added will show up there the next time.
+- **Edit screen:** as under [Editing a list](#editing-a-list). Items are full-width rows rather than chips, because the quantity stepper needs the space.
+  - An item on the list has a colored background, a filled check and the stepper. Any other row has muted text and an outlined plus.
+  - The keyboard stays closed when the screen opens, so that the suggestions are visible.
+  - It loads until both the list and the suggestions are there, and shows an error if either fails. Without the suggestions, a typed "milk" would ask for a category and could become a second spelling.
+  - With no rows at all, it says that the items added will show up there the next time.
+  - A list that isn't open shows the same as on the list screen.
 - Loading, errors and being offline look as in [app-shell.md](app-shell.md#ui).
 
 ## Later iterations
@@ -167,9 +176,7 @@ Their order is decided after the first has been in use.
 
 ## Open questions
 
-This concerns only the app, and is decided when its edit screen is built:
-
-- **How the edit screen changes the category** of an item that's already on the list.
+None.
 
 ## Implementation
 
