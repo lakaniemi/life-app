@@ -54,6 +54,9 @@ let suggestions: ShoppingItemSuggestion[];
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
+  // Paper shows the field's placeholder after 50 ms. On a real timer, that can
+  // happen in the middle of a slow test, outside act, which fails the test.
+  jest.useFakeTimers();
   mockUuidCount = 0;
   items = [bananas];
   suggestions = [
@@ -82,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   onlineManager.setOnline(true);
 });
 
@@ -254,14 +258,6 @@ describe("tapping a row", () => {
 describe("changing a quantity", () => {
   const increase = "Increase quantity of Bananas";
   const decrease = "Decrease quantity of Bananas";
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
 
   const renderWithBananas = async (quantity = 1) => {
     items = [{ ...bananas, quantity }];
@@ -447,10 +443,6 @@ describe("changing a category", () => {
 });
 
 describe("typing", () => {
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
   const field = () => screen.getByLabelText("Add an item…");
 
   const type = async (text: string) => {
@@ -554,7 +546,6 @@ describe("typing", () => {
   });
 
   test("shows the count again after the message", async () => {
-    jest.useFakeTimers();
     await renderEditList();
     await typeAndEnter("milk");
     expect(screen.queryByText("2 on the list")).toBeNull();
