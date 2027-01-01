@@ -243,3 +243,123 @@ describe("tapping a row", () => {
     expect(screen.queryByText(/Couldn't remove/)).toBeNull();
   });
 });
+
+describe("changing a quantity", () => {
+  const changeBananas =
+    "PATCH /families/f1/shopping-lists/l1/items/bananas-item";
+  const increase = "Increase quantity of Bananas";
+  const decrease = "Decrease quantity of Bananas";
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    api.on(
+      changeBananas,
+      controlled(({ body }) => {
+        const changed = { ...bananas, ...(body as Partial<ShoppingListItem>) };
+        items = [changed];
+        return { shoppingListItem: changed };
+      }),
+    );
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const renderWithBananas = async (quantity = 1) => {
+    items = [{ ...bananas, quantity }];
+    const result = await renderEditList();
+    await findRow("Bananas");
+    return result;
+  };
+
+  const waitUntilSaved = () =>
+    act(() => {
+      jest.advanceTimersByTime(600);
+    });
+
+  test("shows every tap at once, and saves only the last", async () => {
+    await renderWithBananas();
+    await press(increase);
+    await press(increase);
+    await press(increase);
+
+    expect(screen.getByText("4")).toBeOnTheScreen();
+    expect(api.requests(changeBananas)).toHaveLength(0);
+
+    await waitUntilSaved();
+
+    expect(screen.getByText("4")).toBeOnTheScreen();
+    expect(api.requests(changeBananas)).toEqual([{ body: { quantity: 4 } }]);
+  });
+
+  test("goes no lower than 1", async () => {
+    await renderWithBananas(2);
+    await press(decrease);
+
+    expect(screen.getByRole("button", { name: decrease })).toBeDisabled();
+    expect(screen.getByRole("button", { name: increase })).toBeEnabled();
+  });
+
+  test("goes no higher than 99", async () => {
+    await renderWithBananas(98);
+    await press(increase);
+
+    expect(screen.getByRole("button", { name: increase })).toBeDisabled();
+    expect(screen.getByRole("button", { name: decrease })).toBeEnabled();
+  });
+
+  test("is saved when the screen closes right after a tap", async () => {
+    const { unmount } = await renderWithBananas();
+    await press(increase);
+    await unmount();
+
+    expect(api.requests(changeBananas)).toEqual([{ body: { quantity: 2 } }]);
+  });
+
+  test("sends nothing when it's back where it started", async () => {
+    await renderWithBananas();
+    await press(increase);
+    await press(decrease);
+    await waitUntilSaved();
+
+    expect(screen.getByText("1")).toBeOnTheScreen();
+    expect(api.requests(changeBananas)).toHaveLength(0);
+  });
+
+  // Without a suggestion, the row goes away with the item.
+  test("isn't saved after the item is removed", async () => {
+    suggestions = [];
+    await renderWithBananas();
+    await press(increase);
+    await pressRow("Bananas");
+    await waitUntilSaved();
+
+    expect(screen.queryByText("Bananas")).toBeNull();
+    expect(api.requests(removeBananas)).toHaveLength(1);
+    await act(() => {
+      api.nextPending(removeBananas).succeed();
+    });
+    expect(api.requests(changeBananas)).toHaveLength(0);
+  });
+
+  test("goes back when saving fails, and Retry saves it again", async () => {
+    await renderWithBananas();
+    await press(increase);
+    await waitUntilSaved();
+
+    await act(() => {
+      api.nextPending(changeBananas).fail();
+    });
+    await waitUntilSaved();
+
+    expect(screen.getByText("1")).toBeOnTheScreen();
+    expect(screen.getByText(/Couldn't save the change/)).toBeOnTheScreen();
+
+    await press("Retry");
+    await waitUntilSaved();
+
+    expect(screen.getByText("2")).toBeOnTheScreen();
+    expect(api.requests(changeBananas)).toHaveLength(2);
+  });
+});

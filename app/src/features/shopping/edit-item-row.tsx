@@ -1,15 +1,42 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Icon, Text, TouchableRipple, useTheme } from "react-native-paper";
+import {
+  Icon,
+  IconButton,
+  Text,
+  TouchableRipple,
+  useTheme,
+} from "react-native-paper";
 import Animated from "react-native-reanimated";
 
+import type { ShoppingListItem } from "@/features/shopping/api";
 import type { EditRow } from "@/features/shopping/edit-rows";
+import { useUnsavedQuantity } from "@/features/shopping/use-unsaved-quantity";
 
-type EditItemRowProps = { row: EditRow; onPress: (row: EditRow) => void };
+const maxQuantity = 99;
 
-export const EditItemRow = ({ row, onPress }: EditItemRowProps) => {
+type EditItemRowProps = {
+  row: EditRow;
+  onPress: (row: EditRow) => void;
+  onQuantityChange: (item: ShoppingListItem, quantity: number) => void;
+};
+
+export const EditItemRow = ({
+  row,
+  onPress,
+  onQuantityChange,
+}: EditItemRowProps) => {
   const { colors } = useTheme();
-  const { name } = row;
-  const isOnList = row.item !== undefined;
+  const { name, item } = row;
+  const isOnList = item !== undefined;
+  const { quantity, setQuantity, discard } = useUnsavedQuantity(
+    item?.quantity,
+    (newQuantity) => {
+      if (item) {
+        onQuantityChange(item, newQuantity);
+      }
+    },
+  );
 
   return (
     <Animated.View
@@ -24,10 +51,13 @@ export const EditItemRow = ({ row, onPress }: EditItemRowProps) => {
       ]}
     >
       <TouchableRipple
+        style={styles.pressable}
         accessibilityRole="checkbox"
         accessibilityLabel={name}
         accessibilityState={{ checked: isOnList }}
         onPress={() => {
+          // Otherwise it would be saved after the item is removed.
+          discard();
           onPress(row);
         }}
       >
@@ -52,14 +82,75 @@ export const EditItemRow = ({ row, onPress }: EditItemRowProps) => {
           </Text>
         </View>
       </TouchableRipple>
+      {/* Not inside the pressable, which would hide it from screen readers. */}
+      {quantity !== undefined && (
+        <QuantityStepper
+          name={name}
+          quantity={quantity}
+          onChange={setQuantity}
+        />
+      )}
     </Animated.View>
+  );
+};
+
+type QuantityStepperProps = {
+  name: string;
+  quantity: number;
+  onChange: (quantity: number) => void;
+};
+
+const QuantityStepper = ({
+  name,
+  quantity,
+  onChange,
+}: QuantityStepperProps) => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+
+  return (
+    <View style={styles.stepper}>
+      <IconButton
+        icon="minus"
+        size={20}
+        iconColor={colors.onPrimaryContainer}
+        accessibilityLabel={t("shopping.edit.decreaseQuantity", { name })}
+        disabled={quantity <= 1}
+        onPress={() => {
+          onChange(quantity - 1);
+        }}
+      />
+      <Text
+        variant="titleMedium"
+        accessibilityLabel={t("shopping.edit.quantity", { quantity })}
+        accessibilityLiveRegion="polite"
+        style={[styles.quantity, { color: colors.onPrimaryContainer }]}
+      >
+        {quantity}
+      </Text>
+      <IconButton
+        icon="plus"
+        size={20}
+        iconColor={colors.onPrimaryContainer}
+        accessibilityLabel={t("shopping.edit.increaseQuantity", { name })}
+        disabled={quantity >= maxQuantity}
+        onPress={() => {
+          onChange(quantity + 1);
+        }}
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   background: {
+    flexDirection: "row",
+    alignItems: "center",
     transitionProperty: "backgroundColor",
     transitionDuration: 200,
+  },
+  pressable: {
+    flex: 1,
   },
   content: {
     flexDirection: "row",
@@ -71,5 +162,14 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  // Wide enough for two digits, so that the buttons stay where they are.
+  quantity: {
+    minWidth: 24,
+    textAlign: "center",
   },
 });

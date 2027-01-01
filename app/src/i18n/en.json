@@ -171,6 +171,9 @@
     "edit": {
       "title": "Edit list",
       "count": "{{total}} on the list",
+      "quantity": "Quantity {{quantity}}",
+      "increaseQuantity": "Increase quantity of {{name}}",
+      "decreaseQuantity": "Decrease quantity of {{name}}",
       "noRows": {
         "title": "Start typing to add items",
         "description": "On your next lists, you'll find them here as suggestions."
