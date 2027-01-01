@@ -24,9 +24,9 @@ import {
   type ShoppingList,
   type ShoppingListItem,
 } from "@/features/shopping/api";
+import { groupByCategory } from "@/features/shopping/categories";
 import { CategoryCard } from "@/features/shopping/category-card";
-import { groupByCategory } from "@/features/shopping/group-by-category";
-import { itemLabel } from "@/features/shopping/item-label";
+import { itemLabel } from "@/features/shopping/items";
 import { ListNotOpen } from "@/features/shopping/list-not-open";
 import { listTitle } from "@/features/shopping/list-title";
 import { EmptyState } from "@/ui/empty-state";

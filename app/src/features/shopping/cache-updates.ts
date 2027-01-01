@@ -1,19 +1,43 @@
 import type { ShoppingListItem, ShoppingLists } from "@/features/shopping/api";
+import { isSameName } from "@/features/shopping/items";
+
+const updateItems = (
+  { shoppingLists }: ShoppingLists,
+  listId: string,
+  update: (items: ShoppingListItem[]) => ShoppingListItem[],
+): ShoppingLists => ({
+  shoppingLists: shoppingLists.map((list) =>
+    list.id === listId ? { ...list, items: update(list.items) } : list,
+  ),
+});
+
+// Like the API, changes nothing when the name is already on the list.
+export const addShoppingListItem = (
+  lists: ShoppingLists,
+  listId: string,
+  newItem: ShoppingListItem,
+): ShoppingLists =>
+  updateItems(lists, listId, (items) =>
+    items.some(({ name }) => isSameName(name, newItem.name))
+      ? items
+      : [...items, newItem],
+  );
 
 export const updateShoppingListItem = (
-  { shoppingLists }: ShoppingLists,
+  lists: ShoppingLists,
   listId: string,
   itemId: string,
   changes: Partial<ShoppingListItem>,
-): ShoppingLists => {
-  const updateItem = (item: ShoppingListItem) =>
-    item.id === itemId ? { ...item, ...changes } : item;
+): ShoppingLists =>
+  updateItems(lists, listId, (items) =>
+    items.map((item) => (item.id === itemId ? { ...item, ...changes } : item)),
+  );
 
-  return {
-    shoppingLists: shoppingLists.map((list) =>
-      list.id === listId
-        ? { ...list, items: list.items.map(updateItem) }
-        : list,
-    ),
-  };
-};
+export const removeShoppingListItem = (
+  lists: ShoppingLists,
+  listId: string,
+  itemId: string,
+): ShoppingLists =>
+  updateItems(lists, listId, (items) =>
+    items.filter(({ id }) => id !== itemId),
+  );

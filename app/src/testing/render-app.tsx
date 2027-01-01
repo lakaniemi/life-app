@@ -13,6 +13,7 @@ import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
 import ScanInviteRoute from "@/app/scan-invite";
 import ShoppingListRoute from "@/app/shopping-lists/[listId]";
+import EditListRoute from "@/app/shopping-lists/[listId]/edit";
 import FinishShoppingRoute from "@/app/shopping-lists/[listId]/finish";
 import { useActiveFamily } from "@/features/families/active-family";
 import { familyKeys, type Family } from "@/features/families/api";
@@ -59,6 +60,7 @@ export const renderApp = (initialUrl: string) =>
       family: () => <Text>Family</Text>,
       invite: () => <Text>Invite</Text>,
       "shopping-lists/[listId]": ShoppingListRoute,
+      "shopping-lists/[listId]/edit": EditListRoute,
       "shopping-lists/[listId]/finish": FinishShoppingRoute,
       "sign-in": () => <Text>Sign-in screen</Text>,
     },

@@ -9,9 +9,14 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
+import { deleteIgnoringNotFound } from "@/api/delete-ignoring-not-found";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
-import { updateShoppingListItem } from "@/features/shopping/cache-updates";
+import {
+  addShoppingListItem,
+  removeShoppingListItem,
+  updateShoppingListItem,
+} from "@/features/shopping/cache-updates";
 import { categories } from "@/features/shopping/categories";
 
 const shoppingListItemSchema = z.object({
@@ -47,9 +52,24 @@ const shoppingListItemEnvelopeSchema = z.object({
   shoppingListItem: shoppingListItemSchema,
 });
 
+const shoppingItemSuggestionSchema = z.object({
+  name: z.string(),
+  category: z.enum(categories).catch("other"),
+});
+
+export type ShoppingItemSuggestion = z.infer<
+  typeof shoppingItemSuggestionSchema
+>;
+
+const shoppingItemSuggestionsSchema = z.object({
+  shoppingItemSuggestions: z.array(shoppingItemSuggestionSchema),
+});
+
 export const shoppingKeys = {
   openLists: (familyId: string) =>
     ["families", familyId, "shopping-lists", "open"] as const,
+  itemSuggestions: (familyId: string) =>
+    ["families", familyId, "shopping-item-suggestions"] as const,
   finishList: (nextListId: string) => ["finish-list", nextListId] as const,
 };
 
@@ -63,6 +83,56 @@ export const useOpenShoppingLists = (familyId: string) =>
         { signal },
       ),
   });
+
+export const useShoppingItemSuggestions = (familyId: string) =>
+  useApiQuery({
+    queryKey: shoppingKeys.itemSuggestions(familyId),
+    queryFn: ({ signal }) =>
+      apiFetch(
+        `/families/${familyId}/shopping-item-suggestions`,
+        shoppingItemSuggestionsSchema,
+        { signal },
+      ),
+  });
+
+type AddedItem = { listId: string; item: ShoppingListItem };
+
+export const useAddItem = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: shoppingKeys.openLists(familyId),
+    mutationFn: ({
+      listId,
+      item: { id, name, category, quantity },
+    }: AddedItem) =>
+      apiFetch(
+        `/families/${familyId}/shopping-lists/${listId}/items`,
+        shoppingListItemEnvelopeSchema,
+        { method: "POST", body: { id, name, category, quantity } },
+      ),
+    applyChange: (current: ShoppingLists, { listId, item }) =>
+      addShoppingListItem(current, listId, item),
+    failureMessage: t("shopping.edit.addFailed"),
+  });
+};
+
+type RemovedItem = { listId: string; itemId: string };
+
+export const useRemoveItem = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: shoppingKeys.openLists(familyId),
+    mutationFn: ({ listId, itemId }: RemovedItem) =>
+      deleteIgnoringNotFound(
+        `/families/${familyId}/shopping-lists/${listId}/items/${itemId}`,
+      ),
+    applyChange: (current: ShoppingLists, { listId, itemId }) =>
+      removeShoppingListItem(current, listId, itemId),
+    failureMessage: t("shopping.edit.removeFailed"),
+  });
+};
 
 type TickChange = { listId: string; itemId: string; ticked: boolean };
 

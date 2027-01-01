@@ -67,6 +67,16 @@ jest.mock(
     >("react-native-safe-area-context/jest/mock").default,
 );
 
+// Reanimated needs its native code as soon as it's imported, and so does its
+// own mock (4.7). Add a component here when the app starts animating it.
+jest.mock("react-native-reanimated", () => ({
+  __esModule: true,
+  default: {
+    View: jest.requireActual<typeof import("react-native")>("react-native")
+      .View,
+  },
+}));
+
 // Screen tests render a screen on its own, outside a route tree, where
 // useIsFocused (used by useApiQuery) would throw. A test of focus behavior
 // can render a route tree with expo-router/testing-library and requireActual.

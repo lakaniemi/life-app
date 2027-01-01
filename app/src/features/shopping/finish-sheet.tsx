@@ -16,7 +16,7 @@ import {
   useOpenShoppingLists,
   type ShoppingListItem,
 } from "@/features/shopping/api";
-import { itemLabel } from "@/features/shopping/item-label";
+import { itemLabel } from "@/features/shopping/items";
 
 type FinishSheetProps = { listId: string; nextListId: string };
 
