@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { ApiError, NetworkError } from "@/api/errors";
 import type {
@@ -39,12 +39,15 @@ const getSuggestions = "GET /families/f1/shopping-item-suggestions";
 const addItem = "POST /families/f1/shopping-lists/l1/items";
 const removeBananas =
   "DELETE /families/f1/shopping-lists/l1/items/bananas-item";
+const changeBananas = "PATCH /families/f1/shopping-lists/l1/items/bananas-item";
 
 const bananas = shoppingListItemFixture({
   id: "bananas-item",
   name: "Bananas",
   category: "produce",
 });
+
+const inStoreOrder = ["Bananas", "Apples", "Yoghurt", "Milk"];
 
 let items: ShoppingListItem[];
 let suggestions: ShoppingItemSuggestion[];
@@ -69,6 +72,11 @@ beforeEach(() => {
     }),
     [removeBananas]: controlled(() => {
       items = items.filter(({ id }) => id !== bananas.id);
+    }),
+    [changeBananas]: controlled(({ body }) => {
+      const changed = { ...bananas, ...(body as Partial<ShoppingListItem>) };
+      items = [changed];
+      return { shoppingListItem: changed };
     }),
   });
 });
@@ -174,7 +182,6 @@ describe("tapping a row", () => {
   });
 
   test("keeps the rows in place, also once it's saved", async () => {
-    const inStoreOrder = ["Bananas", "Apples", "Yoghurt", "Milk"];
     await renderEditList();
     await findRow("Milk");
     expect(rowNames()).toEqual(inStoreOrder);
@@ -245,21 +252,11 @@ describe("tapping a row", () => {
 });
 
 describe("changing a quantity", () => {
-  const changeBananas =
-    "PATCH /families/f1/shopping-lists/l1/items/bananas-item";
   const increase = "Increase quantity of Bananas";
   const decrease = "Decrease quantity of Bananas";
 
   beforeEach(() => {
     jest.useFakeTimers();
-    api.on(
-      changeBananas,
-      controlled(({ body }) => {
-        const changed = { ...bananas, ...(body as Partial<ShoppingListItem>) };
-        items = [changed];
-        return { shoppingListItem: changed };
-      }),
-    );
   });
 
   afterEach(() => {
@@ -361,5 +358,89 @@ describe("changing a quantity", () => {
 
     expect(screen.getByText("2")).toBeOnTheScreen();
     expect(api.requests(changeBananas)).toHaveLength(2);
+  });
+});
+
+describe("changing a category", () => {
+  const withBananasInFrozen = ["Apples", "Yoghurt", "Milk", "Bananas"];
+
+  const longPressRow = async (name: string) =>
+    fireEvent(await findRow(name), "longPress");
+
+  const findCategory = (name: string) => screen.findByRole("button", { name });
+
+  const expectDialogClosed = () =>
+    waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Frozen" })).toBeNull();
+    });
+
+  test("moves the item to the chosen category", async () => {
+    await renderEditList();
+    await longPressRow("Bananas");
+
+    expect(await findCategory("Fruit & vegetables")).toBeSelected();
+    expect(await findCategory("Frozen")).not.toBeSelected();
+
+    await press("Frozen");
+
+    await expectDialogClosed();
+    expect(rowNames()).toEqual(withBananasInFrozen);
+    expect(api.requests(changeBananas)).toEqual([
+      { body: { category: "frozen" } },
+    ]);
+  });
+
+  test("is offered to screen readers as an action", async () => {
+    await renderEditList();
+    const row = await findRow("Bananas");
+    // eslint-disable-next-line no-restricted-syntax -- no query finds an element by its actions
+    expect(row.props.accessibilityActions).toEqual([
+      { name: "changeCategory", label: "Change category" },
+    ]);
+
+    await fireEvent(row, "accessibilityAction", {
+      nativeEvent: { actionName: "changeCategory" },
+    });
+
+    expect(await findCategory("Frozen")).toBeOnTheScreen();
+  });
+
+  test("sends nothing when the category stays the same", async () => {
+    await renderEditList();
+    await longPressRow("Bananas");
+    await findCategory("Frozen");
+
+    await press("Fruit & vegetables");
+
+    await expectDialogClosed();
+    expect(api.requests(changeBananas)).toHaveLength(0);
+  });
+
+  test("isn't offered for a suggestion", async () => {
+    await renderEditList();
+    const row = await findRow("Milk");
+    // eslint-disable-next-line no-restricted-syntax -- no query finds an element by its actions
+    expect(row.props.accessibilityActions).toBeUndefined();
+
+    await fireEvent(row, "longPress");
+    await pressRow("Milk");
+
+    expect(getRow("Milk")).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Frozen" })).toBeNull();
+  });
+
+  test("is undone when saving fails", async () => {
+    await renderEditList();
+    await longPressRow("Bananas");
+    await findCategory("Frozen");
+    await press("Frozen");
+    expect(rowNames()).toEqual(withBananasInFrozen);
+
+    await act(() => {
+      api.nextPending(changeBananas).fail();
+    });
+
+    expect(rowNames()).toEqual(inStoreOrder);
+    expect(screen.getByText(/Couldn't save the change/)).toBeOnTheScreen();
   });
 });

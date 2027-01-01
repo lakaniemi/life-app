@@ -1,4 +1,5 @@
 import { randomUUID } from "expo-crypto";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 import { Text, useTheme } from "react-native-paper";
@@ -16,8 +17,9 @@ import {
   type ShoppingList,
   type ShoppingListItem,
 } from "@/features/shopping/api";
-import { groupByCategory } from "@/features/shopping/categories";
+import { groupByCategory, type Category } from "@/features/shopping/categories";
 import { CategoryCard } from "@/features/shopping/category-card";
+import { ChangeCategoryDialog } from "@/features/shopping/change-category-dialog";
 import { EditItemRow } from "@/features/shopping/edit-item-row";
 import { editRows, type EditRow } from "@/features/shopping/edit-rows";
 import { ListNotOpen } from "@/features/shopping/list-not-open";
@@ -87,6 +89,12 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   const { mutate: removeItem } = useRemoveItem(familyId);
   const { mutate: changeItem } = useChangeItem(familyId);
   const rows = editRows(list.items, suggestions);
+  const [changingCategoryId, setChangingCategoryId] = useState<string>();
+  // Looked up on every render, so that the dialog closes if someone else
+  // removes the item.
+  const itemChangingCategory = list.items.find(
+    ({ id }) => id === changingCategoryId,
+  );
 
   const toggle = ({ name, category, item }: EditRow) => {
     if (item) {
@@ -101,6 +109,21 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
 
   const changeQuantity = (item: ShoppingListItem, quantity: number) => {
     changeItem({ listId: list.id, itemId: item.id, changes: { quantity } });
+  };
+
+  const openCategories = (item: ShoppingListItem) => {
+    setChangingCategoryId(item.id);
+  };
+
+  const closeCategories = () => {
+    setChangingCategoryId(undefined);
+  };
+
+  const changeCategory = (item: ShoppingListItem, category: Category) => {
+    closeCategories();
+    if (category !== item.category) {
+      changeItem({ listId: list.id, itemId: item.id, changes: { category } });
+    }
   };
 
   return (
@@ -128,11 +151,22 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
                 row={row}
                 onPress={toggle}
                 onQuantityChange={changeQuantity}
+                onChangeCategory={openCategories}
               />
             ))}
           </CategoryCard>
         ))}
       </ScrollView>
+      {itemChangingCategory && (
+        <ChangeCategoryDialog
+          itemName={itemChangingCategory.name}
+          category={itemChangingCategory.category}
+          onSelect={(category) => {
+            changeCategory(itemChangingCategory, category);
+          }}
+          onClose={closeCategories}
+        />
+      )}
     </>
   );
 };

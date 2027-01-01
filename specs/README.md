@@ -13,7 +13,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Sign-in | [sign-in.md](sign-in.md) | built |
 | Families, members and invites | [families.md](families.md) | built |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
-| Shopping | [shopping.md](shopping.md) | in progress: the API of the first iteration, and showing, ticking and finishing a list in the app, built; the edit screen only adds and removes by tapping, and changes quantities; the rest of the app not |
+| Shopping | [shopping.md](shopping.md) | in progress: the API of the first iteration, and showing, ticking and finishing a list in the app, built; the edit screen only adds and removes by tapping, and changes quantities and categories; the rest of the app not |
 
 Unrefined ideas go in [ideas.md](ideas.md).
 
@@ -33,7 +33,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: prepare for the edit screen: its design in the spec, and the code it shares with the list screen
    - [x] App: the edit screen, with adding and removing by tapping
    - [x] App: quantities on the edit screen
-   - [ ] App: changing a category on the edit screen
+   - [x] App: changing a category on the edit screen
    - [ ] App: adding by typing, and what opens the edit screen from the list screen (the pencil, and "Add items" on an empty list)
    - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
    - [ ] App release

@@ -124,7 +124,7 @@ API:
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
-App. Showing, ticking and finishing a list, adding and removing items by tapping, and changing quantities with the stepper, are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
+App. Showing, ticking and finishing a list, adding and removing items by tapping, and changing their quantities and categories, are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
 
 - With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
@@ -180,7 +180,7 @@ None.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen and finishing a list are, without the pencil and "Add items". The edit screen only adds and removes items by tapping, and changes their quantities. Nothing in the app links to either screen yet. The API contract:
+The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen and finishing a list are, without the pencil and "Add items". The edit screen only adds and removes items by tapping, and changes their quantities and categories. The line that counts the items shows no messages yet. Nothing in the app links to either screen yet. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

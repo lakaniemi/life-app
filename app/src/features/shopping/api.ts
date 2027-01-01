@@ -137,7 +137,7 @@ export const useRemoveItem = (familyId: string) => {
 type ChangedItem = {
   listId: string;
   itemId: string;
-  changes: Partial<Pick<ShoppingListItem, "ticked" | "quantity">>;
+  changes: Partial<Pick<ShoppingListItem, "ticked" | "quantity" | "category">>;
 };
 
 export const useChangeItem = (familyId: string) => {

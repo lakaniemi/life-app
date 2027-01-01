@@ -19,13 +19,16 @@ type EditItemRowProps = {
   row: EditRow;
   onPress: (row: EditRow) => void;
   onQuantityChange: (item: ShoppingListItem, quantity: number) => void;
+  onChangeCategory: (item: ShoppingListItem) => void;
 };
 
 export const EditItemRow = ({
   row,
   onPress,
   onQuantityChange,
+  onChangeCategory,
 }: EditItemRowProps) => {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { name, item } = row;
   const isOnList = item !== undefined;
@@ -37,6 +40,11 @@ export const EditItemRow = ({
       }
     },
   );
+  const changeCategory =
+    item &&
+    (() => {
+      onChangeCategory(item);
+    });
 
   return (
     <Animated.View
@@ -60,6 +68,17 @@ export const EditItemRow = ({
           discard();
           onPress(row);
         }}
+        onLongPress={changeCategory}
+        // Screen readers can't discover a long press.
+        accessibilityActions={
+          changeCategory && [
+            {
+              name: "changeCategory",
+              label: t("shopping.edit.changeCategory"),
+            },
+          ]
+        }
+        onAccessibilityAction={changeCategory}
       >
         <View style={styles.content}>
           <Icon
