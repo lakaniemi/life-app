@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
-import { Button, Dialog, Portal, Text, useTheme } from "react-native-paper";
+import { Button, Dialog, Text, useTheme } from "react-native-paper";
 
 import type { Category } from "@/features/shopping/categories";
 import { CategoryButtons } from "@/features/shopping/category-buttons";
+import { DialogWindow } from "@/ui/dialog-window";
 
 type ChangeCategoryDialogProps = {
   itemName: string;
@@ -23,7 +24,7 @@ export const ChangeCategoryDialog = ({
   const { colors } = useTheme();
 
   return (
-    <Portal>
+    <DialogWindow onClose={onClose}>
       <Dialog visible onDismiss={onClose}>
         <Dialog.Title>{itemName}</Dialog.Title>
         <Dialog.ScrollArea style={styles.scrollArea}>
@@ -41,7 +42,7 @@ export const ChangeCategoryDialog = ({
           <Button onPress={onClose}>{t("common.cancel")}</Button>
         </Dialog.Actions>
       </Dialog>
-    </Portal>
+    </DialogWindow>
   );
 };
 
