@@ -1,0 +1,142 @@
+import { randomUUID } from "expo-crypto";
+import { useTranslation } from "react-i18next";
+import { ScrollView, StyleSheet } from "react-native";
+import { Text, useTheme } from "react-native-paper";
+
+import { errorMessage } from "@/api/error-message";
+import { isWaitingForConnection } from "@/api/query-state";
+import { useActiveFamily } from "@/features/families/active-family";
+import {
+  useAddItem,
+  useOpenShoppingLists,
+  useRemoveItem,
+  useShoppingItemSuggestions,
+  type ShoppingItemSuggestion,
+  type ShoppingList,
+} from "@/features/shopping/api";
+import { CategoryCard } from "@/features/shopping/category-card";
+import { EditItemRow } from "@/features/shopping/edit-item-row";
+import { editRows, type EditRow } from "@/features/shopping/edit-rows";
+import { groupByCategory } from "@/features/shopping/group-by-category";
+import { ListNotOpen } from "@/features/shopping/list-not-open";
+import { ErrorState } from "@/ui/error-state";
+import { LoadingState } from "@/ui/loading-state";
+import { Screen } from "@/ui/screen";
+
+export const EditListScreen = ({ listId }: { listId: string }) => (
+  <Screen>
+    <EditListContent listId={listId} />
+  </Screen>
+);
+
+const EditListContent = ({ listId }: { listId: string }) => {
+  const { t } = useTranslation();
+  const { id: familyId } = useActiveFamily();
+  const lists = useOpenShoppingLists(familyId);
+  const suggestions = useShoppingItemSuggestions(familyId);
+
+  if (isWaitingForConnection(lists) || isWaitingForConnection(suggestions)) {
+    return <ErrorState message={t("errors.offline")} />;
+  }
+
+  if (lists.isLoadingError || suggestions.isLoadingError) {
+    return (
+      <ErrorState
+        message={errorMessage(lists.error ?? suggestions.error)}
+        onRetry={() => {
+          void lists.refetch();
+          void suggestions.refetch();
+        }}
+      />
+    );
+  }
+
+  if (lists.isPending || suggestions.isPending) {
+    return <LoadingState />;
+  }
+
+  const list = lists.data.shoppingLists.find(({ id }) => id === listId);
+
+  if (list === undefined) {
+    return <ListNotOpen />;
+  }
+
+  return (
+    <ListEditor
+      list={list}
+      suggestions={suggestions.data.shoppingItemSuggestions}
+    />
+  );
+};
+
+type ListEditorProps = {
+  list: ShoppingList;
+  suggestions: ShoppingItemSuggestion[];
+};
+
+const ListEditor = ({ list, suggestions }: ListEditorProps) => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { id: familyId } = useActiveFamily();
+  const addItem = useAddItem(familyId);
+  const removeItem = useRemoveItem(familyId);
+  const rows = editRows(list.items, suggestions);
+
+  const toggle = ({ name, category, item }: EditRow) => {
+    if (item) {
+      removeItem.mutate({ listId: list.id, itemId: item.id });
+    } else {
+      addItem.mutate({
+        listId: list.id,
+        item: { id: randomUUID(), name, category, quantity: 1, ticked: false },
+      });
+    }
+  };
+
+  return (
+    <>
+      <Text
+        variant="labelLarge"
+        style={[styles.count, { color: colors.onSurfaceVariant }]}
+      >
+        {t("shopping.edit.count", { total: list.items.length })}
+      </Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        {rows.length === 0 && (
+          <Text style={styles.noRows}>{t("shopping.edit.noRows")}</Text>
+        )}
+        {groupByCategory(rows).map(({ category, items }) => (
+          <CategoryCard key={category} category={category}>
+            {items.map((row) => (
+              <EditItemRow
+                // Not the item's id, which a row has only while it's on the list.
+                key={row.name.toLowerCase()}
+                name={row.name}
+                isOnList={row.item !== undefined}
+                onPress={() => {
+                  toggle(row);
+                }}
+              />
+            ))}
+          </CategoryCard>
+        ))}
+      </ScrollView>
+    </>
+  );
+};
+
+const styles = StyleSheet.create({
+  count: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 16,
+  },
+  noRows: {
+    textAlign: "center",
+    padding: 24,
+  },
+});

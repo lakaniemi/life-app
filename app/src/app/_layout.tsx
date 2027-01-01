@@ -66,6 +66,10 @@ const RootStack = () => {
             options={{ presentation: "card", animation: "slide_from_right" }}
           />
           <Stack.Screen
+            name="shopping-lists/[listId]/edit"
+            options={{ presentation: "card", animation: "slide_from_right" }}
+          />
+          <Stack.Screen
             name="shopping-lists/[listId]/finish"
             options={{
               presentation: "formSheet",
