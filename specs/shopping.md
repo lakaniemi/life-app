@@ -180,7 +180,7 @@ None.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen and finishing a list are, without the pencil and "Add items". The edit screen only adds and removes items by tapping, and changes their quantities and categories. The line that counts the items shows no messages yet, also not after moving an item to another category. Nothing in the app links to either screen yet. The API contract:
+The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen and finishing a list are, without the pencil and "Add items". The edit screen only adds and removes items by tapping, and changes their quantities and categories. The line that counts the items shows no messages yet. Nothing in the app links to either screen yet. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

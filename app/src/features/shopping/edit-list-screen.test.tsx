@@ -47,6 +47,8 @@ const bananas = shoppingListItemFixture({
   category: "produce",
 });
 
+const inStoreOrder = ["Bananas", "Apples", "Yoghurt", "Milk"];
+
 let items: ShoppingListItem[];
 let suggestions: ShoppingItemSuggestion[];
 let api: ReturnType<typeof mockApi>;
@@ -180,7 +182,6 @@ describe("tapping a row", () => {
   });
 
   test("keeps the rows in place, also once it's saved", async () => {
-    const inStoreOrder = ["Bananas", "Apples", "Yoghurt", "Milk"];
     await renderEditList();
     await findRow("Milk");
     expect(rowNames()).toEqual(inStoreOrder);
@@ -361,7 +362,6 @@ describe("changing a quantity", () => {
 });
 
 describe("changing a category", () => {
-  const inStoreOrder = ["Bananas", "Apples", "Yoghurt", "Milk"];
   const withBananasInFrozen = ["Apples", "Yoghurt", "Milk", "Bananas"];
 
   const longPressRow = async (name: string) =>
@@ -419,12 +419,14 @@ describe("changing a category", () => {
   test("isn't offered for a suggestion", async () => {
     await renderEditList();
     const row = await findRow("Milk");
-
-    await fireEvent(row, "longPress");
-
-    expect(screen.queryByRole("button", { name: "Frozen" })).toBeNull();
     // eslint-disable-next-line no-restricted-syntax -- no query finds an element by its actions
     expect(row.props.accessibilityActions).toBeUndefined();
+
+    await fireEvent(row, "longPress");
+    await pressRow("Milk");
+
+    expect(getRow("Milk")).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Frozen" })).toBeNull();
   });
 
   test("is undone when saving fails", async () => {

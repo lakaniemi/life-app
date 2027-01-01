@@ -84,8 +84,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  // Two columns: a third button doesn't fit on the row, and the two grow to
-  // fill it.
+  // Makes two columns, as a third button doesn't fit on the row.
   button: {
     flexBasis: "40%",
     flexGrow: 1,
