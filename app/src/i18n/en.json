@@ -160,7 +160,7 @@
     "title": "Shopping list",
     "unnamedList": "List · {{date}}",
     "itemWithQuantity": "{{quantity}}× {{name}}",
-    "tickFailed": "Couldn't save the change to the item.",
+    "changeFailed": "Couldn't save the change to the item.",
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "Nothing on the list",
     "notOpen": {

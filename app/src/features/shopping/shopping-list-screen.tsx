@@ -17,10 +17,10 @@ import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamily } from "@/features/families/active-family";
 import {
+  useChangeItem,
   useFinishAttempt,
   useFinishList,
   useOpenShoppingLists,
-  useTickItem,
   type ShoppingList,
   type ShoppingListItem,
 } from "@/features/shopping/api";
@@ -45,7 +45,7 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
   const router = useRouter();
   const { id: familyId } = useActiveFamily();
   const lists = useOpenShoppingLists(familyId);
-  const tickItem = useTickItem(familyId);
+  const changeItem = useChangeItem(familyId);
   // Not the query's isRefetching, which is also true for silent background
   // refetches.
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -117,10 +117,10 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
                   key={item.id}
                   item={item}
                   onPress={() => {
-                    tickItem.mutate({
+                    changeItem.mutate({
                       listId,
                       itemId: item.id,
-                      ticked: !item.ticked,
+                      changes: { ticked: !item.ticked },
                     });
                   }}
                 />

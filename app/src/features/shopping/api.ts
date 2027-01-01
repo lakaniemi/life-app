@@ -134,22 +134,26 @@ export const useRemoveItem = (familyId: string) => {
   });
 };
 
-type TickChange = { listId: string; itemId: string; ticked: boolean };
+type ChangedItem = {
+  listId: string;
+  itemId: string;
+  changes: Partial<Pick<ShoppingListItem, "ticked" | "quantity">>;
+};
 
-export const useTickItem = (familyId: string) => {
+export const useChangeItem = (familyId: string) => {
   const { t } = useTranslation();
 
   return useOptimisticMutation({
     queryKey: shoppingKeys.openLists(familyId),
-    mutationFn: ({ listId, itemId, ticked }: TickChange) =>
+    mutationFn: ({ listId, itemId, changes }: ChangedItem) =>
       apiFetch(
         `/families/${familyId}/shopping-lists/${listId}/items/${itemId}`,
         shoppingListItemEnvelopeSchema,
-        { method: "PATCH", body: { ticked } },
+        { method: "PATCH", body: changes },
       ),
-    applyChange: (current: ShoppingLists, { listId, itemId, ticked }) =>
-      updateShoppingListItem(current, listId, itemId, { ticked }),
-    failureMessage: t("shopping.tickFailed"),
+    applyChange: (current: ShoppingLists, { listId, itemId, changes }) =>
+      updateShoppingListItem(current, listId, itemId, changes),
+    failureMessage: t("shopping.changeFailed"),
   });
 };
 
