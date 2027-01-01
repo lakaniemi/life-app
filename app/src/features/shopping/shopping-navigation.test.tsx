@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
-import { ShoppingDashboardCard } from "@/features/shopping/dashboard-card";
+import { ShoppingHomeSection } from "@/features/shopping/home-section";
 import {
   familyFixture,
   shoppingItemSuggestionFixture,
@@ -104,13 +104,13 @@ describe("navigation of creating a list", () => {
       controlled(() => ({ shoppingList: shoppingListFixture() })),
     );
     api.on(addItem, controlled());
-    const app = await renderApp("/", { home: ShoppingDashboardCard });
-    await screen.findByRole("button", { name: /Create a new list/ });
+    const app = await renderApp("/", { home: ShoppingHomeSection });
+    await screen.findByRole("button", { name: /New list/ });
     // Cached data is always stale in tests, so the edit screen refetches the
     // lists when it opens. An answer now wouldn't have the new list.
     api.on(getLists, controlled());
 
-    await pressOnceShown(/Create a new list/);
+    await pressOnceShown(/New list/);
     expect(app.getPathname()).toBe("/shopping-lists/uuid-1/edit");
     await fireEvent.press(
       await screen.findByRole("checkbox", { name: "Milk" }),

@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
-import { ShoppingDashboardCard } from "@/features/shopping/dashboard-card";
+import { ShoppingHomeSection } from "@/features/shopping/home-section";
 import type * as Fixtures from "@/testing/fixtures";
 import {
   shoppingListFixture,
@@ -42,13 +42,10 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-const renderCard = () => renderScreen(<ShoppingDashboardCard />);
+const renderSection = () => renderScreen(<ShoppingHomeSection />);
 
-const queryCreateButton = () =>
-  screen.queryByRole("button", { name: /Create a new list/ });
-
-describe("ShoppingDashboardCard", () => {
-  test("shows every open list with its item count, and no way to create another", async () => {
+describe("ShoppingHomeSection", () => {
+  test("shows the open lists with their item counts, and offers a new one", async () => {
     api.on(getLists, () => ({
       shoppingLists: [
         shoppingListFixture({
@@ -62,40 +59,67 @@ describe("ShoppingDashboardCard", () => {
         shoppingListFixture({ id: "l1" }),
       ],
     }));
-    await renderCard();
+    await renderSection();
 
     expect(await screen.findByText("Cottage trip")).toBeOnTheScreen();
     expect(screen.getByText("2 items")).toBeOnTheScreen();
     expect(screen.getByText("List · 12 Oct")).toBeOnTheScreen();
     expect(screen.getByText("1 item")).toBeOnTheScreen();
-    expect(queryCreateButton()).toBeNull();
+    expect(screen.getByRole("button", { name: /New list/ })).toBeOnTheScreen();
+    expect(screen.queryByText(/Show all/)).toBeNull();
   });
 
-  test.each([
-    { button: "Open", pathname: "/shopping-lists/[listId]" },
-    { button: "Edit list", pathname: "/shopping-lists/[listId]/edit" },
-  ])("$button opens $pathname", async ({ button, pathname }) => {
-    await renderCard();
-    await screen.findByText("List · 12 Oct");
+  test("shows only the two newest of three lists, and a way to all of them", async () => {
+    api.on(getLists, () => ({
+      shoppingLists: [
+        shoppingListFixture({ id: "l3", name: "Newest" }),
+        shoppingListFixture({ id: "l2", name: "Second" }),
+        shoppingListFixture({ id: "l1", name: "Oldest" }),
+      ],
+    }));
+    await renderSection();
 
-    await press(button);
+    expect(await screen.findByText("Newest")).toBeOnTheScreen();
+    expect(screen.getByText("Second")).toBeOnTheScreen();
+    expect(screen.queryByText("Oldest")).toBeNull();
+
+    await press("Show all 3");
+
+    expect(mockRouter.push).toHaveBeenCalledWith("/shopping-lists");
+  });
+
+  test("opens a list when its row is pressed", async () => {
+    await renderSection();
+
+    await fireEvent.press(await screen.findByText("List · 12 Oct"));
 
     expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname,
+      pathname: "/shopping-lists/[listId]",
+      params: { listId: "l1" },
+    });
+  });
+
+  test("opens a list's edit screen from its pencil", async () => {
+    await renderSection();
+
+    await fireEvent.press(await screen.findByLabelText("Edit List · 12 Oct"));
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/shopping-lists/[listId]/edit",
       params: { listId: "l1" },
     });
   });
 
   test("shows loading until the lists load", async () => {
     api.on(getLists, never);
-    await renderCard();
+    await renderSection();
 
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
 
   test("says so when offline with nothing cached", async () => {
     onlineManager.setOnline(false);
-    await renderCard();
+    await renderSection();
 
     expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
   });
@@ -104,7 +128,7 @@ describe("ShoppingDashboardCard", () => {
     api.once(getLists, () => {
       throw new NetworkError("no response");
     });
-    await renderCard();
+    await renderSection();
     await screen.findByText(/Couldn't connect/);
 
     await press("Retry");
@@ -117,17 +141,17 @@ describe("creating a list", () => {
   test("is undone when it fails, and Retry creates the same list", async () => {
     api.on(getLists, () => ({ shoppingLists: [] }));
     api.on(createList, controlled());
-    await renderCard();
+    await renderSection();
 
     await fireEvent.press(
-      await screen.findByRole("button", { name: /Create a new list/ }),
+      await screen.findByRole("button", { name: /New list/ }),
     );
     expect(screen.getByText("0 items")).toBeOnTheScreen();
     await act(() => {
       api.nextPending(createList).fail();
     });
 
-    expect(queryCreateButton()).toBeOnTheScreen();
+    expect(screen.queryByText("0 items")).toBeNull();
     expect(screen.getByText("Couldn't create the list.")).toBeOnTheScreen();
 
     await press("Retry");

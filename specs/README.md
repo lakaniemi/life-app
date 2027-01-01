@@ -35,7 +35,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: quantities on the edit screen
    - [x] App: changing a category on the edit screen
    - [x] App: adding by typing, and what opens the edit screen from the list screen (the pencil, and "Add items" on an empty list)
-   - [x] App: the Home card, replacing the API health status. Makes the feature reachable
+   - [x] App: Home's greeting and its shopping lists, replacing the API health status, and the lists screen. Makes the feature reachable
    - [ ] App release
 2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
 

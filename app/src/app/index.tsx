@@ -1,23 +1,12 @@
 import { Stack } from "expo-router";
-import { useTranslation } from "react-i18next";
 
 import { HomeScreen } from "@/features/home/home-screen";
-import { AccountButton } from "@/features/session/account-button";
 
-const HomeRoute = () => {
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          title: t("home.title"),
-          headerRight: () => <AccountButton />,
-        }}
-      />
-      <HomeScreen />
-    </>
-  );
-};
+const HomeRoute = () => (
+  <>
+    <Stack.Screen options={{ headerShown: false }} />
+    <HomeScreen />
+  </>
+);
 
 export default HomeRoute;

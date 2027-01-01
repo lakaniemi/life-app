@@ -100,7 +100,12 @@
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {
-    "title": "Life App"
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "withName": "{{greeting}}, {{name}}"
+    }
   },
   "invite": {
     "title": "Invite a member",
@@ -158,12 +163,13 @@
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "The list currently has no items",
     "addItems": "Add items",
-    "card": {
-      "title": "Shopping",
+    "lists": {
+      "title": "Shopping lists",
+      "showAll": "Show all {{total}}",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
-      "open": "Open",
-      "createList": "Create a new list",
+      "edit": "Edit {{list}}",
+      "newList": "New list",
       "createFailed": "Couldn't create the list."
     },
     "notOpen": {

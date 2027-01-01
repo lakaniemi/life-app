@@ -113,7 +113,7 @@ export const useCreateList = (familyId: string) => {
       ),
     applyChange: (current: ShoppingLists, { id, createdAt }) =>
       addShoppingList(current, { id, name: null, createdAt, items: [] }),
-    failureMessage: t("shopping.card.createFailed"),
+    failureMessage: t("shopping.lists.createFailed"),
   });
 };
 

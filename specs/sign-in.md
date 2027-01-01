@@ -32,7 +32,7 @@ Covered by the tests in `app/src/features/session/` (the sign-in screen and hook
 ## UI
 
 - **Sign-in screen:** the app's name and "Sign in with Google". It offers Google's account sheet as soon as it opens, which signs a returning user in without a tap. Dismissing the sheet, having no Google account on the device or having no connection leaves the screen silently, with the button. After signing out, the sheet is offered again but no longer signs the user in by itself. While signing in, the button can't be pressed again. It shows progress while the app is waiting on its own requests, but not while Google's sheet or account picker is open, which shows its own.
-- **Sign out:** behind the avatar in the top app bar (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
+- **Sign out:** behind the avatar on Home (see [app-shell.md](app-shell.md)). It doesn't ask for confirmation: nothing is lost, and signing back in is one tap.
 
 ## Non-goals
 

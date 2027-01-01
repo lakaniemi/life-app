@@ -1,10 +1,12 @@
-import { screen } from "@testing-library/react-native";
+import { act, screen } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { HomeScreen } from "@/features/home/home-screen";
 import type * as Fixtures from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import type * as MockRelease from "@/testing/mock-release";
-import { mockRelease } from "@/testing/mock-release";
+import { mockNoRelease, mockRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
 import { renderScreen } from "@/testing/render-screen";
 
@@ -20,17 +22,71 @@ jest.mock("@/features/families/active-family", () => ({
     jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
 }));
 
+let api: ReturnType<typeof mockApi>;
+
+beforeEach(() => {
+  mockNoRelease();
+  api = mockApi({
+    "GET /me": () => ({ user: userFixture({ name: "Ellen Ripley" }) }),
+    "GET /families/f1/shopping-lists?completed=false": never,
+  });
+});
+
+const setHour = (hour: number) =>
+  jest.spyOn(Date.prototype, "getHours").mockReturnValue(hour);
+
 describe("HomeScreen", () => {
-  test("shows the update banner and the shopping card, also while the card loads", async () => {
+  test("shows the update banner and the shopping section, also while the lists load", async () => {
     mockRelease(6);
-    mockApi({ "GET /families/f1/shopping-lists?completed=false": never });
 
     await renderScreen(<HomeScreen />);
 
     expect(
       await screen.findByText(/A new version is available/),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Shopping")).toBeOnTheScreen();
+    expect(screen.getByText("Shopping lists")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  });
+
+  test.each([
+    { hour: 4, greeting: "Good evening, Ellen" },
+    { hour: 5, greeting: "Good morning, Ellen" },
+    { hour: 12, greeting: "Good afternoon, Ellen" },
+    { hour: 18, greeting: "Good evening, Ellen" },
+  ])("greets with $greeting at $hour", async ({ hour, greeting }) => {
+    setHour(hour);
+
+    await renderScreen(<HomeScreen />);
+
+    expect(await screen.findByText(greeting)).toBeOnTheScreen();
+  });
+
+  test("greets without a name until the user has loaded", async () => {
+    setHour(8);
+    api.on("GET /me", never);
+
+    await renderScreen(<HomeScreen />);
+
+    expect(screen.getByText("Good morning")).toBeOnTheScreen();
+  });
+
+  test("updates the greeting when the app returns to the foreground", async () => {
+    let changeAppState: (state: AppStateStatus) => void = () => {};
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_, listener) => {
+        changeAppState = listener;
+        return { remove: jest.fn() };
+      });
+    setHour(20);
+    await renderScreen(<HomeScreen />);
+    await screen.findByText("Good evening, Ellen");
+
+    setHour(8);
+    await act(() => {
+      changeAppState("active");
+    });
+
+    expect(screen.getByText("Good morning, Ellen")).toBeOnTheScreen();
   });
 });

@@ -1,21 +1,41 @@
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { useTheme } from "react-native-paper";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UpdateBanner } from "@/features/app-update/update-banner";
-import { ShoppingDashboardCard } from "@/features/shopping/dashboard-card";
+import { HomeHeader } from "@/features/home/home-header";
+import { ShoppingHomeSection } from "@/features/shopping/home-section";
 import { Screen } from "@/ui/screen";
 
-export const HomeScreen = () => (
-  <Screen>
-    <UpdateBanner />
-    <ScrollView contentContainerStyle={styles.cards}>
-      <ShoppingDashboardCard />
-    </ScrollView>
-  </Screen>
-);
+// Home has no native header, so it keeps clear of the status bar itself.
+export const HomeScreen = () => {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      style={[
+        styles.home,
+        { backgroundColor: colors.background, paddingTop: insets.top },
+      ]}
+    >
+      <Screen>
+        <UpdateBanner />
+        <ScrollView contentContainerStyle={styles.content}>
+          <HomeHeader />
+          <ShoppingHomeSection />
+        </ScrollView>
+      </Screen>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-  cards: {
-    padding: 16,
-    gap: 16,
+  home: {
+    flex: 1,
+  },
+  content: {
+    paddingVertical: 16,
+    gap: 24,
   },
 });
