@@ -32,6 +32,10 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 const setHour = (hour: number) =>
   jest.spyOn(Date.prototype, "getHours").mockReturnValue(hour);
 
