@@ -154,11 +154,14 @@ describe("ShoppingListScreen", () => {
     expect(await findItem("Milk")).toBeOnTheScreen();
   });
 
-  test("says when the list is empty", async () => {
+  test("shows the list's name also when it's empty, and says so", async () => {
     items = [];
     await renderList();
 
-    expect(await screen.findByText("Nothing on the list")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("The list currently has no items"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("List · 12 Oct")).toBeOnTheScreen();
   });
 
   test("says when the list isn't among the open ones", async () => {
@@ -251,7 +254,7 @@ describe("finishing a list", () => {
   test("isn't offered on an empty list", async () => {
     items = [];
     await renderList();
-    await screen.findByText(/Nothing on/);
+    await screen.findByText(/no items/);
 
     expect(
       screen.queryByRole("button", { name: /Finish shopping/ }),

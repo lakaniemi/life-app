@@ -162,7 +162,7 @@
     "itemWithQuantity": "{{quantity}}× {{name}}",
     "changeFailed": "Couldn't save the change to the item.",
     "progress": "{{ticked}} of {{total}} ticked",
-    "empty": "Nothing on the list",
+    "empty": "The list currently has no items",
     "addItems": "Add items",
     "notOpen": {
       "title": "List not found",

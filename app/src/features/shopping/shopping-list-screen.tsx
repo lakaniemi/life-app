@@ -108,7 +108,8 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
       {list.items.length === 0 ? (
         <EmptyState
           icon="cart-outline"
-          title={t("shopping.empty")}
+          title={listTitle(list)}
+          description={t("shopping.empty")}
           action={{
             label: t("shopping.addItems"),
             onPress: () => {
