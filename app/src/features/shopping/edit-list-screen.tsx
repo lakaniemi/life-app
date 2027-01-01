@@ -8,11 +8,13 @@ import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamily } from "@/features/families/active-family";
 import {
   useAddItem,
+  useChangeItem,
   useOpenShoppingLists,
   useRemoveItem,
   useShoppingItemSuggestions,
   type ShoppingItemSuggestion,
   type ShoppingList,
+  type ShoppingListItem,
 } from "@/features/shopping/api";
 import { groupByCategory } from "@/features/shopping/categories";
 import { CategoryCard } from "@/features/shopping/category-card";
@@ -79,10 +81,11 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { id: familyId } = useActiveFamily();
-  // Only `mutate`, which stays the same between renders, and so `toggle` does
-  // too. Otherwise every tap would render every row again.
+  // Only `mutate`, which stays the same between renders, and so do the handlers
+  // below. Otherwise every tap would render every row again.
   const { mutate: addItem } = useAddItem(familyId);
   const { mutate: removeItem } = useRemoveItem(familyId);
+  const { mutate: changeItem } = useChangeItem(familyId);
   const rows = editRows(list.items, suggestions);
 
   const toggle = ({ name, category, item }: EditRow) => {
@@ -94,6 +97,10 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
         item: { id: randomUUID(), name, category, quantity: 1, ticked: false },
       });
     }
+  };
+
+  const changeQuantity = (item: ShoppingListItem, quantity: number) => {
+    changeItem({ listId: list.id, itemId: item.id, changes: { quantity } });
   };
 
   return (
@@ -120,6 +127,7 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
                 key={row.name.toLowerCase()}
                 row={row}
                 onPress={toggle}
+                onQuantityChange={changeQuantity}
               />
             ))}
           </CategoryCard>

@@ -160,7 +160,7 @@
     "title": "Shopping list",
     "unnamedList": "List · {{date}}",
     "itemWithQuantity": "{{quantity}}× {{name}}",
-    "tickFailed": "Couldn't save the change to the item.",
+    "changeFailed": "Couldn't save the change to the item.",
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "Nothing on the list",
     "notOpen": {
@@ -171,6 +171,9 @@
     "edit": {
       "title": "Edit list",
       "count": "{{total}} on the list",
+      "quantity": "Quantity {{quantity}}",
+      "increaseQuantity": "Increase quantity of {{name}}",
+      "decreaseQuantity": "Decrease quantity of {{name}}",
       "noRows": {
         "title": "Start typing to add items",
         "description": "On your next lists, you'll find them here as suggestions."
