@@ -69,13 +69,16 @@ jest.mock(
 
 // Reanimated needs its native code as soon as it's imported, and so does its
 // own mock (4.7). Add a component here when the app starts animating it.
-jest.mock("react-native-reanimated", () => ({
+const mockReanimated = () => ({
   __esModule: true,
   default: {
     View: jest.requireActual<typeof import("react-native")>("react-native")
       .View,
   },
-}));
+});
+jest.mock("react-native-reanimated", () => mockReanimated());
+// Expo Router's testing library replaces the mock above with this one.
+jest.mock("react-native-reanimated/mock", () => mockReanimated());
 
 // Screen tests render a screen on its own, outside a route tree, where
 // useIsFocused (used by useApiQuery) would throw. A test of focus behavior

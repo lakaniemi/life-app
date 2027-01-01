@@ -46,8 +46,9 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
 - **A new name needs a category before it's added.** The first row is then a button, **Add "soy sauce"**, which does the same as Enter: the rows are replaced with "Choose a category to add "soy sauce"" and a button for each category. None is preselected. Choosing one adds the item and clears the field. Cancel, Back and editing the text return to the rows and keep the text. Leaving the screen adds nothing.
 - **Changing the category** of an item on the list takes a long press, which opens a dialog with the same buttons. It's hidden on purpose, because it's rare, but without it a wrong category would keep coming back with the suggestions. Screen readers offer it as an action with a name.
   - Only an item on the list has a category to change, because a suggestion isn't stored. Removing the item again loses the change. That's accepted.
-- **The line below the field** counts the items on the list. For three seconds, a message such as "Added 2× Milk" replaces it when the rows can't show what happened: after Enter, after tapping a match while filtering, and after moving an item to another category.
+- **The line below the field** counts the items on the list. For three seconds, a message with a check, such as "✓ Added 2× Milk", replaces it when the rows can't show what happened: after Enter, after tapping a match while filtering, and after moving an item to another category.
 - Every change is saved without confirming, also when leaving the screen.
+- **Known issue:** removing an item that was typed as a new name makes its row disappear, instead of leaving it there to tap again. It isn't among the suggestions, which are loaded when the screen opens. After a stray tap, the name has to be typed and its category chosen again. It's left as it is for now.
 - A ticked item is still on the list, so it shows as added here too.
 
 ### Shopping
@@ -124,7 +125,7 @@ API:
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
-App. Showing, ticking and finishing a list, adding and removing items by tapping, and changing their quantities and categories, are covered by the tests in `app/src/features/shopping/`. The rest isn't built yet:
+App. Covered by the tests in `app/src/features/shopping/`, except the first one, about Home, which isn't built yet, and that the field keeps the focus, which is native behavior:
 
 - With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
@@ -144,7 +145,7 @@ App. Showing, ticking and finishing a list, adding and removing items by tapping
   - With no list open, the card has only "Create a new list", which goes straight to the new list's edit screen.
   - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
 - **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping" as a button below the last item, where a trip usually ends. Categories without items are hidden, and within a category the items are in the order they were added.
-  - An empty list says "Nothing on the list", with no explanation, and offers **Add items**, which opens the edit screen. The button comes with that screen.
+  - An empty list shows its name and "The list currently has no items", and offers **Add items**, which opens the edit screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
   - Finish shopping is there even when nothing is ticked, because a button that appears only after the first tick is confusing. An empty list doesn't have it.
 - **Edit screen:** as under [Editing a list](#editing-a-list). Items are full-width rows rather than chips, because the quantity stepper needs the space.
@@ -180,7 +181,7 @@ None.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen and finishing a list are, without the pencil and "Add items". The edit screen only adds and removes items by tapping, and changes their quantities and categories. The line that counts the items shows no messages yet. Nothing in the app links to either screen yet. The API contract:
+The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen, finishing a list and the edit screen are. The Home card isn't, so nothing in the app links to them yet. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

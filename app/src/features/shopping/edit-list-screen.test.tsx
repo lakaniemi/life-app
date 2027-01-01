@@ -54,6 +54,9 @@ let suggestions: ShoppingItemSuggestion[];
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
+  // Paper shows the field's placeholder after 50 ms. On a real timer, that can
+  // happen in the middle of a slow test, outside act, which fails the test.
+  jest.useFakeTimers();
   mockUuidCount = 0;
   items = [bananas];
   suggestions = [
@@ -82,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   onlineManager.setOnline(true);
 });
 
@@ -255,14 +259,6 @@ describe("changing a quantity", () => {
   const increase = "Increase quantity of Bananas";
   const decrease = "Decrease quantity of Bananas";
 
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
   const renderWithBananas = async (quantity = 1) => {
     items = [{ ...bananas, quantity }];
     const result = await renderEditList();
@@ -385,6 +381,7 @@ describe("changing a category", () => {
 
     await expectDialogClosed();
     expect(rowNames()).toEqual(withBananasInFrozen);
+    expect(screen.getByText("Moved Bananas to Frozen")).toBeOnTheScreen();
     expect(api.requests(changeBananas)).toEqual([
       { body: { category: "frozen" } },
     ]);
@@ -442,5 +439,173 @@ describe("changing a category", () => {
 
     expect(rowNames()).toEqual(inStoreOrder);
     expect(screen.getByText(/Couldn't save the change/)).toBeOnTheScreen();
+  });
+});
+
+describe("typing", () => {
+  const field = () => screen.getByLabelText("Add an item…");
+
+  const type = async (text: string) => {
+    await findRow("Bananas");
+    await fireEvent.changeText(field(), text);
+  };
+
+  // Not the whole name, which also has the icon's character.
+  const addButton = () =>
+    screen.getByRole("button", { name: /Add “(2× )?Soy sauce”/ });
+
+  const pressEnter = () => fireEvent(field(), "submitEditing");
+
+  const typeAndEnter = async (text: string) => {
+    await type(text);
+    await pressEnter();
+  };
+
+  test("filters the rows by name, and Clear shows them all again", async () => {
+    await renderEditList();
+    await type("2 AN");
+    expect(rowNames()).toEqual(["Bananas"]);
+
+    await press("Clear");
+
+    expect(rowNames()).toEqual(inStoreOrder);
+  });
+
+  test("gives a tapped match the number in front", async () => {
+    await renderEditList();
+    await type("2 mi");
+    await pressRow("Milk");
+
+    expect(api.requests(addItem)).toEqual([
+      {
+        body: { id: "uuid-1", name: "Milk", category: "dairy", quantity: 2 },
+      },
+    ]);
+    expect(screen.getByText("Added 2× Milk")).toBeOnTheScreen();
+    expect(field()).toHaveDisplayValue("");
+  });
+
+  test("removes a tapped match that's on the list", async () => {
+    await renderEditList();
+    await type("ban");
+    await pressRow("Bananas");
+
+    expect(api.requests(removeBananas)).toHaveLength(1);
+    expect(screen.getByText("Removed Bananas")).toBeOnTheScreen();
+    expect(field()).toHaveDisplayValue("");
+  });
+
+  test("adds a known name on Enter, with its own spelling and category", async () => {
+    await renderEditList();
+    await typeAndEnter("apples");
+
+    expect(api.requests(addItem)).toEqual([
+      {
+        body: {
+          id: "uuid-1",
+          name: "Apples",
+          category: "produce",
+          quantity: 1,
+        },
+      },
+    ]);
+    expect(screen.getByText("Added Apples")).toBeOnTheScreen();
+    expect(field()).toHaveDisplayValue("");
+  });
+
+  test.each(["Enter", "a tap"])(
+    "changes the quantity of an item on the list with %s",
+    async (how) => {
+      await renderEditList();
+      await type("3 bananas");
+      await (how === "Enter" ? pressEnter() : pressRow("Bananas"));
+
+      expect(api.requests(changeBananas)).toEqual([{ body: { quantity: 3 } }]);
+      expect(screen.getByText("Changed to 3× Bananas")).toBeOnTheScreen();
+    },
+  );
+
+  test("says when the item is already on the list, and sends nothing", async () => {
+    await renderEditList();
+    await typeAndEnter("bananas");
+
+    expect(
+      screen.getByText("Bananas is already on the list"),
+    ).toBeOnTheScreen();
+    expect(api.requests(changeBananas)).toHaveLength(0);
+    expect(api.requests(addItem)).toHaveLength(0);
+  });
+
+  test("does nothing on Enter without text", async () => {
+    await renderEditList();
+    await typeAndEnter("  ");
+
+    expect(rowNames()).toEqual(inStoreOrder);
+    expect(screen.getByText("1 on the list")).toBeOnTheScreen();
+    expect(screen.queryByText(/Choose a category/)).toBeNull();
+  });
+
+  test("shows the count again after the message", async () => {
+    await renderEditList();
+    await typeAndEnter("milk");
+    expect(screen.queryByText("2 on the list")).toBeNull();
+
+    await act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+
+    expect(screen.getByText("2 on the list")).toBeOnTheScreen();
+  });
+
+  describe("a new name", () => {
+    test.each(["Enter", "the Add button"])(
+      "is added with %s once its category is chosen",
+      async (how) => {
+        await renderEditList();
+        await type("2 Soy sauce");
+        await (how === "Enter" ? pressEnter() : fireEvent.press(addButton()));
+
+        expect(
+          screen.getByText("Choose a category to add “2× Soy sauce”"),
+        ).toBeOnTheScreen();
+        expect(api.requests(addItem)).toHaveLength(0);
+
+        await press("Sauces, spices & oils");
+
+        expect(api.requests(addItem)).toEqual([
+          {
+            body: {
+              id: "uuid-1",
+              name: "Soy sauce",
+              category: "condiments",
+              quantity: 2,
+            },
+          },
+        ]);
+        expect(getRow("Soy sauce")).toBeChecked();
+        expect(screen.getByText("Added 2× Soy sauce")).toBeOnTheScreen();
+        expect(field()).toHaveDisplayValue("");
+      },
+    );
+
+    test("isn't added when cancelled, and the text stays", async () => {
+      await renderEditList();
+      await typeAndEnter("Soy sauce");
+      await press("Cancel");
+
+      expect(screen.queryByText(/Choose a category/)).toBeNull();
+      expect(addButton()).toBeOnTheScreen();
+      expect(field()).toHaveDisplayValue("Soy sauce");
+      expect(api.requests(addItem)).toHaveLength(0);
+    });
+
+    test("needs Enter again after the text is edited", async () => {
+      await renderEditList();
+      await typeAndEnter("Soy");
+      await fireEvent.changeText(field(), "Soy sauce");
+
+      expect(screen.queryByText(/Choose a category/)).toBeNull();
+      expect(addButton()).toBeOnTheScreen();
+    });
   });
 });
