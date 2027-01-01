@@ -163,6 +163,7 @@
     "changeFailed": "Couldn't save the change to the item.",
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "Nothing on the list",
+    "addItems": "Add items",
     "notOpen": {
       "title": "List not found",
       "description": "This list doesn't exist or has already been completed.",

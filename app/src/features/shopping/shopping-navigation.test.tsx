@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import { act, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import {
   familyFixture,
+  shoppingItemSuggestionFixture,
   shoppingListFixture,
   shoppingListItemFixture,
 } from "@/testing/fixtures";
@@ -86,6 +87,41 @@ describe("navigation of a shopping list", () => {
     expect(app.getPathname()).toBe("/");
     expect(router.canGoBack()).toBe(false);
   });
+});
+
+describe("navigation of editing a list", () => {
+  test.each([
+    { button: "Edit list", items: [shoppingListItemFixture()] },
+    { button: "Add items", items: [] },
+  ])(
+    "opens from $button, and Back returns to the list with what was added",
+    async ({ button, items }) => {
+      api.on(getLists, () => ({
+        shoppingLists: [shoppingListFixture({ items })],
+      }));
+      api.on("GET /families/f1/shopping-item-suggestions", () => ({
+        shoppingItemSuggestions: [
+          shoppingItemSuggestionFixture({ name: "Yoghurt" }),
+        ],
+      }));
+      api.on("POST /families/f1/shopping-lists/l1/items", controlled());
+      const app = await renderApp("/shopping-lists/l1");
+
+      await pressOnceShown(button);
+      expect(app.getPathname()).toBe("/shopping-lists/l1/edit");
+      await fireEvent.press(
+        await screen.findByRole("checkbox", { name: "Yoghurt" }),
+      );
+      await act(() => {
+        router.back();
+      });
+
+      expect(app.getPathname()).toBe("/shopping-lists/l1");
+      expect(
+        screen.getByRole("checkbox", { name: "Yoghurt" }),
+      ).not.toBeChecked();
+    },
+  );
 });
 
 describe("navigation of finishing a list", () => {
