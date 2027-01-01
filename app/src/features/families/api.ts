@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { apiFetch } from "@/api/client";
-import { isNotFoundError } from "@/api/errors";
+import { deleteIgnoringNotFound } from "@/api/delete-ignoring-not-found";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 
@@ -170,18 +170,6 @@ export const useAcceptInvite = () => {
     onSuccess: (_, { family }) =>
       addToFamiliesList(queryClient, { ...family, role: "member" }),
   });
-};
-
-// For a repeated delete: a 404 means an earlier attempt succeeded and only its
-// answer was lost.
-const deleteIgnoringNotFound = async (path: string) => {
-  try {
-    await apiFetch(path, z.void(), { method: "DELETE" });
-  } catch (error) {
-    if (!isNotFoundError(error)) {
-      throw error;
-    }
-  }
 };
 
 // Not optimistic, like creating: it decides which screens the user can reach.
