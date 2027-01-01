@@ -79,15 +79,17 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { id: familyId } = useActiveFamily();
-  const addItem = useAddItem(familyId);
-  const removeItem = useRemoveItem(familyId);
+  // Only `mutate`, which stays the same between renders, and so `toggle` does
+  // too. Otherwise every tap would render every row again.
+  const { mutate: addItem } = useAddItem(familyId);
+  const { mutate: removeItem } = useRemoveItem(familyId);
   const rows = editRows(list.items, suggestions);
 
   const toggle = ({ name, category, item }: EditRow) => {
     if (item) {
-      removeItem.mutate({ listId: list.id, itemId: item.id });
+      removeItem({ listId: list.id, itemId: item.id });
     } else {
-      addItem.mutate({
+      addItem({
         listId: list.id,
         item: { id: randomUUID(), name, category, quantity: 1, ticked: false },
       });
@@ -116,11 +118,8 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
               <EditItemRow
                 // Not the item's id, which a row has only while it's on the list.
                 key={row.name.toLowerCase()}
-                name={row.name}
-                isOnList={row.item !== undefined}
-                onPress={() => {
-                  toggle(row);
-                }}
+                row={row}
+                onPress={toggle}
               />
             ))}
           </CategoryCard>
