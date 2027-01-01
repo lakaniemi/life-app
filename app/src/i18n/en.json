@@ -168,6 +168,13 @@
       "description": "This list doesn't exist or has already been completed.",
       "goHome": "Go to Home"
     },
+    "edit": {
+      "title": "Edit list",
+      "count": "{{total}} on the list",
+      "noRows": "The items you add will show up here the next time.",
+      "addFailed": "Couldn't add the item.",
+      "removeFailed": "Couldn't remove the item."
+    },
     "finish": {
       "button": "Finish shopping",
       "question": "Still need these?",
