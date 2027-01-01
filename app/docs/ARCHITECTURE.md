@@ -34,7 +34,7 @@ Where it describes something that isn't built yet, it says so; what's built next
   - The confirm, notice and name dialogs still use `Portal`, and are to be moved. It renders its children at `PaperProvider`, outside the query provider and the navigator, so queries in them throw.
 - **A bottom sheet is a route with `presentation: "formSheet"`**, which is Android's own sheet, with its slide and swipe. Chosen over Paper's `Modal` and `Dialog` after trying all three with a short and a long list.
   - **A sheet only asks.** It closes as soon as it's answered, and the screen below does the waiting and shows a failure. Android always lets the user swipe a sheet away or tap outside it: `react-native-screens` ignores `preventNativeDismiss` there. The screen below follows a mutation that the sheet started through its `mutationKey` (`useMutationState`), because the sheet's own state goes away with it.
-- **Home is a dashboard of cards.** Each feature provides its own card (for shopping, say, `features/shopping/dashboard-card.tsx`), which fetches its own data; Home only arranges them. Cards can be family-scoped or personal. No feature has a card yet: shopping's will be the first.
+- **Home is a dashboard of cards.** Each feature provides its own card (for shopping, `features/shopping/dashboard-card.tsx`), which fetches its own data; Home only arranges them. Cards can be family-scoped or personal.
 - **Tabs are deferred** until there are at least three real destinations, the minimum for an M3 navigation bar. Until then, features are pushed onto the stack from their Home card. Because route files are thin (see [Code organization](#6-code-organization)), moving a feature into a tab, or under a broader domain tab, means moving route files, not refactoring the feature.
 - **Deep links** use `lifeapp://` (e.g. `lifeapp://join?token=…`). Https App Links need a verified domain and are deferred; switching is cheap because invites expire after 24 hours, so no old link survives the change.
   - **A link opened while signed out is opened again after sign-in.** The sign-in guard redirects and drops it, and Expo Router has nothing built in to bring it back, so the app remembers it and navigates once the user has signed in. An invited user is typically new, so without this most invites would end in family setup, offering to create a family instead. It's kept in memory only: if Android kills the app during sign-in, the user opens the link again.
@@ -100,9 +100,9 @@ src/
   features/
     session/        # SessionProvider, sign-in screen, account panel, sign-out cleanup
     families/       # the active family, family setup, the family screen, invites, api.ts
-    home/           # the dashboard, composing features' cards once there are any
+    home/           # the dashboard, composing features' cards
     app-update/     # the check for a newer release, its banner, the Install update screen
-    shopping/       # the list screen, finishing a list and the edit screen. Planned: dashboard-card.tsx
+    shopping/       # Home's shopping card, the list screen, finishing a list and the edit screen
   api/              # fetch wrapper, ApiError, QueryClient setup and persistence
   ui/               # Paper theme, shared components (Screen, EmptyState, ErrorState, UserAvatar, snackbar host)
   i18n/             # i18next setup and the copy (en.json)

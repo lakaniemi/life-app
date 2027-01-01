@@ -164,6 +164,14 @@
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "The list currently has no items",
     "addItems": "Add items",
+    "card": {
+      "title": "Shopping",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "open": "Open",
+      "createList": "Create a new list",
+      "createFailed": "Couldn't create the list."
+    },
     "notOpen": {
       "title": "List not found",
       "description": "This list doesn't exist or has already been completed.",

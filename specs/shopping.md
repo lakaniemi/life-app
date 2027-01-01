@@ -125,7 +125,7 @@ API:
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
-App. Covered by the tests in `app/src/features/shopping/`, except the first one, about Home, which isn't built yet, and that the field keeps the focus, which is native behavior:
+App. Covered by the tests in `app/src/features/shopping/`, except that the field keeps the focus, which is native behavior:
 
 - With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
@@ -181,7 +181,7 @@ None.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen, finishing a list and the edit screen are. The Home card isn't, so nothing in the app links to them yet. The API contract:
+The first iteration is built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

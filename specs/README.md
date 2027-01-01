@@ -13,7 +13,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Sign-in | [sign-in.md](sign-in.md) | built |
 | Families, members and invites | [families.md](families.md) | built |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
-| Shopping | [shopping.md](shopping.md) | in progress: the API of the first iteration, and the app's list and edit screens and finishing a list, built; the Home card, which makes them reachable, not |
+| Shopping | [shopping.md](shopping.md) | in progress: the first iteration built, but not released yet |
 
 Unrefined ideas go in [ideas.md](ideas.md).
 
@@ -35,7 +35,7 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: quantities on the edit screen
    - [x] App: changing a category on the edit screen
    - [x] App: adding by typing, and what opens the edit screen from the list screen (the pencil, and "Add items" on an empty list)
-   - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
+   - [x] App: the Home card, replacing the API health status. Makes the feature reachable
    - [ ] App release
 2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
 

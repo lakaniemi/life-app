@@ -1,5 +1,15 @@
-import type { ShoppingListItem, ShoppingLists } from "@/features/shopping/api";
+import type {
+  ShoppingList,
+  ShoppingListItem,
+  ShoppingLists,
+} from "@/features/shopping/api";
 import { isSameName } from "@/features/shopping/items";
+
+// First, because the API returns the newest list first.
+export const addShoppingList = (
+  { shoppingLists }: ShoppingLists,
+  newList: ShoppingList,
+): ShoppingLists => ({ shoppingLists: [newList, ...shoppingLists] });
 
 const updateItems = (
   { shoppingLists }: ShoppingLists,

@@ -5,6 +5,7 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
+import type { ReactElement } from "react";
 import { Linking, Text } from "react-native";
 
 import RootLayout from "@/app/_layout";
@@ -45,11 +46,19 @@ export const resetApp = () => {
 // Throws if it's ever rendered without a family.
 const HomeProbe = () => <Text>Home of {useActiveFamily().name}</Text>;
 
-export const renderApp = (initialUrl: string) =>
+type RenderAppOptions = {
+  // For a test that starts from something on Home, such as a feature's card.
+  home?: () => ReactElement;
+};
+
+export const renderApp = (
+  initialUrl: string,
+  { home = HomeProbe }: RenderAppOptions = {},
+) =>
   renderRouter(
     {
       _layout: RootLayout,
-      index: HomeProbe,
+      index: home,
       "family-setup": () => <Text>Family setup</Text>,
       "create-family": CreateFamilyRoute,
       join: JoinRoute,

@@ -13,6 +13,7 @@ import { deleteIgnoringNotFound } from "@/api/delete-ignoring-not-found";
 import { useApiQuery } from "@/api/use-api-query";
 import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 import {
+  addShoppingList,
   addShoppingListItem,
   removeShoppingListItem,
   updateShoppingListItem,
@@ -94,6 +95,27 @@ export const useShoppingItemSuggestions = (familyId: string) =>
         { signal },
       ),
   });
+
+// The creation date only shows until the lists are fetched again. The API sets
+// its own.
+type CreatedList = Pick<ShoppingList, "id" | "createdAt">;
+
+export const useCreateList = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: shoppingKeys.openLists(familyId),
+    mutationFn: ({ id }: CreatedList) =>
+      apiFetch(
+        `/families/${familyId}/shopping-lists`,
+        shoppingListEnvelopeSchema,
+        { method: "POST", body: { id, kind: "groceries" } },
+      ),
+    applyChange: (current: ShoppingLists, { id, createdAt }) =>
+      addShoppingList(current, { id, name: null, createdAt, items: [] }),
+    failureMessage: t("shopping.card.createFailed"),
+  });
+};
 
 type AddedItem = { listId: string; item: ShoppingListItem };
 
