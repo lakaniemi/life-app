@@ -19,6 +19,7 @@ import { EditItemRow } from "@/features/shopping/edit-item-row";
 import { editRows, type EditRow } from "@/features/shopping/edit-rows";
 import { groupByCategory } from "@/features/shopping/group-by-category";
 import { ListNotOpen } from "@/features/shopping/list-not-open";
+import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
 import { Screen } from "@/ui/screen";
@@ -103,7 +104,11 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
       </Text>
       <ScrollView contentContainerStyle={styles.content}>
         {rows.length === 0 && (
-          <Text style={styles.noRows}>{t("shopping.edit.noRows")}</Text>
+          <EmptyState
+            icon="cart-outline"
+            title={t("shopping.edit.noRows.title")}
+            description={t("shopping.edit.noRows.description")}
+          />
         )}
         {groupByCategory(rows).map(({ category, items }) => (
           <CategoryCard key={category} category={category}>
@@ -130,13 +135,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 8,
   },
+  // Lets the empty state fill the screen.
   content: {
+    flexGrow: 1,
     paddingHorizontal: 16,
     paddingBottom: 16,
     gap: 16,
-  },
-  noRows: {
-    textAlign: "center",
-    padding: 24,
   },
 });

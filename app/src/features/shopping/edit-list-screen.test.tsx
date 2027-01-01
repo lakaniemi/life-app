@@ -63,7 +63,7 @@ beforeEach(() => {
     [getLists]: () => ({ shoppingLists: [shoppingListFixture({ items })] }),
     [getSuggestions]: () => ({ shoppingItemSuggestions: suggestions }),
     [addItem]: controlled(({ body }) => {
-      const added = { ...(body as ShoppingListItem), ticked: false };
+      const added = shoppingListItemFixture(body as Partial<ShoppingListItem>);
       items = [...items, added];
       return { shoppingListItem: added };
     }),
@@ -87,9 +87,9 @@ const pressRow = async (name: string) => fireEvent.press(await findRow(name));
 
 const rowNames = () =>
   screen
-    .getAllByText(/^(Apples|Bananas|Milk|Yoghurt)$/)
+    .getAllByRole("checkbox")
     // eslint-disable-next-line no-restricted-syntax -- no query returns the names in order
-    .map((text) => text.props.children as string);
+    .map((checkbox) => checkbox.props.accessibilityLabel as string);
 
 describe("EditListScreen", () => {
   test("shows loading until the suggestions are there too", async () => {
@@ -213,6 +213,20 @@ describe("tapping a row", () => {
     expect(getRow("Milk")).toBeChecked();
     const [first, second] = api.requests(addItem);
     expect(second).toEqual(first);
+  });
+
+  test("counts an item once when it's added again before Retry", async () => {
+    await renderEditList();
+    await pressRow("Milk");
+    await act(() => {
+      api.nextPending(addItem).fail();
+    });
+
+    await pressRow("Milk");
+    await press("Retry");
+
+    expect(getRow("Milk")).toBeChecked();
+    expect(screen.getByText("2 on the list")).toBeOnTheScreen();
   });
 
   test("shows no error when the item to remove is already gone", async () => {

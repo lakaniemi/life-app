@@ -135,7 +135,7 @@ Shared components in `ui/`, used the same way on every screen:
   | `400 invalid_body` from a form | Inline errors per field, from `fields`. Agreed but not built: `ApiError` carries `fields`, and no screen reads them yet, because every form so far has one field and shows the message for the `code`. To be built with the first form that has more than one field |
   | 401, or removed from the family | Handled centrally ([Session lifecycle](#5-session-lifecycle)) |
 
-- **No success toasts:** with optimistic updates, the change itself is the feedback. The exception is adding by typing on shopping's edit screen (planned), where the changed row can be filtered out or off screen. A line that's always there says what happened, so nothing pops up over the rows.
+- **No success toasts:** with optimistic updates, the change itself is the feedback. The exception (planned) is on shopping's edit screen, where the changed row can be filtered out or off screen. A line that's always there says what happened, so nothing pops up over the rows.
 - **One global snackbar host with a queue:** a small provider plus `useSnackbar()`, because Paper's `Snackbar` is only a component.
 - **Each screen handles its states explicitly** with these components (`if (isPending) … if (isError) …`). No generic `QueryBoundary` wrapper; a few more lines, but visible and easy to vary.
 - **Destructive actions** confirm or offer Undo as [app-shell.md](../../specs/app-shell.md#rules) says. With client-generated ids, undoing a delete re-creates the item with the same id.
