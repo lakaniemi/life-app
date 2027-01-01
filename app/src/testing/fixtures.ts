@@ -1,5 +1,4 @@
 import type { Family, Member } from "@/features/families/api";
-import type { Health } from "@/features/home/api";
 import type { useCurrentUser } from "@/features/session/api";
 import type {
   ShoppingItemSuggestion,
@@ -59,12 +58,5 @@ export const shoppingItemSuggestionFixture = (
 ): ShoppingItemSuggestion => ({
   name: "Milk",
   category: "dairy",
-  ...overrides,
-});
-
-export const healthFixture = (overrides: Partial<Health> = {}): Health => ({
-  status: "ok",
-  database: "ok",
-  version: "0123456789abcdef",
   ...overrides,
 });

@@ -100,13 +100,7 @@
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {
-    "title": "Life App",
-    "apiStatus": {
-      "ok": "The API is up.",
-      "degraded": "The API is up, but its database isn't.",
-      "unknown": "The API answered with an unknown status."
-    },
-    "apiVersion": "API version {{version}}"
+    "title": "Life App"
   },
   "invite": {
     "title": "Invite a member",
