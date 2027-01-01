@@ -1,5 +1,5 @@
 import { randomUUID } from "expo-crypto";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Button, Icon, Text, useTheme } from "react-native-paper";
@@ -80,15 +80,6 @@ const EditListContent = ({ listId }: { listId: string }) => {
   );
 };
 
-// A hook, because React Compiler takes what a hook returns as read-only. With
-// the text parsed in ListEditor, the handlers that use the quantity would be
-// new on every render, and so would every row.
-const useItemText = () => {
-  const [text, setText] = useState("");
-
-  return { text, setText, ...parseItemText(text) };
-};
-
 type ListEditorProps = {
   list: ShoppingList;
   suggestions: ShoppingItemSuggestion[];
@@ -105,12 +96,14 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   const { mutate: changeItem } = useChangeItem(familyId);
   const keyboardHeight = useKeyboardHeight();
   const { message, showMessage } = useTemporaryMessage();
-  const {
-    text,
-    setText,
-    name: enteredName,
-    quantity: enteredQuantity,
-  } = useItemText();
+  const [text, setText] = useState("");
+  // React Compiler can't see what parseItemText does, or whether its result is
+  // modified later. To be safe, it would make a new pressRow on every render,
+  // and every row would render again. With useMemo, it trusts the result.
+  const { name: enteredName, quantity: enteredQuantity } = useMemo(
+    () => parseItemText(text),
+    [text],
+  );
   const [isChoosingCategory, setIsChoosingCategory] = useState(false);
   const [changingCategoryId, setChangingCategoryId] = useState<string>();
 
