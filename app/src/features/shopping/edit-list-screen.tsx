@@ -2,7 +2,7 @@ import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Text, useTheme } from "react-native-paper";
+import { Button, Icon, Text, useTheme } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
@@ -213,16 +213,19 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   return (
     <View style={[styles.editor, { paddingBottom: keyboardHeight }]}>
       <AddItemField text={text} onChangeText={changeText} onSubmit={submit} />
-      <Text
-        variant="labelLarge"
-        accessibilityLiveRegion="polite"
-        style={[
-          styles.status,
-          { color: message ? colors.primary : colors.onSurfaceVariant },
-        ]}
-      >
-        {message ?? t("shopping.edit.count", { total: list.items.length })}
-      </Text>
+      <View style={styles.status}>
+        {message && <Icon source="check" size={18} color={colors.primary} />}
+        <Text
+          variant="labelLarge"
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.statusText,
+            { color: message ? colors.primary : colors.onSurfaceVariant },
+          ]}
+        >
+          {message ?? t("shopping.edit.count", { total: list.items.length })}
+        </Text>
+      </View>
       {isNewName && isChoosingCategory ? (
         <ChooseCategory
           itemLabel={enteredLabel}
@@ -287,8 +290,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 36,
     paddingHorizontal: 20,
     paddingVertical: 8,
+  },
+  statusText: {
+    flexShrink: 1,
   },
   // Lets the empty state fill the screen.
   content: {
