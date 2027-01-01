@@ -30,7 +30,10 @@ The next slices, in order. Each slice is one or more PRs. Its plan sizes and spl
    - [x] App: the list screen, with ticking
    - [x] App: Finish shopping, with the sheet for unticked items
    - [x] App: links from outside open only `join`. The sheet for unticked items relies on it: it needs an id that only the list screen passes
-   - [ ] App: the edit screen, and what opens it from the list screen (the pencil, and "Add items" on an empty list)
+   - [x] App: prepare for the edit screen: its design in the spec, and the code it shares with the list screen
+   - [ ] App: the edit screen, with adding and removing by tapping
+   - [ ] App: quantities and changing a category on the edit screen
+   - [ ] App: adding by typing, and what opens the edit screen from the list screen (the pencil, and "Add items" on an empty list)
    - [ ] App: the Home card, replacing the API health status. Makes the feature reachable
    - [ ] App release
 2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
