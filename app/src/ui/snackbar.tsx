@@ -7,6 +7,8 @@ import {
 } from "react";
 import { Snackbar } from "react-native-paper";
 
+import { useKeyboardHeight } from "@/ui/use-keyboard-height";
+
 type SnackbarOptions = {
   action?: { label: string; onPress: () => void };
   // In milliseconds. Defaults to Paper's medium duration (7 s).
@@ -29,6 +31,9 @@ const SnackbarContext = createContext<SnackbarContextValue | undefined>(
 export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
   const [queue, setQueue] = useState<Message[]>([]);
   const nextId = useRef(0);
+  // Here, because the height comes only when the keyboard opens, and a Snackbar
+  // often appears after that.
+  const keyboardHeight = useKeyboardHeight();
 
   const show = (text: string, options?: SnackbarOptions) => {
     const id = nextId.current++;
@@ -59,6 +64,7 @@ export const SnackbarProvider = ({ children }: { children: ReactNode }) => {
           }}
           action={current.action}
           duration={current.duration}
+          wrapperStyle={{ bottom: keyboardHeight }}
         >
           {current.text}
         </Snackbar>
