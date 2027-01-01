@@ -1,6 +1,6 @@
 import { randomUUID } from "expo-crypto";
 import { useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -8,7 +8,6 @@ import {
   Button,
   Checkbox,
   HelperText,
-  Icon,
   ProgressBar,
   Text,
   useTheme,
@@ -25,12 +24,10 @@ import {
   type ShoppingList,
   type ShoppingListItem,
 } from "@/features/shopping/api";
-import {
-  categories,
-  categoryIcons,
-  type Category,
-} from "@/features/shopping/categories";
+import { CategoryCard } from "@/features/shopping/category-card";
+import { groupByCategory } from "@/features/shopping/group-by-category";
 import { itemLabel } from "@/features/shopping/item-label";
+import { ListNotOpen } from "@/features/shopping/list-not-open";
 import { listTitle } from "@/features/shopping/list-title";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
@@ -94,19 +91,7 @@ const ShoppingListContent = ({ listId }: { listId: string }) => {
   }
 
   if (list === undefined) {
-    return (
-      <EmptyState
-        icon="cart-off"
-        title={t("shopping.notOpen.title")}
-        description={t("shopping.notOpen.description")}
-        action={{
-          label: t("shopping.notOpen.goHome"),
-          onPress: () => {
-            router.dismissTo("/");
-          },
-        }}
-      />
-    );
+    return <ListNotOpen />;
   }
 
   return (
@@ -193,14 +178,6 @@ const FinishShopping = ({ list, nextListId }: FinishShoppingProps) => {
   );
 };
 
-const groupByCategory = (items: ShoppingListItem[]) =>
-  categories
-    .map((category) => ({
-      category,
-      items: items.filter((item) => item.category === category),
-    }))
-    .filter((group) => group.items.length > 0);
-
 const ListHeader = ({ list }: { list: ShoppingList }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -222,29 +199,6 @@ const ListHeader = ({ list }: { list: ShoppingList }) => {
         </Text>
         <ProgressBar progress={ticked / total} style={styles.progress} />
       </View>
-    </View>
-  );
-};
-
-type CategoryCardProps = { category: Category; children: ReactNode };
-
-const CategoryCard = ({ category, children }: CategoryCardProps) => {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-
-  return (
-    <View style={[styles.card, { backgroundColor: colors.elevation.level2 }]}>
-      <View style={styles.cardTitle}>
-        <Icon
-          source={categoryIcons[category]}
-          size={20}
-          color={colors.primary}
-        />
-        <Text variant="titleSmall" style={{ color: colors.primary }}>
-          {t(`shopping.categories.${category}`)}
-        </Text>
-      </View>
-      {children}
     </View>
   );
 };
@@ -291,19 +245,6 @@ const styles = StyleSheet.create({
   progress: {
     marginTop: 8,
     borderRadius: 2,
-  },
-  card: {
-    borderRadius: 24,
-    overflow: "hidden",
-    paddingBottom: 8,
-  },
-  cardTitle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
   },
   // 48dp high, the smallest touch target, with Paper's 36dp checkbox.
   row: {
