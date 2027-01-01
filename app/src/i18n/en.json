@@ -172,8 +172,8 @@
       "title": "Edit list",
       "count": "{{total}} on the list",
       "noRows": {
-        "title": "Nothing to suggest yet",
-        "description": "The items you add will show up here the next time."
+        "title": "Start typing to add items",
+        "description": "On your next lists, you'll find them here as suggestions."
       },
       "addFailed": "Couldn't add the item.",
       "removeFailed": "Couldn't remove the item."

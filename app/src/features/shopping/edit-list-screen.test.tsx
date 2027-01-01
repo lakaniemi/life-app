@@ -131,15 +131,13 @@ describe("EditListScreen", () => {
     expect(await screen.findByText(/already been completed/)).toBeOnTheScreen();
   });
 
-  test("says where added items show up when there's nothing to show", async () => {
+  test("says how to add items when there's nothing to show", async () => {
     items = [];
     suggestions = [];
     await renderEditList();
 
     expect(
-      await screen.findByText(
-        "The items you add will show up here the next time.",
-      ),
+      await screen.findByText("Start typing to add items"),
     ).toBeOnTheScreen();
   });
 

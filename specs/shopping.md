@@ -151,7 +151,7 @@ App. Showing, ticking and finishing a list, and adding and removing items by tap
   - An item on the list has a colored background, a filled check and the stepper. Any other row has muted text and an outlined plus.
   - The keyboard stays closed when the screen opens, so that the suggestions are visible.
   - It loads until both the list and the suggestions are there, and shows an error if either fails. Without the suggestions, a typed "milk" would ask for a category and could become a second spelling.
-  - With no rows at all, it says that the items added will show up there the next time.
+  - With no rows at all, it says to start typing, and that the items added will be there as suggestions on the next lists.
   - A list that isn't open shows the same as on the list screen.
 - Loading, errors and being offline look as in [app-shell.md](app-shell.md#ui).
 
