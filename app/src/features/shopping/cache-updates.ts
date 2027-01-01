@@ -1,5 +1,5 @@
 import type { ShoppingListItem, ShoppingLists } from "@/features/shopping/api";
-import { isSameName } from "@/features/shopping/is-same-name";
+import { isSameName } from "@/features/shopping/items";
 
 const updateItems = (
   { shoppingLists }: ShoppingLists,

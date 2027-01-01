@@ -3,7 +3,7 @@ import type {
   ShoppingListItem,
 } from "@/features/shopping/api";
 import type { Category } from "@/features/shopping/categories";
-import { isSameName } from "@/features/shopping/is-same-name";
+import { isSameName } from "@/features/shopping/items";
 
 export type EditRow = {
   name: string;

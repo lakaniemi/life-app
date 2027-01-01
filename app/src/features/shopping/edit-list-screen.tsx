@@ -14,10 +14,10 @@ import {
   type ShoppingItemSuggestion,
   type ShoppingList,
 } from "@/features/shopping/api";
+import { groupByCategory } from "@/features/shopping/categories";
 import { CategoryCard } from "@/features/shopping/category-card";
 import { EditItemRow } from "@/features/shopping/edit-item-row";
 import { editRows, type EditRow } from "@/features/shopping/edit-rows";
-import { groupByCategory } from "@/features/shopping/group-by-category";
 import { ListNotOpen } from "@/features/shopping/list-not-open";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
