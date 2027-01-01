@@ -26,7 +26,7 @@ import { EditItemRow } from "@/features/shopping/edit-item-row";
 import { editRows, type EditRow } from "@/features/shopping/edit-rows";
 import { isSameName, itemLabel } from "@/features/shopping/items";
 import { ListNotOpen } from "@/features/shopping/list-not-open";
-import { useItemText } from "@/features/shopping/use-item-text";
+import { parseItemText } from "@/features/shopping/parse-item-text";
 import { useTemporaryMessage } from "@/features/shopping/use-temporary-message";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
@@ -78,6 +78,15 @@ const EditListContent = ({ listId }: { listId: string }) => {
       suggestions={suggestions.data.shoppingItemSuggestions}
     />
   );
+};
+
+// A hook, because React Compiler takes what a hook returns as read-only. With
+// the text parsed in ListEditor, the handlers that use the quantity would be
+// new on every render, and so would every row.
+const useItemText = () => {
+  const [text, setText] = useState("");
+
+  return { text, setText, ...parseItemText(text) };
 };
 
 type ListEditorProps = {
