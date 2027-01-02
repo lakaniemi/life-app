@@ -111,6 +111,23 @@ func handlePatchShoppingList(shoppingService *shopping.Service) apiHandler {
 	}
 }
 
+func handleDeleteShoppingList(shoppingService *shopping.Service) apiHandler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		ctx := r.Context()
+		actor := familyMembershipFrom(ctx)
+		listID, err := shoppingListIDFromPath(r)
+		if err != nil {
+			return err
+		}
+
+		if err := shoppingService.DeleteList(ctx, actor, listID); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+}
+
 type listShoppingListsResponse struct {
 	ShoppingLists []shoppingListResponse `json:"shoppingLists"`
 	// NextPageToken is null on the last page.

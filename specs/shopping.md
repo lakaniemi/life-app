@@ -23,7 +23,7 @@ It's built in iterations. The first covered grocery lists without names, which i
 ### Suggestions
 
 - The app remembers what the family buys: the names on its grocery lists, open and finished, are suggested when adding items. Each name is suggested once, ignoring case, with the spelling and category it has on the newest list it's on. The names on the most lists come first, and names on equally many are in alphabetical order.
-- Nothing is stored for this. Adding, changing or removing an item affects only that item, and the suggestions follow from what's on the lists.
+- Nothing is stored for this. Adding, changing or removing an item affects only that item, and the suggestions follow from what's on the lists. So deleting a list also removes the suggestions that are on no other list.
 
 ### Editing a list
 
@@ -107,8 +107,8 @@ A fixed set, in the order of a typical walk through the store:
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
 7. A new list can be created with items, which are added as in rule 4: a name given twice is on the list once. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
 8. Finishing marks the list completed and does nothing else. If the user chose items to move, the app creates the next list itself, with those items, before it completes the old one.
-9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed or reopened, although the app doesn't offer reopening.
-10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
+9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed, reopened or deleted, although the app doesn't offer reopening.
+10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item or deleting a list that's already gone gets 404.
 
 ## Acceptance criteria
 
@@ -122,6 +122,7 @@ API:
 - An added item is among the suggestions afterwards, once, with the category it has on the newest list it's on. Another family's items and those on plain lists aren't.
 - A list can be created with items, which are all on it or, if one is invalid, no list is created. Creating it again with the same id changes nothing.
 - Any member can rename a list, open or completed. A change leaves what it doesn't mention as it is.
+- Any member can delete a list, open or completed, and its items go with it. Other lists stay as they are.
 - Completing a list leaves its items as they are and creates no other list. Completing it again keeps the original completion time.
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
@@ -193,15 +194,13 @@ The first iteration and naming lists are built, in `api/internal/shopping` and `
 | `GET /shopping-lists?completed=false` | The open lists with their items |
 | `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` are as when adding one |
 | `PATCH /shopping-lists/{listID}` `{name?, completed?}` | Rename, finish or reopen a list |
+| `DELETE /shopping-lists/{listID}` | Delete a list and its items. The app doesn't use it yet |
 | `POST /shopping-lists/{listID}/items` `{id, name, category?, quantity?}` | Add an item |
 | `PATCH /shopping-lists/{listID}/items/{itemID}` `{name?, ticked?, quantity?, category?}` | Change an item |
 | `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
 | `GET /shopping-item-suggestions` | The suggestions |
 
-The later iterations only add to it:
-
-- Deleting lists adds `DELETE /shopping-lists/{listID}`.
-- Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
+The later iterations only add to it. Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
 
 Installed apps rely on these parts, so they have to be right from the start:
 
@@ -226,5 +225,5 @@ Finishing is two general requests rather than an endpoint of its own. The app cr
 How the data is stored and changed:
 
 - The tables are `shopping_lists` and `shopping_list_items`. The suggestions are a query on them. A stored catalogue was left out, because its names and categories would have to be kept in sync with the lists. It can still be added later, starting from the items on the lists.
-- Every change to a list's items first reads the list with `FOR UPDATE` and checks that it's open, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing the list itself is a single `UPDATE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Every change to a list's items first reads the list with `FOR UPDATE` and checks that it's open, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing or deleting the list itself is a single `UPDATE` or `DELETE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
 - Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.
