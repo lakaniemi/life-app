@@ -185,6 +185,10 @@
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
       "edit": "Edit {{list}}",
+      "noneOpen": {
+        "title": "No open lists",
+        "description": "Start one, and the whole family can add to it."
+      },
       "newList": "New list",
       "createFailed": "Couldn't create the list."
     },

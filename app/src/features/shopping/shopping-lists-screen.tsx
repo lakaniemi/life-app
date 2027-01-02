@@ -6,7 +6,11 @@ import { errorMessage } from "@/api/error-message";
 import { isWaitingForConnection } from "@/api/query-state";
 import { useActiveFamily } from "@/features/families/active-family";
 import { useOpenShoppingLists } from "@/features/shopping/api";
-import { NewListRow, OpenListRow } from "@/features/shopping/list-rows";
+import {
+  NewListRow,
+  NoOpenLists,
+  OpenListRow,
+} from "@/features/shopping/list-rows";
 import { useStartNewList } from "@/features/shopping/use-start-new-list";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
@@ -61,6 +65,7 @@ const OpenLists = () => {
         />
       }
     >
+      {lists.data.shoppingLists.length === 0 && <NoOpenLists />}
       {lists.data.shoppingLists.map((list) => (
         <OpenListRow key={list.id} list={list} />
       ))}

@@ -128,7 +128,7 @@ API:
 App. Covered by the tests in `app/src/features/shopping/`, except that the field keeps the focus, which is native behavior:
 
 - "New list" on Home creates a list and opens its edit screen, also when other lists are open. Each list on Home can be opened, and edited from its pencil.
-- Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list".
+- Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list". With none open, both say so.
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
 - The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
 - Typing filters the rows. Enter adds a known name with its own spelling and category, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2, and "500 g minced meat" is a name.
@@ -144,7 +144,8 @@ App. Covered by the tests in `app/src/features/shopping/`, except that the field
 
 - **Home section ("Shopping lists"):** the two newest open lists, and **New list** as the last row. Each list shows its name, or its creation date without one, and its item count ("12 items"). Opening a list and editing it are the main actions: tapping the row opens it, and the pencil goes straight to the edit screen. It looks the same while someone is shopping.
   - With more than two open, **Show all 3**, with their number, opens the lists screen.
-- **Lists screen ("Shopping lists"):** every open list, newest first, and **New list**, in the same rows as on Home.
+  - With none open, a row above **New list** says so, and that the whole family can add to a list. It looks like a list's row, but gray, because it can't be tapped. It says "No open lists", because the section is also empty after every finished trip.
+- **Lists screen ("Shopping lists"):** every open list, newest first, and **New list**, in the same rows as on Home, also when none are open.
 - **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping" as a button below the last item, where a trip usually ends. Categories without items are hidden, and within a category the items are in the order they were added.
   - An empty list shows its name and "The list currently has no items", and offers **Add items**, which opens the edit screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.

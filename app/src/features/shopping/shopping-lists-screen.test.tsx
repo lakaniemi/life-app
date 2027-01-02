@@ -53,6 +53,13 @@ describe("ShoppingListsScreen", () => {
     expect(screen.getByText("Oldest")).toBeOnTheScreen();
   });
 
+  test("says so when no lists are open", async () => {
+    shoppingLists = [];
+    await renderScreen(<ShoppingListsScreen />);
+
+    expect(await screen.findByText(/No open lists/)).toBeOnTheScreen();
+  });
+
   test("creates a new list and opens its edit screen", async () => {
     api.on(createList, controlled());
     await renderScreen(<ShoppingListsScreen />);

@@ -56,6 +56,25 @@ export const OpenListRow = ({ list }: { list: ShoppingList }) => {
   );
 };
 
+export const NoOpenLists = () => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+
+  return (
+    <View style={styles.content}>
+      <View style={[styles.icon, { backgroundColor: colors.surfaceVariant }]}>
+        <Icon source="cart-outline" size={24} color={colors.onSurfaceVariant} />
+      </View>
+      <View style={styles.text}>
+        <Text variant="titleMedium">{t("shopping.lists.noneOpen.title")}</Text>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+          {t("shopping.lists.noneOpen.description")}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
 export const NewListRow = ({ onPress }: { onPress: () => void }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
