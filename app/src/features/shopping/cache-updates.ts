@@ -21,6 +21,13 @@ export const renameShoppingList = (
   ),
 });
 
+export const removeShoppingList = (
+  { shoppingLists }: ShoppingLists,
+  listId: string,
+): ShoppingLists => ({
+  shoppingLists: shoppingLists.filter(({ id }) => id !== listId),
+});
+
 const updateItems = (
   { shoppingLists }: ShoppingLists,
   listId: string,

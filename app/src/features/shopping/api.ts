@@ -15,6 +15,7 @@ import { useOptimisticMutation } from "@/api/use-optimistic-mutation";
 import {
   addShoppingList,
   addShoppingListItem,
+  removeShoppingList,
   removeShoppingListItem,
   renameShoppingList,
   updateShoppingListItem,
@@ -139,6 +140,19 @@ export const useRenameList = (familyId: string) => {
     applyChange: (current: ShoppingLists, { listId, name }) =>
       renameShoppingList(current, listId, name),
     failureMessage: t("shopping.edit.renameFailed"),
+  });
+};
+
+export const useDeleteList = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: shoppingKeys.openLists(familyId),
+    mutationFn: ({ listId }: { listId: string }) =>
+      deleteIgnoringNotFound(`/families/${familyId}/shopping-lists/${listId}`),
+    applyChange: (current: ShoppingLists, { listId }) =>
+      removeShoppingList(current, listId),
+    failureMessage: t("shopping.edit.deleteFailed"),
   });
 };
 

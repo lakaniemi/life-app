@@ -1,12 +1,18 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { EditListMenu } from "@/features/shopping/edit-list-menu";
 import type * as Fixtures from "@/testing/fixtures";
 import { shoppingListFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
 import { press, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
+jest.mock("expo-router", () =>
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
+);
 // The active family is tested with the families feature's own screens.
 jest.mock("@/features/families/active-family", () => ({
   useActiveFamily: () =>
@@ -15,6 +21,7 @@ jest.mock("@/features/families/active-family", () => ({
 
 const getLists = "GET /families/f1/shopping-lists?completed=false";
 const renameList = "PATCH /families/f1/shopping-lists/l1";
+const deleteList = "DELETE /families/f1/shopping-lists/l1";
 
 let name: string | null;
 let api: ReturnType<typeof mockApi>;
@@ -30,11 +37,15 @@ beforeEach(() => {
   });
 });
 
-const openDialog = async () => {
+const chooseFromMenu = async (option: string) => {
   await fireEvent.press(
     await screen.findByRole("button", { name: "List options" }),
   );
-  await fireEvent.press(await screen.findByText("Rename list"));
+  await fireEvent.press(await screen.findByText(option));
+};
+
+const openDialog = async () => {
+  await chooseFromMenu("Rename list");
   return screen.findByLabelText("List name");
 };
 
@@ -80,4 +91,32 @@ describe("renaming a list from its menu", () => {
     expect(await openDialog()).toHaveDisplayValue("Cottage trip");
     expect(api.requests(renameList)).toHaveLength(2);
   });
+});
+
+// Where deleting leads, and what happens when it fails, is tested in
+// shopping-navigation.test.tsx.
+describe("deleting a list from its menu", () => {
+  test.each([
+    { listName: "Cottage trip", title: "Delete “Cottage trip”?" },
+    { listName: null, title: /^Delete “List · .+”\?$/ },
+  ])(
+    "asks first, and Cancel keeps the list (name: $listName)",
+    async ({ listName, title }) => {
+      name = listName;
+      api.on(deleteList, controlled());
+      await renderScreen(<EditListMenu listId="l1" />);
+
+      await chooseFromMenu("Delete list");
+      expect(await screen.findByText(title)).toBeOnTheScreen();
+      await press("Cancel");
+
+      await waitFor(() => {
+        expect(screen.queryByText(title)).toBeNull();
+      });
+      expect(api.requests(deleteList)).toEqual([]);
+      expect(
+        screen.getByRole("button", { name: "List options" }),
+      ).toBeOnTheScreen();
+    },
+  );
 });
