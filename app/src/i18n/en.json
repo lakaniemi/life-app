@@ -29,7 +29,8 @@
     "checking": "Checking for updates…",
     "upToDate": "You're up to date",
     "versionAvailable": "Version {{version}} is available",
-    "checkFailed": "Couldn't check for updates"
+    "checkFailed": "Couldn't check for updates",
+    "notInDevelopment": "Not available in development builds"
   },
   "common": {
     "cancel": "Cancel",

@@ -76,7 +76,7 @@ describe("UpdateRow", () => {
     expect(mockRouter.push).toHaveBeenCalledWith("/update");
   });
 
-  test("isn't shown in a build without a release URL", async () => {
+  test("offers no check in a build without a release URL", async () => {
     // The mock module from jest.setup.ts, not an import of it, which Babel's
     // interop would copy.
     jest.replaceProperty(
@@ -87,6 +87,9 @@ describe("UpdateRow", () => {
 
     await renderScreen(<UpdateRow />);
 
-    expect(screen.queryByText("Updates")).not.toBeOnTheScreen();
+    expect(
+      screen.getByText("Not available in development builds"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button")).not.toBeOnTheScreen();
   });
 });

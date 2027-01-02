@@ -13,7 +13,13 @@ export const UpdateRow = () => {
 
   // A development build has no releases to compare with.
   if (latestReleaseUrl === undefined) {
-    return null;
+    return (
+      <List.Item
+        title={t("appUpdate.updates")}
+        description={t("appUpdate.notInDevelopment")}
+        left={(props) => <List.Icon {...props} icon="cellphone-arrow-down" />}
+      />
+    );
   }
 
   const statusText = () => {
