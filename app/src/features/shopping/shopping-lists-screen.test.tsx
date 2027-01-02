@@ -67,6 +67,7 @@ describe("ShoppingListsScreen", () => {
     await fireEvent.press(
       await screen.findByRole("button", { name: /New list/ }),
     );
+    await press("Skip");
 
     expect(api.requests(createList)).toHaveLength(1);
     expect(mockRouter.push).toHaveBeenCalledWith({

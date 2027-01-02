@@ -49,6 +49,8 @@ export const FamilyScreen = () => {
       <ScrollView
         contentContainerStyle={styles.content}
         testID="family"
+        // Otherwise the name dialog's first tap only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}

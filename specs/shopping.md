@@ -1,6 +1,6 @@
 # Shopping
 
-Status: in progress: the first iteration built
+Status: in progress: the first iteration and naming lists built
 
 ## Why
 
@@ -8,14 +8,14 @@ Families often share grocery needs as chat messages. Something that ran out on T
 
 Making a list has to be at least as easy as sending a message, or nobody will use it. So adding an item takes one tap or one typed line, the app remembers what the family buys, and the list follows the order of the store.
 
-It's built in iterations. The first covers grocery lists without names, which is enough to replace the messages. What comes after is under [Later iterations](#later-iterations).
+It's built in iterations. The first covered grocery lists without names, which is enough to replace the messages. Names were added after it. What comes after is under [Later iterations](#later-iterations).
 
 ## Behavior
 
 ### Lists
 
-- Creating a list takes no extra step. Home always offers "New list", which creates one and goes straight to its edit screen. Each list on Home can be opened for shopping or for editing.
-- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct"), so two made on the same day look the same. That's accepted until lists can be named.
+- Home always offers "New list", which asks for a name, creates the list and goes straight to its edit screen. **Skip** creates it without a name, so that the weekly list takes only one more tap. Closing the question creates nothing. Each list on Home can be opened for shopping or for editing.
+- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct"), so two made on the same day look the same until one is named. A list can be named or renamed later on its edit screen. A name can't be removed, only changed.
 - The whole family adds to a list and ticks its items until someone finishes it. Members see each other's changes when the screen reloads, as described in [app-shell.md](app-shell.md).
 - Any number of lists can be open. If two phones create one at the same moment, both show on Home. That's rare and accepted.
 - An item has a name, a category, a quantity (a whole number, shown as "2× Milk" when it's more than one) and a ticked state.
@@ -23,11 +23,11 @@ It's built in iterations. The first covers grocery lists without names, which is
 ### Suggestions
 
 - The app remembers what the family buys: the names on its grocery lists, open and finished, are suggested when adding items. Each name is suggested once, ignoring case, with the spelling and category it has on the newest list it's on. The names on the most lists come first, and names on equally many are in alphabetical order.
-- Nothing is stored for this. Adding, changing or removing an item affects only that item, and the suggestions follow from what's on the lists.
+- Nothing is stored for this. Adding, changing or removing an item affects only that item, and the suggestions follow from what's on the lists. So deleting a list also removes the suggestions that are on no other list.
 
 ### Editing a list
 
-A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. It's mainly for adding, and two things have to be easy: adding one item quickly, and going through the suggestions for a week's shopping. The list screen is the overview. The edit screen has a text field above one list of everything that's suggested or already on the list, grouped by category in store order:
+A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories, and renaming the list. It's mainly for adding, and two things have to be easy: adding one item quickly, and going through the suggestions for a week's shopping. The list screen is the overview. The edit screen has a text field above one list of everything that's suggested or already on the list, grouped by category in store order:
 
 ```
 [ Add an item…                    ]
@@ -39,6 +39,7 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
    + Ketchup
 ```
 
+- **Renaming** is in the dots menu in the app bar, because it's rare next to adding items. It opens a dialog with the current name. The new name doesn't show on this screen, whose title says what it's for, like the other screens' titles.
 - **Tapping** a row adds the item to the list, and tapping it again removes it. Rows stay where they are when tapped. An item on the list has a quantity stepper, from 1 to 99.
 - **Typing** filters the rows. Tapping a match adds it and clears the field. Enter does the same when the text is the name of a row, ignoring case, and uses that row's spelling and category. The field keeps the focus, so that several items can be typed in a row.
 - **A number in front**, from 1 to 99, is the quantity, also when tapping a match: "2 milk" adds Milk with quantity 2. Otherwise "2 milk" would become a suggestion of its own. A larger number stays in the name, so that "500 g minced meat" isn't 500 items.
@@ -107,8 +108,8 @@ A fixed set, in the order of a typical walk through the store:
 6. Suggestions come only from the family's own grocery lists, not from plain ones.
 7. A new list can be created with items, which are added as in rule 4: a name given twice is on the list once. After that, each change adds, updates or removes a single item. A list is never replaced as a whole, so members editing it at once don't overwrite each other's changes.
 8. Finishing marks the list completed and does nothing else. If the user chose items to move, the app creates the next list itself, with those items, before it completes the old one.
-9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed or reopened, although the app doesn't offer reopening.
-10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item that's already gone gets 404.
+9. A completed list's items are closed: adding, changing or removing one gets 409 `list_completed`. The list itself can be renamed, reopened or deleted, although the app doesn't offer reopening.
+10. Creating a list, adding an item and completing a list can be repeated safely. An id that's already used for something else gets 409 `id_taken`. Removing an item or deleting a list that's already gone gets 404.
 
 ## Acceptance criteria
 
@@ -122,13 +123,16 @@ API:
 - An added item is among the suggestions afterwards, once, with the category it has on the newest list it's on. Another family's items and those on plain lists aren't.
 - A list can be created with items, which are all on it or, if one is invalid, no list is created. Creating it again with the same id changes nothing.
 - Any member can rename a list, open or completed. A change leaves what it doesn't mention as it is.
+- Any member can delete a list, open or completed, and its items go with it. Other lists stay as they are.
 - Completing a list leaves its items as they are and creates no other list. Completing it again keeps the original completion time.
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
 App. Covered by the tests in `app/src/features/shopping/`, except for the field's focus and the keyboard, which are native behavior:
 
-- "New list" on Home creates a list and opens its edit screen, also when other lists are open. Each list on Home can be opened, and edited from its pencil.
+- "New list" on Home asks for a name, creates a list and opens its edit screen, also when other lists are open. Skipping the name, also with Enter, creates a list without one, and closing the question creates nothing.
+- A list can be named and renamed on its edit screen. The new name is used at once, and goes back if saving fails.
+- Each list on Home can be opened, and edited from its pencil.
 - Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list". With none open, both say so.
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows. That also goes for an item that isn't among the suggestions.
 - The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
@@ -163,8 +167,9 @@ App. Covered by the tests in `app/src/features/shopping/`, except for the field'
 
 Their order is decided after the first has been in use.
 
-- **Named lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list. Lists can be renamed and deleted, and deleting asks for confirmation.
+- **Plain lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list.
   - Plain lists show only on the lists screen, not on Home. Home then offers "Show all" also when the only list it leaves out is a plain one.
+- **Deleting lists**, which asks for confirmation.
 - **A catalogue:** a list of groceries that the family maintains itself, if the suggestions turn out not to be enough. Until then, a typo that was bought stays among the suggestions, although far down.
 - **Past lists:** a read-only screen of the finished lists. The list screen can then show a finished list read-only too, instead of saying that it isn't open.
 
@@ -183,22 +188,20 @@ None.
 
 ## Implementation
 
-The first iteration is built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
+The first iteration and naming lists are built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
 | `GET /shopping-lists?completed=false` | The open lists with their items |
 | `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` are as when adding one |
 | `PATCH /shopping-lists/{listID}` `{name?, completed?}` | Rename, finish or reopen a list |
+| `DELETE /shopping-lists/{listID}` | Delete a list and its items. The app doesn't use it yet |
 | `POST /shopping-lists/{listID}/items` `{id, name, category?, quantity?}` | Add an item |
 | `PATCH /shopping-lists/{listID}/items/{itemID}` `{name?, ticked?, quantity?, category?}` | Change an item |
 | `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
 | `GET /shopping-item-suggestions` | The suggestions |
 
-The later iterations only add to it:
-
-- Named lists add `DELETE /shopping-lists/{listID}`.
-- Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
+The later iterations only add to it. Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
 
 Installed apps rely on these parts, so they have to be right from the start:
 
@@ -223,5 +226,5 @@ Finishing is two general requests rather than an endpoint of its own. The app cr
 How the data is stored and changed:
 
 - The tables are `shopping_lists` and `shopping_list_items`. The suggestions are a query on them. A stored catalogue was left out, because its names and categories would have to be kept in sync with the lists. It can still be added later, starting from the items on the lists.
-- Every change to a list's items first reads the list with `FOR UPDATE` and checks that it's open, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing the list itself is a single `UPDATE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
+- Every change to a list's items first reads the list with `FOR UPDATE` and checks that it's open, so that changes to one list run one at a time and none lands in a list that has just been completed. Changing or deleting the list itself is a single `UPDATE` or `DELETE`, which takes the same lock. The family's row isn't locked as in `internal/family`, because the only rule to protect, that the list is still open, is about a single row.
 - Item names are unique on plain `lower(name)`. It handles Ä and Ö in the `en_US.utf8` locale, which the local and production databases use.

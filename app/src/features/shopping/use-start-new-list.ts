@@ -8,9 +8,13 @@ export const useStartNewList = (familyId: string) => {
   const router = useRouter();
   const createList = useCreateList(familyId);
 
-  return () => {
+  return (name?: string) => {
     const listId = randomUUID();
-    createList.mutate({ id: listId, createdAt: new Date().toISOString() });
+    createList.mutate({
+      id: listId,
+      name,
+      createdAt: new Date().toISOString(),
+    });
     router.push({
       pathname: "/shopping-lists/[listId]/edit",
       params: { listId },

@@ -8,8 +8,9 @@
 //
 // Every change to a list's items runs in withOpenList, which locks the list
 // first, so that none lands in a list that has just been completed. After
-// waiting for the lock, Postgres returns the row as it is by then. ChangeList
-// needs no transaction, because its single UPDATE takes the same lock.
+// waiting for the lock, Postgres returns the row as it is by then, or no row if
+// the list was deleted. ChangeList and DeleteList need no transaction, because
+// a single UPDATE or DELETE takes the same lock.
 package shopping
 
 import (
@@ -145,6 +146,20 @@ func (s *Service) ChangeList(ctx context.Context, actor db.FamilyMember, listID 
 		return ListWithItems{}, err
 	}
 	return lists[0], nil
+}
+
+// DeleteList deletes a list of the actor's family, open or completed. Its items
+// go with it through ON DELETE CASCADE. It returns ErrListNotFound if the family
+// has no such list.
+func (s *Service) DeleteList(ctx context.Context, actor db.FamilyMember, listID uuid.UUID) error {
+	deletedCount, err := s.queries.DeleteShoppingList(ctx, db.DeleteShoppingListParams{FamilyID: actor.FamilyID, ID: listID})
+	if err != nil {
+		return fmt.Errorf("delete shopping list: %w", err)
+	}
+	if deletedCount == 0 {
+		return ErrListNotFound
+	}
+	return nil
 }
 
 // ListOpen returns the open lists of the actor's family, newest first.

@@ -11,7 +11,6 @@ import {
   NoOpenLists,
   OpenListRow,
 } from "@/features/shopping/list-rows";
-import { useStartNewList } from "@/features/shopping/use-start-new-list";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
 import { Screen } from "@/ui/screen";
@@ -26,7 +25,6 @@ const OpenLists = () => {
   const { t } = useTranslation();
   const { id: familyId } = useActiveFamily();
   const lists = useOpenShoppingLists(familyId);
-  const startNewList = useStartNewList(familyId);
   // Not the query's isRefetching, which is also true for silent background
   // refetches.
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -57,6 +55,8 @@ const OpenLists = () => {
   return (
     <ScrollView
       testID="shopping-lists"
+      // Otherwise the name dialog's first tap only closes the keyboard.
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl
@@ -69,7 +69,7 @@ const OpenLists = () => {
       {lists.data.shoppingLists.map((list) => (
         <OpenListRow key={list.id} list={list} />
       ))}
-      <NewListRow onPress={startNewList} />
+      <NewListRow />
     </ScrollView>
   );
 };

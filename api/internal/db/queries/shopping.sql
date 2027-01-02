@@ -33,6 +33,10 @@ SET name = coalesce(sqlc.narg(name), name),
 WHERE family_id = sqlc.arg(family_id) AND id = sqlc.arg(id)
 RETURNING *;
 
+-- name: DeleteShoppingList :execrows
+DELETE FROM shopping_lists
+WHERE family_id = $1 AND id = $2;
+
 -- name: ListShoppingListItems :many
 SELECT * FROM shopping_list_items
 WHERE family_id = $1 AND list_id = ANY(sqlc.arg(list_ids)::uuid[])

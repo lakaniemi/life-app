@@ -80,6 +80,24 @@ func (q *Queries) CreateShoppingListItem(ctx context.Context, arg CreateShopping
 	return i, err
 }
 
+const deleteShoppingList = `-- name: DeleteShoppingList :execrows
+DELETE FROM shopping_lists
+WHERE family_id = $1 AND id = $2
+`
+
+type DeleteShoppingListParams struct {
+	FamilyID uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) DeleteShoppingList(ctx context.Context, arg DeleteShoppingListParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteShoppingList, arg.FamilyID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteShoppingListItem = `-- name: DeleteShoppingListItem :execrows
 DELETE FROM shopping_list_items
 WHERE family_id = $1 AND list_id = $2 AND id = $3

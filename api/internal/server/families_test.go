@@ -43,6 +43,7 @@ func TestFamilyRoutesAuthorization(t *testing.T) {
 		{http.MethodPost, familyPath + "/shopping-lists", map[string]any{"id": uuid.New(), "kind": "groceries"}, true},
 		{http.MethodGet, familyPath + "/shopping-lists?completed=false", nil, true},
 		{http.MethodPatch, familyPath + "/shopping-lists/" + listID.String(), map[string]any{"completed": true}, true},
+		{http.MethodDelete, familyPath + "/shopping-lists/" + listID.String(), nil, true},
 		{http.MethodPost, fixture.shoppingListItemsPath(listID), map[string]any{"id": uuid.New(), "name": "Bread"}, true},
 		{http.MethodPatch, itemPath, map[string]any{"ticked": true}, true},
 		{http.MethodDelete, itemPath, nil, true},
