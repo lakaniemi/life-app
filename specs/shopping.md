@@ -45,10 +45,10 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
 - **Typing an item that's already on the list** sets its quantity when there's a number: "3 milk" makes it three. Without one, nothing changes, and the screen says that it's already there.
 - **A new name needs a category before it's added.** The first row is then a button, **Add "soy sauce"**, which does the same as Enter: the rows are replaced with "Choose a category to add "soy sauce"" and a button for each category. None is preselected. Choosing one adds the item and clears the field. Cancel, Back and editing the text return to the rows and keep the text. Leaving the screen adds nothing.
 - **Changing the category** of an item on the list takes a long press, which opens a dialog with the same buttons. It's hidden on purpose, because it's rare, but without it a wrong category would keep coming back with the suggestions. Screen readers offer it as an action with a name.
-  - Only an item on the list has a category to change, because a suggestion isn't stored. Removing the item again loses the change. That's accepted.
+  - Only an item on the list has a category to change, because a suggestion isn't stored. Removing an item that's also suggested loses the change. That's accepted.
 - **The line below the field** counts the items on the list. For three seconds, a message with a check, such as "✓ Added 2× Milk", replaces it when the rows can't show what happened: after Enter, after tapping a match while filtering, and after moving an item to another category.
 - Every change is saved without confirming, also when leaving the screen.
-- **Known issue:** removing an item that was typed as a new name makes its row disappear, instead of leaving it there to tap again. It isn't among the suggestions, which are loaded when the screen opens. After a stray tap, the name has to be typed and its category chosen again. It's left as it is for now.
+- **A removed item's row stays until the screen is left**, in its category, also when no other list has the name. So a stray tap, or a long press let go too early, is undone by tapping the row again. After that, a name that's on no list is gone, which is what a typo needs.
 - A ticked item is still on the list, so it shows as added here too.
 
 ### Shopping
@@ -129,7 +129,7 @@ App. Covered by the tests in `app/src/features/shopping/`, except that the field
 
 - "New list" on Home creates a list and opens its edit screen, also when other lists are open. Each list on Home can be opened, and edited from its pencil.
 - Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list". With none open, both say so.
-- Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
+- Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows. That also goes for an item that isn't among the suggestions.
 - The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
 - Typing filters the rows. Enter adds a known name with its own spelling and category, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2, and "500 g minced meat" is a name.
 - "3 milk" with Milk already on the list sets its quantity to 3. "milk" changes nothing and says that it's there.

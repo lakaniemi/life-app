@@ -106,8 +106,9 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   );
   const [isChoosingCategory, setIsChoosingCategory] = useState(false);
   const [changingCategoryId, setChangingCategoryId] = useState<string>();
+  const [removedRows, setRemovedRows] = useState<EditRow[]>([]);
 
-  const rows = editRows(list.items, suggestions);
+  const rows = editRows(list.items, suggestions, removedRows);
   const isFiltering = enteredName !== "";
   const enteredLabel = itemLabel({
     name: enteredName,
@@ -168,11 +169,15 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   };
 
   const pressRow = (row: EditRow) => {
-    const { name, item } = row;
+    const { name, category, item } = row;
     if (isFiltering && (!item || enteredQuantity !== undefined)) {
       addEntered(row);
     } else if (item) {
       removeItem({ listId: list.id, itemId: item.id });
+      setRemovedRows((removed) => [
+        ...removed.filter((other) => !isSameName(other.name, name)),
+        { name, category },
+      ]);
       if (isFiltering) {
         showMessage(t("shopping.edit.removed", { name }));
         changeText("");
