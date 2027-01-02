@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 import { Text } from "react-native-paper";
 
-import { AccountButton } from "@/features/session/account-button";
 import { useCurrentUser } from "@/features/session/api";
 
 const currentHour = () => new Date().getHours();
@@ -18,7 +17,7 @@ const partOfDay = (hour: number) => {
   return "evening";
 };
 
-export const HomeHeader = () => {
+export const Greeting = () => {
   const { t } = useTranslation();
   const currentUser = useCurrentUser();
   const [hour, setHour] = useState(currentHour);
@@ -40,29 +39,20 @@ export const HomeHeader = () => {
   const firstName = currentUser.data?.user.name.trim().split(/\s+/)[0];
 
   return (
-    <View style={styles.header}>
-      <Text
-        variant="headlineSmall"
-        accessibilityRole="header"
-        style={styles.greeting}
-      >
-        {firstName
-          ? t("home.greeting.withName", { greeting, name: firstName })
-          : greeting}
-      </Text>
-      <AccountButton />
-    </View>
+    <Text
+      variant="headlineSmall"
+      accessibilityRole="header"
+      style={styles.greeting}
+    >
+      {firstName
+        ? t("home.greeting.withName", { greeting, name: firstName })
+        : greeting}
+    </Text>
   );
 };
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-  },
   greeting: {
-    flex: 1,
+    paddingHorizontal: 16,
   },
 });

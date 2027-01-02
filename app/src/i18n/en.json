@@ -100,6 +100,7 @@
     "signedInAs": "Signed in as {{name}}"
   },
   "home": {
+    "title": "Life App",
     "greeting": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
