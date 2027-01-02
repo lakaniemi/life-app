@@ -10,11 +10,15 @@ Features share one frame: how the app is navigated, where personal settings live
 
 - **Home's app bar:** the app's name, and the user's avatar at the trailing end. Tapping the avatar opens the account panel. The app bar stays in place when the page scrolls.
   - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the panel, and with it Sign out, always opens.
-- **Account panel:** a full-screen page that slides in from the side, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), and Sign out. The X in its top corner or going back closes it.
+- **Account panel:** a full-screen page that slides in from the side, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), About, and Sign out. The X in its top corner or going back closes it.
   - The pencil next to the name opens a dialog to edit it. It's there once the name has loaded.
   - Without a family, the user is in family setup, which has its own Sign out instead of the panel.
   - Settings go there once their contents are decided (see Open questions), and so does switching family when multi-family support comes.
   - It's a full screen rather than a card over the current one, because it has to fit the family, settings and later the family switch. It isn't a side drawer either, which Material 3 no longer recommends on phones.
+- **About**, opened from the account panel, shows technical details: the app's version and build number, the API's version (the short form of its commit), and whether the app is up to date.
+  - The API's version says "Not available" when the API can't be reached. The rest of the screen still works.
+  - **Check for updates** checks at once, ignoring the hourly limit of the automatic check. The screen says "You're up to date" or "Couldn't check for updates" where the automatic check stays silent, and offers **Install** for an available update even after **Later** hid the banner.
+  - Development builds have no releases to compare with, so they say "Not available in development builds" instead of offering the check.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of sections. Each feature can contribute a section, either for the family (e.g. the current shopping list) or for the user personally.
   - Above the sections is a greeting with the user's first name ("Good morning, Ellen"), which scrolls away with the page. It follows the time of day: morning from 5, afternoon from 12 and evening from 18. From 23 it's a neutral "Hello", because "Good night" is a goodbye. Until the name has loaded, it's without the name.
@@ -40,7 +44,7 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Acceptance criteria
 
-Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/home/` (the greeting), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
+Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/home/` (the greeting), `app/src/features/about/` (the versions), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
 
 - Home greets the user by first name and by the time of day, which is checked again when the app returns from the background.
 - The account panel opens from the avatar on Home, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
@@ -50,7 +54,9 @@ Covered by the tests in `app/src/features/session/` (the account panel), `app/sr
 - Opening a screen, returning to the app, or pulling down a list shows fresh data.
 - When a newer release exists, Home shows the update banner. **Install** opens a screen that downloads it, with progress, and opens Android's installer, and **Later** hides the banner until the next launch.
 - When the download fails, the Install update screen says so, and **Retry** or the GitHub link are offered.
-- With no newer release, or when the release check fails, nothing is shown.
+- With no newer release, or when the release check fails, Home shows nothing.
+- About shows the app's version even when the API can't be reached.
+- **Check for updates** finds a release published since the last check, also within the hour. It says so when the app is up to date, and when the check failed or the phone is offline.
 - When the API turns the app away as too old, nothing but the "Update required" screen is reachable. Its **Install**, or the download link when the download fails, leads to a version the API accepts.
 - A link from outside opens no screen but an invite's preview (covered by `app/src/features/families/native-intent.test.ts`).
 
@@ -74,7 +80,7 @@ Every screen uses the same states:
 
 ## Open questions
 
-- **Settings contents.** What the settings hold. Probably a manual **Check for updates**: it checks at once, ignoring the hourly limit, shows an available update even after **Later** hid the banner, and says "You're up to date" or "Couldn't check" where the automatic check stays silent.
+- **Settings contents.** What the settings hold.
 
 ## Implementation
 
@@ -84,5 +90,6 @@ Every screen uses the same states:
   - `app/src/api`: the API client, error copy, query setup and cache, and the compatibility level.
   - `app/src/ui`: the shared screen states, the snackbar host and the offline banner.
   - `app/src/features/session`: the account panel and the avatar that opens it. Home's route file (`app/src/app/index.tsx`) puts the avatar in the app bar, and the `account` route file puts the family's row from `app/src/features/families` into the panel.
-  - `app/src/features/app-update`: the check for a newer release, the banner, the Install update screen and the "Update required" gate, which is mounted in `app/src/app/_layout.tsx`.
+  - `app/src/features/about`: the About screen. Its update row comes from `app-update`.
+  - `app/src/features/app-update`: the check for a newer release, the banner, the update row, the Install update screen and the "Update required" gate, which is mounted in `app/src/app/_layout.tsx`.
   - Releases are published by `.github/workflows/app-release.yml`, and `.github/scripts/check-app-version.sh` checks the version bump on pull requests. How to release is in [`app/README.md`](../app/README.md#releasing).

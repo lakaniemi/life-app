@@ -28,7 +28,7 @@ The dev variant calls the API at `http://10.0.2.2:8080`, the emulator's address 
 
 ### Trying the update banner
 
-Only the production variant checks for a newer release. To see the banner in a dev build, serve a `latest.json` and point the build at it. `versionCode` must be higher than the one in `version.json`:
+Only the production variant checks for a newer release. To see the banner, or the update check on the About screen, in a dev build, serve a `latest.json` and point the build at it. `versionCode` must be higher than the one in `version.json`:
 
 ```bash
 mkdir -p .claude/tmp/release
@@ -37,7 +37,7 @@ python3 -m http.server 8000 --directory .claude/tmp/release
 LATEST_RELEASE_URL=http://10.0.2.2:8000/latest.json npm start   # in another terminal
 ```
 
-"Later" hides the banner until the app is killed and reopened, and a check runs at most once an hour, so relaunch the app to check again.
+"Later" hides the banner until the app is killed and reopened, and the automatic check runs at most once an hour, so relaunch the app to check again, or press **Check for updates** on the About screen.
 
 ## Variants
 

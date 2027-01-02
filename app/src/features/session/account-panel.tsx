@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -17,6 +18,7 @@ type AccountPanelProps = {
 export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const router = useRouter();
   const { signOut } = useSession();
   const name = useCurrentUser().data?.user.name;
   const rename = useRenameCurrentUser();
@@ -44,6 +46,14 @@ export const AccountPanel = ({ familyRow }: AccountPanelProps) => {
       </View>
       <View style={[styles.rows, { backgroundColor: colors.elevation.level2 }]}>
         {familyRow}
+        <List.Item
+          title={t("about.title")}
+          left={(props) => <List.Icon {...props} icon="information-outline" />}
+          onPress={() => {
+            router.push("/about");
+          }}
+          accessibilityRole="button"
+        />
         <List.Item
           title={t("account.signOut")}
           left={(props) => <List.Icon {...props} icon="logout" />}

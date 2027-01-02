@@ -1,3 +1,4 @@
+import type { Health } from "@/features/about/api";
 import type { Family, Member } from "@/features/families/api";
 import type { useCurrentUser } from "@/features/session/api";
 import type {
@@ -8,6 +9,11 @@ import type {
 
 // The session feature exports no type for its user, only the hook.
 type User = NonNullable<ReturnType<typeof useCurrentUser>["data"]>["user"];
+
+export const healthFixture = (overrides: Partial<Health> = {}): Health => ({
+  version: "0123456789abcdef",
+  ...overrides,
+});
 
 export const userFixture = (overrides: Partial<User> = {}): User => ({
   id: "u1",

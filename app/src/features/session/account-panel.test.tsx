@@ -9,12 +9,14 @@ import {
 
 import { ApiError } from "@/api/errors";
 import { createTestQueryClient } from "@/testing/query-client";
+import AboutRoute from "@/app/about";
 import AccountRoute from "@/app/account";
 import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
 import type * as Fixtures from "@/testing/fixtures";
-import { userFixture } from "@/testing/fixtures";
+import { healthFixture, userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
+import { mockNoRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
 import { press, TestProviders } from "@/testing/render-screen";
 
@@ -48,6 +50,7 @@ const renderApp = () => {
       </TestProviders>
     ),
     index: AccountButton,
+    about: AboutRoute,
     account: AccountRoute,
     family: FamilyRoute,
   });
@@ -135,6 +138,22 @@ describe("AccountPanel", () => {
     });
     expect(app.getPathname()).toBe("/account");
     expect(screen.getByText("Sign out")).toBeOnTheScreen();
+  });
+
+  test("opens the About screen, and back returns to the panel", async () => {
+    mockNoRelease();
+    api.on("GET /health", () => healthFixture());
+    const app = await renderApp();
+    await openPanel();
+
+    await fireEvent.press(screen.getByText("About"));
+
+    expect(app.getPathname()).toBe("/about");
+    expect(await screen.findByText("API version")).toBeOnTheScreen();
+    await act(() => {
+      router.back();
+    });
+    expect(app.getPathname()).toBe("/account");
   });
 
   test("signs out", async () => {

@@ -1,4 +1,11 @@
 {
+  "about": {
+    "title": "About",
+    "appVersion": "App version",
+    "versionWithBuild": "{{version}} ({{build}})",
+    "apiVersion": "API version",
+    "notAvailable": "Not available"
+  },
   "account": {
     "open": "Account",
     "editName": "Edit name",
@@ -16,7 +23,14 @@
     "downloading": "Downloading the update…",
     "downloadingProgress": "Downloading the update… {{percent}}%",
     "downloadFailed": "Couldn't download the update.",
-    "downloadFromGithub": "Download from GitHub"
+    "downloadFromGithub": "Download from GitHub",
+    "updates": "Updates",
+    "check": "Check for updates",
+    "checking": "Checking for updates…",
+    "upToDate": "You're up to date",
+    "versionAvailable": "Version {{version}} is available",
+    "checkFailed": "Couldn't check for updates",
+    "notInDevelopment": "Not available in development builds"
   },
   "common": {
     "cancel": "Cancel",
