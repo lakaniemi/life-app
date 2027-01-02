@@ -205,6 +205,13 @@
       "options": "List options",
       "rename": "Rename list",
       "renameFailed": "Couldn't rename the list.",
+      "delete": "Delete list",
+      "deleteDialog": {
+        "title": "Delete “{{list}}”?",
+        "message": "The list and its items are deleted for the whole family. This can't be undone.",
+        "confirm": "Delete"
+      },
+      "deleteFailed": "Couldn't delete the list.",
       "addItem": "Add an item…",
       "addNew": "Add “{{item}}”",
       "chooseCategory": "Choose a category to add “{{item}}”",

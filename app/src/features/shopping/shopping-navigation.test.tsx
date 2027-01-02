@@ -165,6 +165,63 @@ describe("navigation of editing a list", () => {
   );
 });
 
+describe("navigation of deleting a list", () => {
+  const deleteList = "DELETE /families/f1/shopping-lists/l1";
+
+  beforeEach(() => {
+    let openLists = [shoppingListFixture({ id: "l1", name: "Cottage trip" })];
+    api.on(getLists, () => ({ shoppingLists: openLists }));
+    api.on("GET /families/f1/shopping-item-suggestions", () => ({
+      shoppingItemSuggestions: [],
+    }));
+    api.on(
+      deleteList,
+      controlled(() => {
+        openLists = [];
+      }),
+    );
+  });
+
+  const deleteFromListScreen = async () => {
+    const app = await renderApp("/", { home: ShoppingHomeSection });
+    await fireEvent.press(await screen.findByText("Cottage trip"));
+    await pressOnceShown("Edit list");
+    await pressOnceShown("List options");
+    await fireEvent.press(await screen.findByText("Delete list"));
+    await pressOnceShown("Delete");
+    return app;
+  };
+
+  test("goes Home, where the list is gone before the server has answered", async () => {
+    const app = await deleteFromListScreen();
+
+    expect(await screen.findByText("No open lists")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/");
+    expect(router.canGoBack()).toBe(false);
+    await act(() => {
+      api.nextPending(deleteList).succeed();
+    });
+
+    expect(screen.getByText("No open lists")).toBeOnTheScreen();
+  });
+
+  test("brings the list back on Home when it fails, and Retry deletes it again", async () => {
+    const app = await deleteFromListScreen();
+    await screen.findByText("No open lists");
+
+    await act(() => {
+      api.nextPending(deleteList).fail();
+    });
+    expect(screen.getByText("Couldn't delete the list.")).toBeOnTheScreen();
+    expect(screen.getByText("Cottage trip")).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/");
+    await pressOnceShown("Retry");
+
+    expect(await screen.findByText("No open lists")).toBeOnTheScreen();
+    expect(api.requests(deleteList)).toHaveLength(2);
+  });
+});
+
 describe("navigation of finishing a list", () => {
   const createList = "POST /families/f1/shopping-lists";
   const completeList = "PATCH /families/f1/shopping-lists/l1";
