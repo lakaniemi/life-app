@@ -261,6 +261,10 @@ func (fixture familyFixture) openShoppingLists(t *testing.T) []shoppingListRespo
 	return decode[listShoppingListsResponse](t, rec).ShoppingLists
 }
 
+func shoppingListIDs(page listShoppingListsResponse) []uuid.UUID {
+	return mapSlice(page.ShoppingLists, func(list shoppingListResponse) uuid.UUID { return list.ID })
+}
+
 // decode parses the response body as T. It reads the body without consuming
 // it, so one response can be decoded more than once.
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {

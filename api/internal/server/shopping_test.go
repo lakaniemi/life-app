@@ -718,10 +718,6 @@ func TestListShoppingItemSuggestions(t *testing.T) {
 	})
 }
 
-func shoppingListIDs(page listShoppingListsResponse) []uuid.UUID {
-	return mapSlice(page.ShoppingLists, func(list shoppingListResponse) uuid.UUID { return list.ID })
-}
-
 func TestListShoppingLists(t *testing.T) {
 	t.Parallel()
 
@@ -777,9 +773,8 @@ func TestListShoppingLists(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusOK)
 		page := decode[listShoppingListsResponse](t, rec)
-		if len(page.ShoppingLists) != 21 || page.NextPageToken != nil {
-			t.Errorf("got %d lists and token %v, want 21 and none", len(page.ShoppingLists), page.NextPageToken)
-		}
+		checkDiff(t, "number of lists", 21, len(page.ShoppingLists))
+		checkDiff(t, "next page token", nil, page.NextPageToken)
 	})
 
 	t.Run("lists the family's completed lists, newest first, with their items", func(t *testing.T) {
@@ -853,9 +848,7 @@ func TestListShoppingLists(t *testing.T) {
 		checkStatus(t, rec, http.StatusOK)
 		lastPage := decode[listShoppingListsResponse](t, rec)
 		checkDiff(t, "last page", newestFirst[20:], shoppingListIDs(lastPage))
-		if lastPage.NextPageToken != nil {
-			t.Errorf("last page has next page token %q, want none", *lastPage.NextPageToken)
-		}
+		checkDiff(t, "last page's next page token", nil, lastPage.NextPageToken)
 	})
 
 	t.Run("a full page is the last one when nothing follows", func(t *testing.T) {
@@ -870,9 +863,8 @@ func TestListShoppingLists(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusOK)
 		page := decode[listShoppingListsResponse](t, rec)
-		if len(page.ShoppingLists) != 20 || page.NextPageToken != nil {
-			t.Errorf("got %d lists and token %v, want 20 and none", len(page.ShoppingLists), page.NextPageToken)
-		}
+		checkDiff(t, "number of lists", 20, len(page.ShoppingLists))
+		checkDiff(t, "next page token", nil, page.NextPageToken)
 	})
 
 	t.Run("rejects invalid queries", func(t *testing.T) {
