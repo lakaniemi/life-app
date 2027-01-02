@@ -39,7 +39,8 @@
     "loading": "Loading",
     "ok": "OK",
     "retry": "Retry",
-    "save": "Save"
+    "save": "Save",
+    "skip": "Skip"
   },
   "createFamily": {
     "title": "Name your family",
@@ -190,6 +191,8 @@
         "description": "Start one, and the whole family can add to it."
       },
       "newList": "New list",
+      "name": "List name",
+      "create": "Create",
       "createFailed": "Couldn't create the list."
     },
     "notOpen": {

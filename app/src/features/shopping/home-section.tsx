@@ -12,7 +12,6 @@ import {
   NoOpenLists,
   OpenListRow,
 } from "@/features/shopping/list-rows";
-import { useStartNewList } from "@/features/shopping/use-start-new-list";
 import { ErrorState } from "@/ui/error-state";
 import { LoadingState } from "@/ui/loading-state";
 
@@ -66,7 +65,6 @@ const NewestLists = () => {
   const { t } = useTranslation();
   const { id: familyId } = useActiveFamily();
   const lists = useOpenShoppingLists(familyId);
-  const startNewList = useStartNewList(familyId);
 
   if (isWaitingForConnection(lists)) {
     return <ErrorState message={t("errors.offline")} />;
@@ -91,7 +89,7 @@ const NewestLists = () => {
       {lists.data.shoppingLists.slice(0, maxLists).map((list) => (
         <OpenListRow key={list.id} list={list} />
       ))}
-      <NewListRow onPress={startNewList} />
+      <NewListRow />
     </>
   );
 };

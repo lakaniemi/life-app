@@ -111,6 +111,7 @@ describe("navigation of creating a list", () => {
     api.on(getLists, controlled());
 
     await pressOnceShown(/New list/);
+    await pressOnceShown("Skip");
     expect(app.getPathname()).toBe("/shopping-lists/uuid-1/edit");
     await fireEvent.press(
       await screen.findByRole("checkbox", { name: "Milk" }),

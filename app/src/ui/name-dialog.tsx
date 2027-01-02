@@ -14,6 +14,10 @@ type NameDialogProps = {
   initialName: string;
   // Called with the trimmed name, and only if it changed.
   onSave: (name: string) => void;
+  saveLabel?: string;
+  // For an optional name. Replaces Cancel with Skip.
+  onSkip?: () => void;
+  autoCapitalize?: "words" | "sentences";
   onClose: () => void;
 };
 
@@ -24,20 +28,33 @@ export const NameDialog = ({
   label,
   initialName,
   onSave,
+  saveLabel,
+  onSkip,
+  autoCapitalize = "words",
   onClose,
 }: NameDialogProps) => {
   const { t } = useTranslation();
   const [text, setText] = useState(initialName);
   const name = text.trim();
 
+  const skip = () => {
+    onSkip?.();
+    onClose();
+  };
+
   const save = () => {
-    if (name === "") {
-      return;
-    }
     if (name !== initialName) {
       onSave(name);
     }
     onClose();
+  };
+
+  const submit = () => {
+    if (name !== "") {
+      save();
+    } else if (onSkip) {
+      skip();
+    }
   };
 
   return (
@@ -56,17 +73,21 @@ export const NameDialog = ({
                 accessibilityLabel={label}
                 value={text}
                 onChangeText={setText}
-                onSubmitEditing={save}
+                onSubmitEditing={submit}
                 maxLength={maxNameLength}
-                autoCapitalize="words"
+                autoCapitalize={autoCapitalize}
                 returnKeyType="done"
                 autoFocus
               />
             </Dialog.Content>
             <Dialog.Actions>
-              <Button onPress={onClose}>{t("common.cancel")}</Button>
+              {onSkip ? (
+                <Button onPress={skip}>{t("common.skip")}</Button>
+              ) : (
+                <Button onPress={onClose}>{t("common.cancel")}</Button>
+              )}
               <Button onPress={save} disabled={name === ""}>
-                {t("common.save")}
+                {saveLabel ?? t("common.save")}
               </Button>
             </Dialog.Actions>
           </Dialog>

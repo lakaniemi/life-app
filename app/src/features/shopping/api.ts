@@ -98,21 +98,26 @@ export const useShoppingItemSuggestions = (familyId: string) =>
 
 // The creation date only shows until the lists are fetched again. The API sets
 // its own.
-type CreatedList = Pick<ShoppingList, "id" | "createdAt">;
+type CreatedList = Pick<ShoppingList, "id" | "createdAt"> & { name?: string };
 
 export const useCreateList = (familyId: string) => {
   const { t } = useTranslation();
 
   return useOptimisticMutation({
     queryKey: shoppingKeys.openLists(familyId),
-    mutationFn: ({ id }: CreatedList) =>
+    mutationFn: ({ id, name }: CreatedList) =>
       apiFetch(
         `/families/${familyId}/shopping-lists`,
         shoppingListEnvelopeSchema,
-        { method: "POST", body: { id, kind: "groceries" } },
+        { method: "POST", body: { id, kind: "groceries", name } },
       ),
-    applyChange: (current: ShoppingLists, { id, createdAt }) =>
-      addShoppingList(current, { id, name: null, createdAt, items: [] }),
+    applyChange: (current: ShoppingLists, { id, name, createdAt }) =>
+      addShoppingList(current, {
+        id,
+        name: name ?? null,
+        createdAt,
+        items: [],
+      }),
     failureMessage: t("shopping.lists.createFailed"),
   });
 };

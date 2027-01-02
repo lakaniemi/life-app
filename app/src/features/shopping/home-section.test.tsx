@@ -150,26 +150,75 @@ describe("ShoppingHomeSection", () => {
 });
 
 describe("creating a list", () => {
-  test("is undone when it fails, and Retry creates the same list", async () => {
+  beforeEach(() => {
     api.on(getLists, () => ({ shoppingLists: [] }));
     api.on(createList, controlled());
-    await renderSection();
+  });
 
+  const openDialog = async () => {
+    await renderSection();
     await fireEvent.press(
       await screen.findByRole("button", { name: /New list/ }),
     );
-    expect(screen.getByText("0 items")).toBeOnTheScreen();
+    return screen.getByLabelText("List name");
+  };
+
+  test("shows the list with the given name at once", async () => {
+    const input = await openDialog();
+    await fireEvent.changeText(input, " Cottage trip ");
+
+    await press("Create");
+
+    expect(screen.getByText("Cottage trip")).toBeOnTheScreen();
+    expect(api.requests(createList)).toEqual([
+      { body: { id: "new-list", kind: "groceries", name: "Cottage trip" } },
+    ]);
+  });
+
+  test("needs no name when skipped", async () => {
+    await openDialog();
+
+    await press("Skip");
+
+    expect(screen.getByText(/^List · /)).toBeOnTheScreen();
+    expect(api.requests(createList)).toEqual([
+      { body: { id: "new-list", kind: "groceries" } },
+    ]);
+  });
+
+  test("skips the name on Enter without text", async () => {
+    const input = await openDialog();
+
+    await fireEvent(input, "submitEditing");
+
+    expect(screen.getByText(/^List · /)).toBeOnTheScreen();
+  });
+
+  test("creates nothing when the dialog is closed", async () => {
+    await openDialog();
+
+    await press("Close modal");
+
+    expect(screen.queryByLabelText("List name")).toBeNull();
+    expect(screen.getByText("No open lists")).toBeOnTheScreen();
+    expect(api.requests(createList)).toEqual([]);
+  });
+
+  test("is undone when it fails, and Retry creates the same list", async () => {
+    const input = await openDialog();
+    await fireEvent.changeText(input, "Cottage trip");
+    await press("Create");
     await act(() => {
       api.nextPending(createList).fail();
     });
 
-    expect(screen.queryByText("0 items")).toBeNull();
+    expect(screen.queryByText("Cottage trip")).toBeNull();
     expect(screen.getByText("Couldn't create the list.")).toBeOnTheScreen();
 
     await press("Retry");
 
-    expect(screen.getByText("0 items")).toBeOnTheScreen();
-    const request = { body: { id: "new-list", kind: "groceries" } };
-    expect(api.requests(createList)).toEqual([request, request]);
+    expect(screen.getByText("Cottage trip")).toBeOnTheScreen();
+    const [first, second] = api.requests(createList);
+    expect(second).toEqual(first);
   });
 });
