@@ -2,13 +2,14 @@ import { act, screen } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { HomeScreen } from "@/features/home/home-screen";
+import type { ShoppingList } from "@/features/shopping/api";
 import type * as Fixtures from "@/testing/fixtures";
-import { userFixture } from "@/testing/fixtures";
+import { shoppingListFixture, userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import type * as MockRelease from "@/testing/mock-release";
 import { mockNoRelease, mockRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
-import { renderScreen } from "@/testing/render-screen";
+import { pullToRefresh, renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-application", () =>
@@ -22,13 +23,15 @@ jest.mock("@/features/families/active-family", () => ({
     jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
 }));
 
+const getLists = "GET /families/f1/shopping-lists?completed=false";
+
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
   mockNoRelease();
   api = mockApi({
     "GET /me": () => ({ user: userFixture({ name: "Ellen Ripley" }) }),
-    "GET /families/f1/shopping-lists?completed=false": never,
+    [getLists]: never,
   });
 });
 
@@ -50,6 +53,18 @@ describe("HomeScreen", () => {
     ).toBeOnTheScreen();
     expect(screen.getByText("Shopping lists")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  });
+
+  test("shows a list added by someone else when pulled down", async () => {
+    let shoppingLists: ShoppingList[] = [];
+    api.on(getLists, () => ({ shoppingLists }));
+    await renderScreen(<HomeScreen />);
+    await screen.findByText(/No open lists/);
+    shoppingLists = [shoppingListFixture({ name: "Added" })];
+
+    await pullToRefresh("home");
+
+    expect(await screen.findByText("Added")).toBeOnTheScreen();
   });
 
   test.each([

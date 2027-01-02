@@ -27,7 +27,7 @@ Features share one frame: how the app is navigated, where personal settings live
 - **The app needs a connection.** Without one, it still shows the last data it loaded, read-only, under an "Offline · showing cached data" banner. The account panel doesn't show the banner, because it's a menu on top of another screen.
 - **Changes show immediately.** Edits appear as soon as they're made and are saved in the background. If saving fails after automatic retries, the change is undone and a snackbar says what failed, and if the connection was the cause, with **Retry**.
   - The exception is a change that decides which screens the user can reach, such as creating or deleting a family. It waits for the server, with progress in the button that was pressed, because undoing it would throw the user from one screen to another. Finishing a shopping list waits too ([shopping.md](shopping.md#finishing)).
-- **Data stays fresh** by reloading when a screen opens or the app returns from the background. Lists can also be pulled down to refresh.
+- **Data stays fresh** by reloading when a screen opens or the app returns from the background. Home and lists can also be pulled down to refresh.
 - **App updates.** Every app change is a new APK, released on GitHub. At launch, and when the app returns to the foreground (not more than about once an hour), the app checks for a newer release.
   - If there is one, Home shows a banner at the top: "A new version is available. Update now?", with **Later** and **Install**. A quieter second row gives the versions: "Current: X.Y.Z · New: X.Y.Z". It stays until acted on. **Later** hides it until the next launch. Family setup ([families.md](families.md#ui)) shows it too, so that an update can be installed without a family.
   - **Install** opens an **Install update** screen, which downloads the APK with a progress bar and then opens Android's own installer. The app never installs on its own. If the user comes back from the installer without installing, the screen offers **Install** again.
@@ -44,14 +44,14 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Acceptance criteria
 
-Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/home/` (the greeting), `app/src/features/about/` (the versions), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
+Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/home/` (the greeting), `app/src/features/about/` (the versions), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the screens that support it.
 
 - Home greets the user by first name and by the time of day, which is checked again when the app returns from the background.
 - The account panel opens from the avatar on Home, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
 - A new name shows at once in the panel, and in Home's greeting and avatar when the panel closes. An empty name can't be saved.
 - With no connection, previously loaded screens still show their data, and the offline banner is visible. It disappears when the connection returns.
 - A failing change is reverted and shows a snackbar with Retry, and Retry repeats the change.
-- Opening a screen, returning to the app, or pulling down a list shows fresh data.
+- Opening a screen, returning to the app, or pulling down Home or a list shows fresh data.
 - When a newer release exists, Home shows the update banner. **Install** opens a screen that downloads it, with progress, and opens Android's installer, and **Later** hides the banner until the next launch.
 - When the download fails, the Install update screen says so, and **Retry** or the GitHub link are offered.
 - With no newer release, or when the release check fails, Home shows nothing.

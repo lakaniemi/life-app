@@ -206,6 +206,38 @@ describe("tapping a row", () => {
     expect(getRow("Bananas")).not.toBeChecked();
   });
 
+  test("keeps a removed item that isn't suggested in place, and adds it back with its category", async () => {
+    const iceCream = { name: "Ice cream", category: "frozen" } as const;
+    items = [
+      shoppingListItemFixture({ id: "ice-cream-item", ...iceCream }),
+      shoppingListItemFixture({
+        id: "peas-item",
+        name: "Peas",
+        category: "frozen",
+      }),
+    ];
+    const removeIceCream =
+      "DELETE /families/f1/shopping-lists/l1/items/ice-cream-item";
+    api.on(removeIceCream, controlled());
+    suggestions = [];
+    await renderEditList();
+    await pressRow("Ice cream");
+    items = items.filter(({ name }) => name !== "Ice cream");
+    await act(() => {
+      api.nextPending(removeIceCream).succeed();
+    });
+
+    expect(getRow("Ice cream")).not.toBeChecked();
+    expect(rowNames()).toEqual(["Ice cream", "Peas"]);
+
+    await pressRow("Ice cream");
+
+    expect(getRow("Ice cream")).toBeChecked();
+    expect(api.requests(addItem)).toEqual([
+      { body: { id: "uuid-1", quantity: 1, ...iceCream } },
+    ]);
+  });
+
   test("is undone when adding fails, and Retry adds the same item", async () => {
     await renderEditList();
     await pressRow("Milk");
@@ -320,15 +352,18 @@ describe("changing a quantity", () => {
     expect(api.requests(changeBananas)).toHaveLength(0);
   });
 
-  // Without a suggestion, the row goes away with the item.
+  // Its row moves to the suggestion's category, so the old one unmounts, which
+  // normally saves.
   test("isn't saved after the item is removed", async () => {
-    suggestions = [];
+    suggestions = [
+      shoppingItemSuggestionFixture({ name: "Bananas", category: "snacks" }),
+    ];
     await renderWithBananas();
     await press(increase);
     await pressRow("Bananas");
     await waitUntilSaved();
 
-    expect(screen.queryByText("Bananas")).toBeNull();
+    expect(getRow("Bananas")).not.toBeChecked();
     expect(api.requests(removeBananas)).toHaveLength(1);
     await act(() => {
       api.nextPending(removeBananas).succeed();

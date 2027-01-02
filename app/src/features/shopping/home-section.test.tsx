@@ -67,6 +67,18 @@ describe("ShoppingHomeSection", () => {
     expect(screen.getByText("1 item")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /New list/ })).toBeOnTheScreen();
     expect(screen.queryByText(/Show all/)).toBeNull();
+    expect(screen.queryByText(/No open lists/)).toBeNull();
+  });
+
+  test("says that no lists are open, and offers a new one", async () => {
+    api.on(getLists, () => ({ shoppingLists: [] }));
+    await renderSection();
+
+    expect(await screen.findByText("No open lists")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Start one, and the whole family can add to it."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /New list/ })).toBeOnTheScreen();
   });
 
   test("shows only the two newest of three lists, and a way to all of them", async () => {
