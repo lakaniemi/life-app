@@ -77,7 +77,6 @@ export const NameDialog = ({
                 maxLength={maxNameLength}
                 autoCapitalize={autoCapitalize}
                 returnKeyType="done"
-                autoFocus
               />
             </Dialog.Content>
             <Dialog.Actions>

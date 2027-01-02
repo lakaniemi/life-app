@@ -24,6 +24,9 @@ export const HomeScreen = () => {
       <UpdateBanner />
       <ScrollView
         testID="home"
+        // Touches in the name dialog pass through here too. Otherwise the first
+        // tap on its buttons only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
