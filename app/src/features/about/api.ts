@@ -8,6 +8,8 @@ const healthSchema = z.object({
   version: z.string(),
 });
 
+export type Health = z.infer<typeof healthSchema>;
+
 const aboutKeys = {
   apiVersion: () => ["about", "api-version"] as const,
 };

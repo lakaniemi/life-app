@@ -11,7 +11,6 @@ export const UpdateRow = () => {
   const router = useRouter();
   const { data: check, fetchStatus, refetch } = useUpdateCheck();
 
-  // A development build has no releases to compare with.
   if (latestReleaseUrl === undefined) {
     return (
       <List.Item

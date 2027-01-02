@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react-native";
 
 import { NetworkError } from "@/api/errors";
 import { AboutScreen } from "@/features/about/about-screen";
+import { healthFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import type * as MockRelease from "@/testing/mock-release";
 import { mockNoRelease } from "@/testing/mock-release";
@@ -30,7 +31,9 @@ afterEach(() => {
 
 describe("AboutScreen", () => {
   test("shows the app's version and build, and the API's short commit", async () => {
-    mockApi({ "GET /health": () => ({ version: "0123456789abcdef" }) });
+    mockApi({
+      "GET /health": () => healthFixture({ version: "0123456789abcdef" }),
+    });
 
     await renderScreen(<AboutScreen />);
 

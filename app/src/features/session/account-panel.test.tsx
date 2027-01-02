@@ -14,7 +14,7 @@ import AccountRoute from "@/app/account";
 import FamilyRoute from "@/app/family";
 import { AccountButton } from "@/features/session/account-button";
 import type * as Fixtures from "@/testing/fixtures";
-import { userFixture } from "@/testing/fixtures";
+import { healthFixture, userFixture } from "@/testing/fixtures";
 import { controlled, mockApi } from "@/testing/mock-api";
 import { mockNoRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
@@ -142,7 +142,7 @@ describe("AccountPanel", () => {
 
   test("opens the About screen, and back returns to the panel", async () => {
     mockNoRelease();
-    api.on("GET /health", () => ({ version: "dev" }));
+    api.on("GET /health", () => healthFixture());
     const app = await renderApp();
     await openPanel();
 
