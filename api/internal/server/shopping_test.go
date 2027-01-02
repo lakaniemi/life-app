@@ -882,7 +882,8 @@ func TestListShoppingLists(t *testing.T) {
 			{"unknown completed value", "?completed=yes"},
 			{"empty completed value", "?completed="},
 			{"page token that isn't base64", "?completed=true&pageToken=!"},
-			{"page token that isn't a cursor", "?completed=true&pageToken=bm9wZQ"},
+			{"page token that isn't JSON", "?completed=true&pageToken=bm9wZQ"},
+			{"page token without the cursor's fields", "?completed=true&pageToken=e30"},
 			{"page token for open lists", "?completed=false&pageToken=" + *validToken},
 		}
 		for _, tt := range tests {

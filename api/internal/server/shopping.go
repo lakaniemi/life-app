@@ -204,6 +204,11 @@ func decodeListPageToken(token string) (*shopping.ListCursor, error) {
 	if err := json.Unmarshal(cursorJSON, &cursor); err != nil {
 		return nil, errInvalidToken
 	}
+	// Unmarshal accepts JSON without the cursor's fields, which would give an
+	// empty last page.
+	if cursor.CreatedAt.IsZero() || cursor.ID == uuid.Nil {
+		return nil, errInvalidToken
+	}
 	return &cursor, nil
 }
 
