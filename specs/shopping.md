@@ -1,6 +1,6 @@
 # Shopping
 
-Status: in progress
+Status: in progress: the first iteration built
 
 ## Why
 

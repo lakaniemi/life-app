@@ -13,7 +13,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Sign-in | [sign-in.md](sign-in.md) | built |
 | Families, members and invites | [families.md](families.md) | built |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
-| Shopping | [shopping.md](shopping.md) | in progress: the first iteration built, but not released yet |
+| Shopping | [shopping.md](shopping.md) | in progress: the first iteration built |
 
 Unrefined ideas go in [ideas.md](ideas.md).
 
@@ -21,23 +21,7 @@ Unrefined ideas go in [ideas.md](ideas.md).
 
 The next slices, in order. Each slice is one or more PRs. Its plan sizes and splits it (see Workflow).
 
-1. **Shopping, first iteration**: grocery lists without names, and suggestions from what the family has bought before ([shopping.md](shopping.md))
-   - [x] API: create and read lists (`shopping_lists` and `internal/shopping`)
-   - [x] API: add items, and return them with the lists (`shopping_list_items`)
-   - [x] API: change and remove items
-   - [x] API: create a list with items, and complete a list
-   - [x] API: suggest items from the family's earlier lists
-   - [x] App: the list screen, with ticking
-   - [x] App: Finish shopping, with the sheet for unticked items
-   - [x] App: links from outside open only `join`. The sheet for unticked items relies on it: it needs an id that only the list screen passes
-   - [x] App: prepare for the edit screen: its design in the spec, and the code it shares with the list screen
-   - [x] App: the edit screen, with adding and removing by tapping
-   - [x] App: quantities on the edit screen
-   - [x] App: changing a category on the edit screen
-   - [x] App: adding by typing, and what opens the edit screen from the list screen (the pencil, and "Add items" on an empty list)
-   - [x] App: Home's greeting and its shopping lists, replacing the API health status, and the lists screen. Makes the feature reachable
-   - [ ] App release
-2. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
+1. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
 
 ## Workflow
 
