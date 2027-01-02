@@ -202,6 +202,9 @@
     },
     "edit": {
       "title": "Edit list",
+      "options": "List options",
+      "rename": "Rename list",
+      "renameFailed": "Couldn't rename the list.",
       "addItem": "Add an item…",
       "addNew": "Add “{{item}}”",
       "chooseCategory": "Choose a category to add “{{item}}”",

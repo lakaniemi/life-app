@@ -13,7 +13,7 @@ A family life-management app. Users sign in with Google and belong to one or mor
 | Sign-in | [sign-in.md](sign-in.md) | built |
 | Families, members and invites | [families.md](families.md) | built |
 | App shell | [app-shell.md](app-shell.md) | in progress: baseline, app updates and the account panel built; settings not |
-| Shopping | [shopping.md](shopping.md) | in progress: the first iteration built |
+| Shopping | [shopping.md](shopping.md) | in progress: the first iteration and naming lists built |
 
 Unrefined ideas go in [ideas.md](ideas.md).
 

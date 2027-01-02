@@ -16,6 +16,7 @@ import {
   addShoppingList,
   addShoppingListItem,
   removeShoppingListItem,
+  renameShoppingList,
   updateShoppingListItem,
 } from "@/features/shopping/cache-updates";
 import { categories } from "@/features/shopping/categories";
@@ -119,6 +120,25 @@ export const useCreateList = (familyId: string) => {
         items: [],
       }),
     failureMessage: t("shopping.lists.createFailed"),
+  });
+};
+
+type RenamedList = { listId: string; name: string };
+
+export const useRenameList = (familyId: string) => {
+  const { t } = useTranslation();
+
+  return useOptimisticMutation({
+    queryKey: shoppingKeys.openLists(familyId),
+    mutationFn: ({ listId, name }: RenamedList) =>
+      apiFetch(
+        `/families/${familyId}/shopping-lists/${listId}`,
+        shoppingListEnvelopeSchema,
+        { method: "PATCH", body: { name } },
+      ),
+    applyChange: (current: ShoppingLists, { listId, name }) =>
+      renameShoppingList(current, listId, name),
+    failureMessage: t("shopping.edit.renameFailed"),
   });
 };
 
