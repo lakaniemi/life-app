@@ -8,7 +8,7 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Behavior
 
-- **Top app bar** on the main screens, with the user's avatar at the trailing end. Tapping it opens the account panel.
+- **Home's app bar:** the app's name, and the user's avatar at the trailing end. Tapping the avatar opens the account panel. The app bar stays in place when the page scrolls.
   - The avatar shows the initial of the user's name. Until the name has loaded, or if it can't be loaded, it shows a generic person icon instead of a loading or error state, so the panel, and with it Sign out, always opens.
 - **Account panel:** a full-screen page that slides in from the side, as in Google's own apps. It shows the avatar and the user's name, which can be edited there, then the active family, which opens the family screen ([families.md](families.md#ui)), and Sign out. The X in its top corner or going back closes it.
   - The pencil next to the name opens a dialog to edit it. It's there once the name has loaded.
@@ -16,8 +16,9 @@ Features share one frame: how the app is navigated, where personal settings live
   - Settings go there once their contents are decided (see Open questions), and so does switching family when multi-family support comes.
   - It's a full screen rather than a card over the current one, because it has to fit the family, settings and later the family switch. It isn't a side drawer either, which Material 3 no longer recommends on phones.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
-- **Home** is the first screen after sign-in: a dashboard of cards. Each feature can contribute a card, either for the family (e.g. the current shopping list) or for the user personally.
-- **No tab bar** until there are at least three main destinations. Until then, a feature opens from its Home card.
+- **Home** is the first screen after sign-in: a dashboard of sections. Each feature can contribute a section, either for the family (e.g. the current shopping list) or for the user personally.
+  - Above the sections is a greeting with the user's first name ("Good morning, Ellen"), which scrolls away with the page. It follows the time of day: morning from 5, afternoon from 12 and evening from 18. From 23 it's a neutral "Hello", because "Good night" is a goodbye. Until the name has loaded, it's without the name.
+- **No tab bar** until there are at least three main destinations. Until then, a feature opens from its section on Home.
 - **Links from outside open only invites** ([families.md](families.md#ui)). Any other `lifeapp://` link starts the app as usual, or leaves a running app on the screen it's on.
 - **The app needs a connection.** Without one, it still shows the last data it loaded, read-only, under an "Offline · showing cached data" banner. The account panel doesn't show the banner, because it's a menu on top of another screen.
 - **Changes show immediately.** Edits appear as soon as they're made and are saved in the background. If saving fails after automatic retries, the change is undone and a snackbar says what failed, and if the connection was the cause, with **Retry**.
@@ -39,10 +40,11 @@ Features share one frame: how the app is navigated, where personal settings live
 
 ## Acceptance criteria
 
-Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
+Covered by the tests in `app/src/features/session/` (the account panel), `app/src/features/home/` (the greeting), `app/src/features/app-update/` (updates and "Update required"), `app/src/ui/` (the offline banner and the snackbar) and `app/src/api/` (undoing a failed change, being turned away as too old, and reloading when a screen opens or the app returns), and by `api/internal/server/compat_test.go` on the API's side. Pulling down is tested on the family screen.
 
-- The account panel opens from the avatar in the top app bar, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
-- A new name shows at once in the panel, and in the top app bar's avatar when the panel closes. An empty name can't be saved.
+- Home greets the user by first name and by the time of day, which is checked again when the app returns from the background.
+- The account panel opens from the avatar on Home, whether or not the user's name has loaded. It offers editing the name, the active family and sign-out.
+- A new name shows at once in the panel, and in Home's greeting and avatar when the panel closes. An empty name can't be saved.
 - With no connection, previously loaded screens still show their data, and the offline banner is visible. It disappears when the connection returns.
 - A failing change is reverted and shows a snackbar with Retry, and Retry repeats the change.
 - Opening a screen, returning to the app, or pulling down a list shows fresh data.
@@ -81,6 +83,6 @@ Every screen uses the same states:
 - App: built, except settings.
   - `app/src/api`: the API client, error copy, query setup and cache, and the compatibility level.
   - `app/src/ui`: the shared screen states, the snackbar host and the offline banner.
-  - `app/src/features/session`: the account panel and the avatar that opens it. The avatar is put in Home's header by the route file (`app/src/app/index.tsx`), and the `account` route file puts the family's row from `app/src/features/families` into the panel.
+  - `app/src/features/session`: the account panel and the avatar that opens it. Home's route file (`app/src/app/index.tsx`) puts the avatar in the app bar, and the `account` route file puts the family's row from `app/src/features/families` into the panel.
   - `app/src/features/app-update`: the check for a newer release, the banner, the Install update screen and the "Update required" gate, which is mounted in `app/src/app/_layout.tsx`.
   - Releases are published by `.github/workflows/app-release.yml`, and `.github/scripts/check-app-version.sh` checks the version bump on pull requests. How to release is in [`app/README.md`](../app/README.md#releasing).

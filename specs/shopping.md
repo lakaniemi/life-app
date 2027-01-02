@@ -14,8 +14,8 @@ It's built in iterations. The first covers grocery lists without names, which is
 
 ### Lists
 
-- Creating a list takes no extra step. With no list open, Home offers "Create a new list", which creates one and goes straight to its edit screen. Each open list on Home has its own "Edit list".
-- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct").
+- Creating a list takes no extra step. Home always offers "New list", which creates one and goes straight to its edit screen. Each list on Home can be opened for shopping or for editing.
+- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct"), so two made on the same day look the same. That's accepted until lists can be named.
 - The whole family adds to a list and ticks its items until someone finishes it. Members see each other's changes when the screen reloads, as described in [app-shell.md](app-shell.md).
 - Any number of lists can be open. If two phones create one at the same moment, both show on Home. That's rare and accepted.
 - An item has a name, a category, a quantity (a whole number, shown as "2× Milk" when it's more than one) and a ticked state.
@@ -125,9 +125,10 @@ API:
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
 - A non-member gets 404 on every shopping route.
 
-App. Covered by the tests in `app/src/features/shopping/`, except the first one, about Home, which isn't built yet, and that the field keeps the focus, which is native behavior:
+App. Covered by the tests in `app/src/features/shopping/`, except that the field keeps the focus, which is native behavior:
 
-- With no list open, "Create a new list" on Home creates one and opens its edit screen. Otherwise each open list on Home can be opened, and has an "Edit list".
+- "New list" on Home creates a list and opens its edit screen, also when other lists are open. Each list on Home can be opened, and edited from its pencil.
+- Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list".
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows.
 - The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
 - Typing filters the rows. Enter adds a known name with its own spelling and category, clears the field and keeps the focus. "2 milk" adds Milk with quantity 2, and "500 g minced meat" is a name.
@@ -141,9 +142,9 @@ App. Covered by the tests in `app/src/features/shopping/`, except the first one,
 
 ## UI
 
-- **Home card ("Shopping"):** the open lists, newest first. Each shows its name, or its creation date without one, and its item count ("12 items"), with two actions: **Open** and **Edit list**, which goes straight to the edit screen. It looks the same while someone is shopping.
-  - With no list open, the card has only "Create a new list", which goes straight to the new list's edit screen.
-  - The first iteration shows every open list. There's no way to create a second one on purpose yet, so there's rarely more than one. The limit of two comes with the lists screen (see [Later iterations](#later-iterations)).
+- **Home section ("Shopping lists"):** the two newest open lists, and **New list** as the last row. Each list shows its name, or its creation date without one, and its item count ("12 items"). Opening a list and editing it are the main actions: tapping the row opens it, and the pencil goes straight to the edit screen. It looks the same while someone is shopping.
+  - With more than two open, **Show all 3**, with their number, opens the lists screen.
+- **Lists screen ("Shopping lists"):** every open list, newest first, and **New list**, in the same rows as on Home.
 - **List screen:** at the top, the list's name and how much of it is ticked ("3 of 14 ticked", with a progress bar), which scroll away with the list. Below, a card for each category, with an icon and its items, each a checkbox and a name. It has "Edit list" as a pencil in the app bar, and "Finish shopping" as a button below the last item, where a trip usually ends. Categories without items are hidden, and within a category the items are in the order they were added.
   - An empty list shows its name and "The list currently has no items", and offers **Add items**, which opens the edit screen.
   - A list that isn't among the open ones, because someone finished it or it never existed, says "This list doesn't exist or has already been completed" and offers **Go to Home**. The app can't tell the two apart.
@@ -160,9 +161,8 @@ App. Covered by the tests in `app/src/features/shopping/`, except the first one,
 
 Their order is decided after the first has been in use.
 
-- **Named lists.** "Create a new list" creates another list while one is open. It's either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list. Lists can be renamed and deleted, and deleting asks for confirmation.
-  - **Lists screen:** all open lists, groceries and plain, and "Create a new list".
-  - **Home card:** at most two lists, the newest grocery lists. Plain lists show only on the lists screen. The bottom of the card has one button: "Show all lists" when some open list isn't on the card, whether a third grocery list or a plain one, and "Create a new list" otherwise.
+- **Named lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list. Lists can be renamed and deleted, and deleting asks for confirmation.
+  - Plain lists show only on the lists screen, not on Home. Home then offers "Show all" also when the only list it leaves out is a plain one.
 - **A catalogue:** a list of groceries that the family maintains itself, if the suggestions turn out not to be enough. Until then, a typo that was bought stays among the suggestions, although far down.
 - **Past lists:** a read-only screen of the finished lists. The list screen can then show a finished list read-only too, instead of saying that it isn't open.
 
@@ -181,7 +181,7 @@ None.
 
 ## Implementation
 
-The API part of the first iteration is built, in `api/internal/shopping`. Of the app part, in `app/src/features/shopping`, the list screen, finishing a list and the edit screen are. The Home card isn't, so nothing in the app links to them yet. The API contract:
+The first iteration is built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

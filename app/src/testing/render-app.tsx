@@ -5,6 +5,7 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
+import type { ReactElement } from "react";
 import { Linking, Text } from "react-native";
 
 import RootLayout from "@/app/_layout";
@@ -12,6 +13,7 @@ import CreateFamilyRoute from "@/app/create-family";
 import JoinRoute from "@/app/join";
 import JoinWithInviteRoute from "@/app/join-with-invite";
 import ScanInviteRoute from "@/app/scan-invite";
+import ShoppingListsRoute from "@/app/shopping-lists";
 import ShoppingListRoute from "@/app/shopping-lists/[listId]";
 import EditListRoute from "@/app/shopping-lists/[listId]/edit";
 import FinishShoppingRoute from "@/app/shopping-lists/[listId]/finish";
@@ -45,11 +47,19 @@ export const resetApp = () => {
 // Throws if it's ever rendered without a family.
 const HomeProbe = () => <Text>Home of {useActiveFamily().name}</Text>;
 
-export const renderApp = (initialUrl: string) =>
+type RenderAppOptions = {
+  // For a test that starts from something on Home, such as a feature's section.
+  home?: () => ReactElement;
+};
+
+export const renderApp = (
+  initialUrl: string,
+  { home = HomeProbe }: RenderAppOptions = {},
+) =>
   renderRouter(
     {
       _layout: RootLayout,
-      index: HomeProbe,
+      index: home,
       "family-setup": () => <Text>Family setup</Text>,
       "create-family": CreateFamilyRoute,
       join: JoinRoute,
@@ -59,6 +69,7 @@ export const renderApp = (initialUrl: string) =>
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
       invite: () => <Text>Invite</Text>,
+      "shopping-lists/index": ShoppingListsRoute,
       "shopping-lists/[listId]": ShoppingListRoute,
       "shopping-lists/[listId]/edit": EditListRoute,
       "shopping-lists/[listId]/finish": FinishShoppingRoute,

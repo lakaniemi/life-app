@@ -101,12 +101,13 @@
   },
   "home": {
     "title": "Life App",
-    "apiStatus": {
-      "ok": "The API is up.",
-      "degraded": "The API is up, but its database isn't.",
-      "unknown": "The API answered with an unknown status."
-    },
-    "apiVersion": "API version {{version}}"
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "night": "Hello",
+      "withName": "{{greeting}}, {{name}}"
+    }
   },
   "invite": {
     "title": "Invite a member",
@@ -164,6 +165,15 @@
     "progress": "{{ticked}} of {{total}} ticked",
     "empty": "The list currently has no items",
     "addItems": "Add items",
+    "lists": {
+      "title": "Shopping lists",
+      "showAll": "Show all {{total}}",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "edit": "Edit {{list}}",
+      "newList": "New list",
+      "createFailed": "Couldn't create the list."
+    },
     "notOpen": {
       "title": "List not found",
       "description": "This list doesn't exist or has already been completed.",

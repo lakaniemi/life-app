@@ -1,14 +1,14 @@
-import { onlineManager } from "@tanstack/react-query";
 import { act, screen } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
-import { NetworkError } from "@/api/errors";
 import { HomeScreen } from "@/features/home/home-screen";
-import { healthFixture } from "@/testing/fixtures";
+import type * as Fixtures from "@/testing/fixtures";
+import { userFixture } from "@/testing/fixtures";
 import { mockApi } from "@/testing/mock-api";
 import type * as MockRelease from "@/testing/mock-release";
 import { mockNoRelease, mockRelease } from "@/testing/mock-release";
 import { never } from "@/testing/promises";
-import { press, renderScreen } from "@/testing/render-screen";
+import { renderScreen } from "@/testing/render-screen";
 
 jest.mock("@/api/client");
 jest.mock("expo-application", () =>
@@ -16,78 +16,82 @@ jest.mock("expo-application", () =>
     .requireActual<typeof MockRelease>("@/testing/mock-release")
     .mockExpoApplication(),
 );
+// The active family is tested with the families feature's own screens.
+jest.mock("@/features/families/active-family", () => ({
+  useActiveFamily: () =>
+    jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
+}));
 
 let api: ReturnType<typeof mockApi>;
 
 beforeEach(() => {
-  api = mockApi({ "GET /health": () => healthFixture() });
   mockNoRelease();
+  api = mockApi({
+    "GET /me": () => ({ user: userFixture({ name: "Ellen Ripley" }) }),
+    "GET /families/f1/shopping-lists?completed=false": never,
+  });
 });
 
 afterEach(() => {
-  onlineManager.setOnline(true);
+  jest.restoreAllMocks();
 });
 
+const setHour = (hour: number) =>
+  jest.spyOn(Date.prototype, "getHours").mockReturnValue(hour);
+
 describe("HomeScreen", () => {
-  test("shows the update banner above whatever state Home is in", async () => {
+  test("shows the update banner and the shopping section, also while the lists load", async () => {
     mockRelease(6);
-    api.on("GET /health", never);
 
     await renderScreen(<HomeScreen />);
 
     expect(
       await screen.findByText(/A new version is available/),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Shopping lists")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
   });
 
-  test("shows the API's health", async () => {
-    api.on("GET /health", () => healthFixture({ version: "0123456789abcdef" }));
+  test.each([
+    { hour: 4, greeting: "Hello, Ellen" },
+    { hour: 5, greeting: "Good morning, Ellen" },
+    { hour: 12, greeting: "Good afternoon, Ellen" },
+    { hour: 18, greeting: "Good evening, Ellen" },
+    { hour: 23, greeting: "Hello, Ellen" },
+  ])("greets with $greeting at $hour", async ({ hour, greeting }) => {
+    setHour(hour);
 
     await renderScreen(<HomeScreen />);
 
-    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
-    expect(screen.getByText("API version 0123456")).toBeOnTheScreen();
+    expect(await screen.findByText(greeting)).toBeOnTheScreen();
   });
 
-  test("shows loading until the API answers", async () => {
-    api.on("GET /health", never);
+  test("greets without a name until the user has loaded", async () => {
+    setHour(8);
+    api.on("GET /me", never);
 
     await renderScreen(<HomeScreen />);
 
-    expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+    expect(screen.getByText("Good morning")).toBeOnTheScreen();
   });
 
-  test("shows the error with Retry, and Retry loads again", async () => {
-    api.once("GET /health", () => {
-      throw new NetworkError("no response");
-    });
-
+  test("updates the greeting when the app returns to the foreground", async () => {
+    let changeAppState: (state: AppStateStatus) => void = () => {};
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_, listener) => {
+        changeAppState = listener;
+        return { remove: jest.fn() };
+      });
+    setHour(20);
     await renderScreen(<HomeScreen />);
+    await screen.findByText("Good evening, Ellen");
 
-    expect(await screen.findByText(/^Couldn't connect/)).toBeOnTheScreen();
-
-    await press("Retry");
-
-    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
-  });
-
-  test("says it's offline with nothing cached, and loads once back online", async () => {
-    onlineManager.setOnline(false);
-
-    await renderScreen(<HomeScreen />);
-
-    expect(
-      screen.getByText(
-        "You're offline. This will load once you're back online.",
-      ),
-    ).toBeOnTheScreen();
-    expect(api.requests("GET /health")).toEqual([]);
-
+    setHour(8);
     await act(() => {
-      onlineManager.setOnline(true);
+      changeAppState("active");
     });
 
-    expect(await screen.findByText("The API is up.")).toBeOnTheScreen();
+    expect(screen.getByText("Good morning, Ellen")).toBeOnTheScreen();
   });
 });

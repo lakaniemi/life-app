@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
+import { ShoppingHomeSection } from "@/features/shopping/home-section";
 import {
   familyFixture,
   shoppingItemSuggestionFixture,
@@ -86,6 +87,45 @@ describe("navigation of a shopping list", () => {
     expect(await screen.findByText("Home of Nostromo")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/");
     expect(router.canGoBack()).toBe(false);
+  });
+});
+
+describe("navigation of creating a list", () => {
+  test("opens the edit screen before the list is saved, and Back returns Home", async () => {
+    const createList = "POST /families/f1/shopping-lists";
+    const addItem = "POST /families/f1/shopping-lists/uuid-1/items";
+    mockUuidCount = 0;
+    api.on(getLists, () => ({ shoppingLists: [] }));
+    api.on("GET /families/f1/shopping-item-suggestions", () => ({
+      shoppingItemSuggestions: [shoppingItemSuggestionFixture()],
+    }));
+    api.on(
+      createList,
+      controlled(() => ({ shoppingList: shoppingListFixture() })),
+    );
+    api.on(addItem, controlled());
+    const app = await renderApp("/", { home: ShoppingHomeSection });
+    await screen.findByRole("button", { name: /New list/ });
+    // Cached data is always stale in tests, so the edit screen refetches the
+    // lists when it opens. An answer now wouldn't have the new list.
+    api.on(getLists, controlled());
+
+    await pressOnceShown(/New list/);
+    expect(app.getPathname()).toBe("/shopping-lists/uuid-1/edit");
+    await fireEvent.press(
+      await screen.findByRole("checkbox", { name: "Milk" }),
+    );
+    expect(api.requests(addItem)).toEqual([]);
+    await act(() => {
+      api.nextPending(createList).succeed();
+    });
+    expect(api.requests(addItem)).toHaveLength(1);
+    await act(() => {
+      router.back();
+    });
+
+    expect(app.getPathname()).toBe("/");
+    expect(screen.getByText("1 item")).toBeOnTheScreen();
   });
 });
 

@@ -1,0 +1,163 @@
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+
+import { NetworkError } from "@/api/errors";
+import { ShoppingHomeSection } from "@/features/shopping/home-section";
+import type * as Fixtures from "@/testing/fixtures";
+import {
+  shoppingListFixture,
+  shoppingListItemFixture,
+} from "@/testing/fixtures";
+import { controlled, mockApi } from "@/testing/mock-api";
+import type * as MockRouter from "@/testing/mock-router";
+import { mockRouter } from "@/testing/mock-router";
+import { never } from "@/testing/promises";
+import { press, renderScreen } from "@/testing/render-screen";
+
+jest.mock("@/api/client");
+jest.mock("expo-router", () =>
+  jest
+    .requireActual<typeof MockRouter>("@/testing/mock-router")
+    .mockExpoRouter(),
+);
+// The active family is tested with the families feature's own screens.
+jest.mock("@/features/families/active-family", () => ({
+  useActiveFamily: () =>
+    jest.requireActual<typeof Fixtures>("@/testing/fixtures").familyFixture(),
+}));
+jest.mock("expo-crypto", () => ({ randomUUID: () => "new-list" }));
+
+const getLists = "GET /families/f1/shopping-lists?completed=false";
+const createList = "POST /families/f1/shopping-lists";
+
+let api: ReturnType<typeof mockApi>;
+
+beforeEach(() => {
+  api = mockApi({
+    [getLists]: () => ({ shoppingLists: [shoppingListFixture()] }),
+  });
+});
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
+
+const renderSection = () => renderScreen(<ShoppingHomeSection />);
+
+describe("ShoppingHomeSection", () => {
+  test("shows the open lists with their item counts, and offers a new one", async () => {
+    api.on(getLists, () => ({
+      shoppingLists: [
+        shoppingListFixture({
+          id: "l2",
+          name: "Cottage trip",
+          items: [
+            shoppingListItemFixture({ id: "milk", name: "Milk" }),
+            shoppingListItemFixture({ id: "butter", name: "Butter" }),
+          ],
+        }),
+        shoppingListFixture({ id: "l1" }),
+      ],
+    }));
+    await renderSection();
+
+    expect(await screen.findByText("Cottage trip")).toBeOnTheScreen();
+    expect(screen.getByText("2 items")).toBeOnTheScreen();
+    expect(screen.getByText("List · 12 Oct")).toBeOnTheScreen();
+    expect(screen.getByText("1 item")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /New list/ })).toBeOnTheScreen();
+    expect(screen.queryByText(/Show all/)).toBeNull();
+  });
+
+  test("shows only the two newest of three lists, and a way to all of them", async () => {
+    api.on(getLists, () => ({
+      shoppingLists: [
+        shoppingListFixture({ id: "l3", name: "Newest" }),
+        shoppingListFixture({ id: "l2", name: "Second" }),
+        shoppingListFixture({ id: "l1", name: "Oldest" }),
+      ],
+    }));
+    await renderSection();
+
+    expect(await screen.findByText("Newest")).toBeOnTheScreen();
+    expect(screen.getByText("Second")).toBeOnTheScreen();
+    expect(screen.queryByText("Oldest")).toBeNull();
+
+    await press("Show all 3");
+
+    expect(mockRouter.push).toHaveBeenCalledWith("/shopping-lists");
+  });
+
+  test("opens a list when its row is pressed", async () => {
+    await renderSection();
+
+    await fireEvent.press(await screen.findByText("List · 12 Oct"));
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/shopping-lists/[listId]",
+      params: { listId: "l1" },
+    });
+  });
+
+  test("opens a list's edit screen from its pencil", async () => {
+    await renderSection();
+
+    await fireEvent.press(await screen.findByLabelText("Edit List · 12 Oct"));
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/shopping-lists/[listId]/edit",
+      params: { listId: "l1" },
+    });
+  });
+
+  test("shows loading until the lists load", async () => {
+    api.on(getLists, never);
+    await renderSection();
+
+    expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  });
+
+  test("says so when offline with nothing cached", async () => {
+    onlineManager.setOnline(false);
+    await renderSection();
+
+    expect(screen.getByText(/You're offline/)).toBeOnTheScreen();
+  });
+
+  test("shows an error when loading fails, and Retry loads again", async () => {
+    api.once(getLists, () => {
+      throw new NetworkError("no response");
+    });
+    await renderSection();
+    await screen.findByText(/Couldn't connect/);
+
+    await press("Retry");
+
+    expect(await screen.findByText("List · 12 Oct")).toBeOnTheScreen();
+  });
+});
+
+describe("creating a list", () => {
+  test("is undone when it fails, and Retry creates the same list", async () => {
+    api.on(getLists, () => ({ shoppingLists: [] }));
+    api.on(createList, controlled());
+    await renderSection();
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: /New list/ }),
+    );
+    expect(screen.getByText("0 items")).toBeOnTheScreen();
+    await act(() => {
+      api.nextPending(createList).fail();
+    });
+
+    expect(screen.queryByText("0 items")).toBeNull();
+    expect(screen.getByText("Couldn't create the list.")).toBeOnTheScreen();
+
+    await press("Retry");
+
+    expect(screen.getByText("0 items")).toBeOnTheScreen();
+    const request = { body: { id: "new-list", kind: "groceries" } };
+    expect(api.requests(createList)).toEqual([request, request]);
+  });
+});
