@@ -1,16 +1,19 @@
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type TextInputInstance } from "react-native";
 import { TextInput } from "react-native-paper";
 
 import { maxNameLength } from "@/ui/name-dialog";
 
 type AddItemFieldProps = {
+  ref: RefObject<TextInputInstance | null>;
   text: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
 };
 
 export const AddItemField = ({
+  ref,
   text,
   onChangeText,
   onSubmit,
@@ -19,6 +22,7 @@ export const AddItemField = ({
 
   return (
     <TextInput
+      ref={ref}
       mode="outlined"
       placeholder={t("shopping.edit.addItem")}
       accessibilityLabel={t("shopping.edit.addItem")}

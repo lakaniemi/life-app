@@ -1,7 +1,13 @@
 import { randomUUID } from "expo-crypto";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { Button, Icon, Text, useTheme } from "react-native-paper";
 
 import { errorMessage } from "@/api/error-message";
@@ -96,6 +102,7 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
   const { mutate: changeItem } = useChangeItem(familyId);
   const keyboardHeight = useKeyboardHeight();
   const { message, showMessage } = useTemporaryMessage();
+  const fieldRef = useRef<TextInputInstance>(null);
   const [text, setText] = useState("");
   // React Compiler can't see what parseItemText does, or whether its result is
   // modified later. To be safe, it would make a new pressRow on every render,
@@ -159,6 +166,8 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
 
   const submit = () => {
     if (isNewName) {
+      // The categories only fit on the screen without the keyboard.
+      Keyboard.dismiss();
       setIsChoosingCategory(true);
     } else if (exactMatch?.item && enteredQuantity === undefined) {
       showMessage(t("shopping.edit.alreadyOnList", { name: exactMatch.name }));
@@ -210,7 +219,12 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
 
   return (
     <View style={[styles.editor, { paddingBottom: keyboardHeight }]}>
-      <AddItemField text={text} onChangeText={changeText} onSubmit={submit} />
+      <AddItemField
+        ref={fieldRef}
+        text={text}
+        onChangeText={changeText}
+        onSubmit={submit}
+      />
       <View style={styles.status}>
         {message && <Icon source="check" size={18} color={colors.primary} />}
         <Text
@@ -229,9 +243,11 @@ const ListEditor = ({ list, suggestions }: ListEditorProps) => {
           itemLabel={enteredLabel}
           onSelect={(category) => {
             addEntered({ name: enteredName, category });
+            fieldRef.current?.focus();
           }}
           onCancel={() => {
             setIsChoosingCategory(false);
+            fieldRef.current?.focus();
           }}
         />
       ) : (
