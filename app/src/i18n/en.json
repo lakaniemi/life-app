@@ -1,4 +1,11 @@
 {
+  "about": {
+    "title": "About",
+    "appVersion": "App version",
+    "versionWithBuild": "{{version}} ({{build}})",
+    "apiVersion": "API version",
+    "notAvailable": "Not available"
+  },
   "account": {
     "open": "Account",
     "editName": "Edit name",

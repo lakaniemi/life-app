@@ -66,6 +66,7 @@ export const renderApp = (
       "join-with-invite": JoinWithInviteRoute,
       "scan-invite": ScanInviteRoute,
       update: () => <Text>Update</Text>,
+      about: () => <Text>About</Text>,
       account: () => <Text>Account panel</Text>,
       family: () => <Text>Family</Text>,
       invite: () => <Text>Invite</Text>,

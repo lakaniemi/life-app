@@ -58,6 +58,10 @@ const RootStack = () => {
             options={{ presentation: "card", animation: "slide_from_right" }}
           />
           <Stack.Screen
+            name="about"
+            options={{ presentation: "card", animation: "slide_from_right" }}
+          />
+          <Stack.Screen
             name="invite"
             options={{ presentation: "card", animation: "slide_from_right" }}
           />
