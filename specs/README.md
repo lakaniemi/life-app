@@ -21,7 +21,9 @@ Unrefined ideas go in [ideas.md](ideas.md).
 
 The next slices, in order. Each slice is one or more PRs. Its plan sizes and splits it (see Workflow).
 
-1. **Shopping, next iteration**: chosen from [Later iterations](shopping.md#later-iterations) once the first has been used for a few trips
+1. **Shopping, past lists** ([Later iterations](shopping.md#later-iterations)):
+   - [x] API: list finished lists and all lists, in pages
+   - [ ] App: the screen of finished lists, not yet planned
 
 ## Workflow
 

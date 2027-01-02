@@ -127,6 +127,7 @@ API:
 - Any member can delete a list, open or completed, and its items go with it. Other lists stay as they are.
 - Completing a list leaves its items as they are and creates no other list. Completing it again keeps the original completion time.
 - A completed list isn't among the open ones, and any change to its items gets 409 and changes nothing.
+- Any member can list the completed lists, or open and completed ones together, with their items, newest first. They come in pages, and each list is on one page only.
 - A non-member gets 404 on every shopping route.
 
 App. Covered by the tests in `app/src/features/shopping/`, except for the field's focus and the keyboard, which are native behavior:
@@ -172,7 +173,7 @@ Their order is decided after the first has been in use.
 - **Plain lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list.
   - Plain lists show only on the lists screen, not on Home. Home then offers "Show all" also when the only list it leaves out is a plain one.
 - **A catalogue:** a list of groceries that the family maintains itself, if the suggestions turn out not to be enough. Until then, a typo that was bought stays among the suggestions, although far down.
-- **Past lists:** a read-only screen of the finished lists. The list screen can then show a finished list read-only too, instead of saying that it isn't open.
+- **Past lists:** a read-only screen of the finished lists. The list screen can then show a finished list read-only too, instead of saying that it isn't open. The API part is built.
 
 ## Non-goals
 
@@ -193,7 +194,7 @@ The first iteration, and naming and deleting lists are built, in `api/internal/s
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |
-| `GET /shopping-lists?completed=false` | The open lists with their items |
+| `GET /shopping-lists?completed&pageToken` | The family's lists with their items, newest first: the open ones with `completed=false`, the finished ones with `completed=true`, and all without it. The app only uses `completed=false` so far |
 | `POST /shopping-lists` `{id, name?, kind, items?}` | Create a list. `items` are as when adding one |
 | `PATCH /shopping-lists/{listID}` `{name?, completed?}` | Rename, finish or reopen a list |
 | `DELETE /shopping-lists/{listID}` | Delete a list and its items |
@@ -202,11 +203,12 @@ The first iteration, and naming and deleting lists are built, in `api/internal/s
 | `DELETE /shopping-lists/{listID}/items/{itemID}` | Remove an item |
 | `GET /shopping-item-suggestions` | The suggestions |
 
-The later iterations only add to it. Past lists add `completed=true` (the finished lists), leaving `completed` out (all lists), and paging with a `pageToken` parameter. Until then, anything but `completed=false` gets 400 `invalid_query`.
+The later iterations only add to it.
 
 Installed apps rely on these parts, so they have to be right from the start:
 
-- `GET /shopping-lists` is paged whatever the filter. Its `nextPageToken` is null on the last page, and always null until Past lists: all open lists come as one page.
+- `GET /shopping-lists` returns finished lists, and all lists, in pages of 20. `nextPageToken` goes in the next request's `pageToken`, and is null on the last page. Open lists always come as one page, because installed apps don't ask for a second one.
+- Lists are in the order they were created, whatever the filter, and not in the order they were finished. So the order matches the creation date that a list without a name shows, and a list never moves between pages. The price is that a list that was open for months is far down when it's finished.
 - A list's `kind` is `groceries` or `plain`. Its `name` can be null, `completed` says whether it's finished, and `completedAt` when, or null for an open list.
 - An item's `category` is never null. The app doesn't send one for items on plain lists, so they get `other`.
 - `GET /shopping-item-suggestions` returns all suggestions, without paging, because the app filters them while the user types. If there are ever too many, the API can leave out the rarest.

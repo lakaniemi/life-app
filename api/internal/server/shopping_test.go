@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 
 	"github.com/lakaniemi/life-app/api/internal/db"
 	"github.com/lakaniemi/life-app/api/internal/family"
+	"github.com/lakaniemi/life-app/api/internal/shopping"
 )
 
 func TestCreateShoppingList(t *testing.T) {
@@ -760,16 +762,129 @@ func TestListShoppingLists(t *testing.T) {
 		checkBody(t, rec, map[string]any{"shoppingLists": []any{}, "nextPageToken": nil})
 	})
 
-	t.Run("rejects anything but completed=false", func(t *testing.T) {
+	t.Run("open lists all come as one page", func(t *testing.T) {
 		t.Parallel()
 		fixture := newFamilyFixture(t, family.RoleMember)
+		for range 21 {
+			fixture.server.seedShoppingList(t, fixture.family.ID, "Open")
+		}
+
+		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=false", "Alice", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		page := decode[listShoppingListsResponse](t, rec)
+		checkDiff(t, "number of lists", 21, len(page.ShoppingLists))
+		checkDiff(t, "next page token", nil, page.NextPageToken)
+	})
+
+	t.Run("lists the family's completed lists, newest first, with their items", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		olderID := fixture.server.seedShoppingList(t, fixture.family.ID, "Older")
+		fixture.server.seedShoppingList(t, fixture.family.ID, "Open")
+		newerID := fixture.server.seedShoppingList(t, fixture.family.ID, "Newer")
+		milkID := fixture.server.seedShoppingListItem(t, fixture.family.ID, newerID, "Milk")
+		// Completed in the opposite order, which must not matter.
+		fixture.server.completeShoppingList(t, fixture.family.ID, newerID)
+		fixture.server.completeShoppingList(t, fixture.family.ID, olderID)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		otherFamilysListID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
+		fixture.server.completeShoppingList(t, joneses.ID, otherFamilysListID)
+
+		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=true", "Bob", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		checkBody(t, rec, map[string]any{
+			"shoppingLists": []any{
+				map[string]any{"id": newerID.String(), "kind": "groceries", "name": "Newer", "createdAt": anyTimestamp, "completed": true, "completedAt": anyTimestamp, "items": []any{
+					map[string]any{"id": milkID.String(), "name": "Milk", "category": "dairy", "quantity": 2.0, "ticked": false},
+				}},
+				map[string]any{"id": olderID.String(), "kind": "groceries", "name": "Older", "createdAt": anyTimestamp, "completed": true, "completedAt": anyTimestamp, "items": []any{}},
+			},
+			"nextPageToken": nil,
+		})
+	})
+
+	t.Run("lists open and completed lists together without a filter", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		oldestID := fixture.server.seedShoppingList(t, fixture.family.ID, "Oldest")
+		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
+		newestID := fixture.server.seedShoppingList(t, fixture.family.ID, "Newest")
+		fixture.server.completeShoppingList(t, fixture.family.ID, completedID)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		fixture.server.seedShoppingList(t, joneses.ID, "Party")
+
+		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath(), "Bob", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		page := decode[listShoppingListsResponse](t, rec)
+		checkDiff(t, "list ids", []uuid.UUID{newestID, completedID, oldestID}, shoppingListIDs(page))
+	})
+
+	t.Run("completed lists are paged", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		var newestFirst []uuid.UUID
+		for range 21 {
+			listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
+			fixture.server.completeShoppingList(t, fixture.family.ID, listID)
+			newestFirst = slices.Insert(newestFirst, 0, listID)
+			// An open list between each, which must not be on either page.
+			fixture.server.seedShoppingList(t, fixture.family.ID, "Open")
+		}
+
+		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=true", "Alice", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		firstPage := decode[listShoppingListsResponse](t, rec)
+		checkDiff(t, "first page", newestFirst[:20], shoppingListIDs(firstPage))
+		if firstPage.NextPageToken == nil {
+			t.Fatal("first page has no next page token")
+		}
+
+		rec = fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=true&pageToken="+*firstPage.NextPageToken, "Alice", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		lastPage := decode[listShoppingListsResponse](t, rec)
+		checkDiff(t, "last page", newestFirst[20:], shoppingListIDs(lastPage))
+		checkDiff(t, "last page's next page token", nil, lastPage.NextPageToken)
+	})
+
+	t.Run("a full page is the last one when nothing follows", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		for range 20 {
+			listID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
+			fixture.server.completeShoppingList(t, fixture.family.ID, listID)
+		}
+
+		rec := fixture.do(t, http.MethodGet, fixture.shoppingListsPath()+"?completed=true", "Alice", nil)
+
+		checkStatus(t, rec, http.StatusOK)
+		page := decode[listShoppingListsResponse](t, rec)
+		checkDiff(t, "number of lists", 20, len(page.ShoppingLists))
+		checkDiff(t, "next page token", nil, page.NextPageToken)
+	})
+
+	t.Run("rejects invalid queries", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		validToken, err := encodeListPageToken(&shopping.ListCursor{CreatedAt: time.Now(), ID: uuid.New()})
+		if err != nil {
+			t.Fatalf("encode page token: %v", err)
+		}
 
 		tests := []struct {
 			name  string
 			query string
 		}{
-			{"no filter", ""},
-			{"completed lists", "?completed=true"},
+			{"unknown completed value", "?completed=yes"},
+			{"empty completed value", "?completed="},
+			{"page token that isn't base64", "?completed=true&pageToken=!"},
+			{"page token that isn't JSON", "?completed=true&pageToken=bm9wZQ"},
+			{"page token without the cursor's fields", "?completed=true&pageToken=e30"},
+			{"page token for open lists", "?completed=false&pageToken=" + *validToken},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {

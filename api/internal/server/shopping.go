@@ -1,6 +1,9 @@
 package server
 
 import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -138,23 +141,75 @@ func handleListShoppingLists(shoppingService *shopping.Service) apiHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		actor := familyMembershipFrom(ctx)
-		// TODO: remove once the completed query param is actually handled.
-		// Until then, other values are rejected rather than ignored, so that
-		// supporting them doesn't change what installed apps get.
-		if r.URL.Query().Get("completed") != "false" {
-			return newAPIError(http.StatusBadRequest, "invalid_query", "only completed=false is supported")
+		query := r.URL.Query()
+		after, err := decodeListPageToken(query.Get("pageToken"))
+		if err != nil {
+			return err
 		}
 
-		lists, err := shoppingService.ListOpen(ctx, actor)
+		var lists []shopping.ListWithItems
+		var next *shopping.ListCursor
+		switch completed := query.Get("completed"); {
+		case !query.Has("completed"):
+			lists, next, err = shoppingService.ListAll(ctx, actor, after)
+		case completed == "true":
+			lists, next, err = shoppingService.ListCompleted(ctx, actor, after)
+		case completed == "false":
+			// Not paged, because installed apps show only the first page.
+			if after != nil {
+				return newAPIError(http.StatusBadRequest, "invalid_query", "completed=false has no pages")
+			}
+			lists, err = shoppingService.ListOpen(ctx, actor)
+		default:
+			return newAPIError(http.StatusBadRequest, "invalid_query", "completed must be true or false")
+		}
+		if err != nil {
+			return err
+		}
+
+		nextPageToken, err := encodeListPageToken(next)
 		if err != nil {
 			return err
 		}
 		return writeJSON(w, http.StatusOK, listShoppingListsResponse{
 			ShoppingLists: mapSlice(lists, newShoppingListResponse),
-			// TODO: return a real token when paging is actually added.
-			NextPageToken: nil,
+			NextPageToken: nextPageToken,
 		})
 	}
+}
+
+// encodeListPageToken encodes the cursor so that clients treat it as opaque,
+// which leaves its contents free to change.
+func encodeListPageToken(cursor *shopping.ListCursor) (*string, error) {
+	if cursor == nil {
+		return nil, nil
+	}
+	cursorJSON, err := json.Marshal(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("encode page token: %w", err)
+	}
+	return new(base64.RawURLEncoding.EncodeToString(cursorJSON)), nil
+}
+
+func decodeListPageToken(token string) (*shopping.ListCursor, error) {
+	if token == "" {
+		return nil, nil
+	}
+	errInvalidToken := newAPIError(http.StatusBadRequest, "invalid_query", "invalid pageToken")
+	cursorJSON, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return nil, errInvalidToken
+	}
+	var cursor shopping.ListCursor
+	if err := json.Unmarshal(cursorJSON, &cursor); err != nil {
+		return nil, errInvalidToken
+	}
+	// Unmarshal accepts JSON without the cursor's fields, which would give an
+	// empty last page.
+	if cursor.CreatedAt.IsZero() || cursor.ID == uuid.Nil {
+		return nil, errInvalidToken
+	}
+	return &cursor, nil
 }
 
 // A malformed ID can't name a list, so it's reported as not found.

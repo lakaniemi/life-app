@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -271,6 +272,59 @@ func (q *Queries) ListShoppingListItems(ctx context.Context, arg ListShoppingLis
 			&i.Ticked,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShoppingListsPage = `-- name: ListShoppingListsPage :many
+SELECT id, family_id, kind, name, created_at, updated_at, completed_at FROM shopping_lists
+WHERE family_id = $1
+  AND (completed_at IS NOT NULL OR NOT $2::boolean)
+  AND ($3::timestamptz IS NULL
+       OR (created_at, id) < ($3::timestamptz, $4::uuid))
+ORDER BY created_at DESC, id DESC
+LIMIT $5
+`
+
+type ListShoppingListsPageParams struct {
+	FamilyID       uuid.UUID
+	OnlyCompleted  bool
+	AfterCreatedAt *time.Time
+	AfterID        *uuid.UUID
+	MaxCount       int32
+}
+
+// Starts after the given list, or from the newest without one.
+func (q *Queries) ListShoppingListsPage(ctx context.Context, arg ListShoppingListsPageParams) ([]ShoppingList, error) {
+	rows, err := q.db.Query(ctx, listShoppingListsPage,
+		arg.FamilyID,
+		arg.OnlyCompleted,
+		arg.AfterCreatedAt,
+		arg.AfterID,
+		arg.MaxCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ShoppingList
+	for rows.Next() {
+		var i ShoppingList
+		if err := rows.Scan(
+			&i.ID,
+			&i.FamilyID,
+			&i.Kind,
+			&i.Name,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompletedAt,
 		); err != nil {
 			return nil, err
 		}
