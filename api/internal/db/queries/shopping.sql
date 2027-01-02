@@ -13,6 +13,16 @@ SELECT * FROM shopping_lists
 WHERE family_id = $1 AND completed_at IS NULL
 ORDER BY created_at DESC, id DESC;
 
+-- name: ListShoppingListsPage :many
+-- Starts after the given list, or from the newest without one.
+SELECT * FROM shopping_lists
+WHERE family_id = sqlc.arg(family_id)
+  AND (completed_at IS NOT NULL OR NOT sqlc.arg(only_completed)::boolean)
+  AND (sqlc.narg(after_created_at)::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg(after_created_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(max_count);
+
 -- name: LockShoppingList :one
 -- Locks the list's row until the transaction ends. See the internal/shopping
 -- package doc for why.

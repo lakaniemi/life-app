@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -169,6 +170,56 @@ func (s *Service) ListOpen(ctx context.Context, actor db.FamilyMember) ([]ListWi
 		return nil, fmt.Errorf("list open shopping lists: %w", err)
 	}
 	return s.withItems(ctx, actor.FamilyID, lists)
+}
+
+const pageSize = 20
+
+// ListCursor is the position of a list among the family's lists, newest first.
+type ListCursor struct {
+	CreatedAt time.Time
+	ID        uuid.UUID
+}
+
+// ListAll returns a page of the lists of the actor's family, open and
+// completed, newest first. The page starts after the given cursor, or from the
+// newest list if it's nil. The returned cursor is for the next page, and nil on
+// the last one.
+func (s *Service) ListAll(ctx context.Context, actor db.FamilyMember, after *ListCursor) ([]ListWithItems, *ListCursor, error) {
+	return s.listPage(ctx, actor.FamilyID, false, after)
+}
+
+// ListCompleted is like ListAll, but returns only the completed lists.
+func (s *Service) ListCompleted(ctx context.Context, actor db.FamilyMember, after *ListCursor) ([]ListWithItems, *ListCursor, error) {
+	return s.listPage(ctx, actor.FamilyID, true, after)
+}
+
+func (s *Service) listPage(ctx context.Context, familyID uuid.UUID, onlyCompleted bool, after *ListCursor) ([]ListWithItems, *ListCursor, error) {
+	params := db.ListShoppingListsPageParams{
+		FamilyID:      familyID,
+		OnlyCompleted: onlyCompleted,
+		// The extra list only tells whether there's another page.
+		MaxCount: pageSize + 1,
+	}
+	if after != nil {
+		params.AfterCreatedAt = &after.CreatedAt
+		params.AfterID = &after.ID
+	}
+	lists, err := s.queries.ListShoppingListsPage(ctx, params)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list page of shopping lists: %w", err)
+	}
+
+	var next *ListCursor
+	if len(lists) > pageSize {
+		lists = lists[:pageSize]
+		last := lists[pageSize-1]
+		next = &ListCursor{CreatedAt: last.CreatedAt, ID: last.ID}
+	}
+	listsWithItems, err := s.withItems(ctx, familyID, lists)
+	if err != nil {
+		return nil, nil, err
+	}
+	return listsWithItems, next, nil
 }
 
 func (s *Service) withItems(ctx context.Context, familyID uuid.UUID, lists []db.ShoppingList) ([]ListWithItems, error) {
