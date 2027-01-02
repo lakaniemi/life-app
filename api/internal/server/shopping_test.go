@@ -260,6 +260,57 @@ func TestPatchShoppingList(t *testing.T) {
 	})
 }
 
+func TestDeleteShoppingList(t *testing.T) {
+	t.Parallel()
+
+	t.Run("any member deletes a list with its items, open or completed", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		otherID := fixture.server.seedShoppingList(t, fixture.family.ID, "Other")
+		fixture.server.seedShoppingListItem(t, fixture.family.ID, otherID, "Eggs")
+		want := fixture.openShoppingLists(t)
+		openID := fixture.server.seedShoppingList(t, fixture.family.ID, "Open")
+		fixture.server.seedShoppingListItem(t, fixture.family.ID, openID, "Milk")
+		completedID := fixture.server.seedShoppingList(t, fixture.family.ID, "Completed")
+		fixture.server.seedShoppingListItem(t, fixture.family.ID, completedID, "Bread")
+		fixture.server.completeShoppingList(t, fixture.family.ID, completedID)
+
+		for _, listID := range []uuid.UUID{openID, completedID} {
+			path := fixture.shoppingListsPath() + "/" + listID.String()
+
+			rec := fixture.do(t, http.MethodDelete, path, "Bob", nil)
+			checkStatus(t, rec, http.StatusNoContent)
+
+			rec = fixture.do(t, http.MethodDelete, path, "Bob", nil)
+			checkStatus(t, rec, http.StatusNotFound)
+			checkErrorCode(t, rec, "not_found")
+		}
+		checkDiff(t, "open lists", want, fixture.openShoppingLists(t))
+	})
+
+	t.Run("only the family's lists are found", func(t *testing.T) {
+		t.Parallel()
+		fixture := newFamilyFixture(t, family.RoleMember)
+		joneses := fixture.server.seedFamily(t, "Joneses")
+		otherFamilysID := fixture.server.seedShoppingList(t, joneses.ID, "Party")
+
+		for _, listID := range []string{uuid.NewString(), "not-a-uuid", otherFamilysID.String()} {
+			rec := fixture.do(t, http.MethodDelete, fixture.shoppingListsPath()+"/"+listID, "Alice", nil)
+
+			checkStatus(t, rec, http.StatusNotFound)
+			checkErrorCode(t, rec, "not_found")
+		}
+
+		openLists, err := fixture.server.queries.ListOpenShoppingLists(t.Context(), joneses.ID)
+		if err != nil {
+			t.Fatalf("list the other family's open lists: %v", err)
+		}
+		if len(openLists) != 1 {
+			t.Errorf("the other family has %d open lists, want 1", len(openLists))
+		}
+	})
+}
+
 func TestCreateShoppingListItem(t *testing.T) {
 	t.Parallel()
 
