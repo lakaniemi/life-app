@@ -99,7 +99,7 @@ export const useShoppingItemSuggestions = (familyId: string) =>
 
 // The creation date only shows until the lists are fetched again. The API sets
 // its own.
-type CreatedList = Pick<ShoppingList, "id" | "createdAt"> & { name?: string };
+type CreatedList = { id: string; createdAt: string; name?: string };
 
 export const useCreateList = (familyId: string) => {
   const { t } = useTranslation();
