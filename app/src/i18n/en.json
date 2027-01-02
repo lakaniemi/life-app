@@ -105,6 +105,7 @@
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening",
+      "night": "Hello",
       "withName": "{{greeting}}, {{name}}"
     }
   },

@@ -14,7 +14,10 @@ const partOfDay = (hour: number) => {
   if (hour >= 12 && hour < 18) {
     return "afternoon";
   }
-  return "evening";
+  if (hour >= 18 && hour < 23) {
+    return "evening";
+  }
+  return "night";
 };
 
 export const Greeting = () => {

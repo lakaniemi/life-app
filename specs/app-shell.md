@@ -17,7 +17,7 @@ Features share one frame: how the app is navigated, where personal settings live
   - It's a full screen rather than a card over the current one, because it has to fit the family, settings and later the family switch. It isn't a side drawer either, which Material 3 no longer recommends on phones.
 - **Active family.** The app works in one family at a time, and everything family-related on screen belongs to it. With a single family, that's simply the user's family.
 - **Home** is the first screen after sign-in: a dashboard of sections. Each feature can contribute a section, either for the family (e.g. the current shopping list) or for the user personally.
-  - Above the sections is a greeting with the user's first name ("Good morning, Ellen"), which scrolls away with the page. It follows the time of day: morning from 5, afternoon from 12 and evening from 18. Until the name has loaded, it's without the name.
+  - Above the sections is a greeting with the user's first name ("Good morning, Ellen"), which scrolls away with the page. It follows the time of day: morning from 5, afternoon from 12 and evening from 18. From 23 it's a neutral "Hello", because "Good night" is a goodbye. Until the name has loaded, it's without the name.
 - **No tab bar** until there are at least three main destinations. Until then, a feature opens from its section on Home.
 - **Links from outside open only invites** ([families.md](families.md#ui)). Any other `lifeapp://` link starts the app as usual, or leaves a running app on the screen it's on.
 - **The app needs a connection.** Without one, it still shows the last data it loaded, read-only, under an "Offline · showing cached data" banner. The account panel doesn't show the banner, because it's a menu on top of another screen.

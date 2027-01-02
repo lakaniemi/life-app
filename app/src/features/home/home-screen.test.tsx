@@ -53,10 +53,11 @@ describe("HomeScreen", () => {
   });
 
   test.each([
-    { hour: 4, greeting: "Good evening, Ellen" },
+    { hour: 4, greeting: "Hello, Ellen" },
     { hour: 5, greeting: "Good morning, Ellen" },
     { hour: 12, greeting: "Good afternoon, Ellen" },
     { hour: 18, greeting: "Good evening, Ellen" },
+    { hour: 23, greeting: "Hello, Ellen" },
   ])("greets with $greeting at $hour", async ({ hour, greeting }) => {
     setHour(hour);
 
