@@ -60,6 +60,8 @@ func addRoutes(mux *http.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, veri
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleListShoppingLists(shoppingService)))
 	mux.Handle("PATCH /families/{familyID}/shopping-lists/{listID}",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handlePatchShoppingList(shoppingService)))
+	mux.Handle("DELETE /families/{familyID}/shopping-lists/{listID}",
+		withMiddlewares(requireAuth, requireFamilyMembership)(handleDeleteShoppingList(shoppingService)))
 	mux.Handle("POST /families/{familyID}/shopping-lists/{listID}/items",
 		withMiddlewares(requireAuth, requireFamilyMembership)(handleCreateShoppingListItem(shoppingService)))
 	mux.Handle("PATCH /families/{familyID}/shopping-lists/{listID}/items/{itemID}",
