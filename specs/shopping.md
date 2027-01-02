@@ -1,6 +1,6 @@
 # Shopping
 
-Status: in progress: the first iteration built
+Status: in progress: the first iteration and naming lists built
 
 ## Why
 
@@ -8,14 +8,14 @@ Families often share grocery needs as chat messages. Something that ran out on T
 
 Making a list has to be at least as easy as sending a message, or nobody will use it. So adding an item takes one tap or one typed line, the app remembers what the family buys, and the list follows the order of the store.
 
-It's built in iterations. The first covers grocery lists without names, which is enough to replace the messages. What comes after is under [Later iterations](#later-iterations).
+It's built in iterations. The first covered grocery lists without names, which is enough to replace the messages. Names were added after it. What comes after is under [Later iterations](#later-iterations).
 
 ## Behavior
 
 ### Lists
 
-- Creating a list takes no extra step. Home always offers "New list", which creates one and goes straight to its edit screen. Each list on Home can be opened for shopping or for editing.
-- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct"), so two made on the same day look the same. That's accepted until lists can be named.
+- Home always offers "New list", which asks for a name, creates the list and goes straight to its edit screen. **Skip** creates it without a name, so that the weekly list takes only one more tap. Closing the question creates nothing. Each list on Home can be opened for shopping or for editing.
+- A list needs no name. A list without one shows its creation date instead ("List · 12 Oct"), so two made on the same day look the same until one is named. A list can be named or renamed later on its edit screen. A name can't be removed, only changed.
 - The whole family adds to a list and ticks its items until someone finishes it. Members see each other's changes when the screen reloads, as described in [app-shell.md](app-shell.md).
 - Any number of lists can be open. If two phones create one at the same moment, both show on Home. That's rare and accepted.
 - An item has a name, a category, a quantity (a whole number, shown as "2× Milk" when it's more than one) and a ticked state.
@@ -27,7 +27,7 @@ It's built in iterations. The first covers grocery lists without names, which is
 
 ### Editing a list
 
-A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories. It's mainly for adding, and two things have to be easy: adding one item quickly, and going through the suggestions for a week's shopping. The list screen is the overview. The edit screen has a text field above one list of everything that's suggested or already on the list, grouped by category in store order:
+A list is edited on one screen, "Edit list": adding and removing items, their quantities and their categories, and renaming the list. It's mainly for adding, and two things have to be easy: adding one item quickly, and going through the suggestions for a week's shopping. The list screen is the overview. The edit screen has a text field above one list of everything that's suggested or already on the list, grouped by category in store order:
 
 ```
 [ Add an item…                    ]
@@ -39,6 +39,7 @@ A list is edited on one screen, "Edit list": adding and removing items, their qu
    + Ketchup
 ```
 
+- **Renaming** is in the dots menu in the app bar, because it's rare next to adding items. It opens a dialog with the current name. The new name doesn't show on this screen, whose title says what it's for, like the other screens' titles.
 - **Tapping** a row adds the item to the list, and tapping it again removes it. Rows stay where they are when tapped. An item on the list has a quantity stepper, from 1 to 99.
 - **Typing** filters the rows. Tapping a match adds it and clears the field. Enter does the same when the text is the name of a row, ignoring case, and uses that row's spelling and category. The field keeps the focus, so that several items can be typed in a row.
 - **A number in front**, from 1 to 99, is the quantity, also when tapping a match: "2 milk" adds Milk with quantity 2. Otherwise "2 milk" would become a suggestion of its own. A larger number stays in the name, so that "500 g minced meat" isn't 500 items.
@@ -128,7 +129,9 @@ API:
 
 App. Covered by the tests in `app/src/features/shopping/`, except that the field keeps the focus, which is native behavior:
 
-- "New list" on Home creates a list and opens its edit screen, also when other lists are open. Each list on Home can be opened, and edited from its pencil.
+- "New list" on Home asks for a name, creates a list and opens its edit screen, also when other lists are open. Skipping the name, also with Enter, creates a list without one, and closing the question creates nothing.
+- A list can be named and renamed on its edit screen. The new name is used at once, and goes back if saving fails.
+- Each list on Home can be opened, and edited from its pencil.
 - Home shows the two newest open lists. With more, "Show all" opens a screen with every open list, which also offers "New list". With none open, both say so.
 - Tapping a suggestion adds it with its category, and tapping it again removes it. The row stays in place, and the count follows. That also goes for an item that isn't among the suggestions.
 - The stepper changes an item's quantity between 1 and 99. Leaving the screen right after a tap still saves it.
@@ -163,8 +166,9 @@ App. Covered by the tests in `app/src/features/shopping/`, except that the field
 
 Their order is decided after the first has been in use.
 
-- **Named lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list. Lists can be renamed and deleted, and deleting asks for confirmation.
+- **Plain lists.** A new list is either *groceries* ("Cottage trip"), with categories and suggestions, or *plain* ("Hardware store"), with neither. A plain list can stay open for months, and what's added to it is never suggested. Both finish like any list.
   - Plain lists show only on the lists screen, not on Home. Home then offers "Show all" also when the only list it leaves out is a plain one.
+- **Deleting lists**, which asks for confirmation.
 - **A catalogue:** a list of groceries that the family maintains itself, if the suggestions turn out not to be enough. Until then, a typo that was bought stays among the suggestions, although far down.
 - **Past lists:** a read-only screen of the finished lists. The list screen can then show a finished list read-only too, instead of saying that it isn't open.
 
@@ -183,7 +187,7 @@ None.
 
 ## Implementation
 
-The first iteration is built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
+The first iteration and naming lists are built, in `api/internal/shopping` and `app/src/features/shopping`. The API contract:
 
 | Endpoint, under `/families/{familyID}` | Purpose |
 | --- | --- |

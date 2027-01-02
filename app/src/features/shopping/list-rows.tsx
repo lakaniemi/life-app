@@ -1,10 +1,14 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple, useTheme } from "react-native-paper";
 
+import { useActiveFamily } from "@/features/families/active-family";
 import type { ShoppingList } from "@/features/shopping/api";
 import { listTitle } from "@/features/shopping/list-title";
+import { useStartNewList } from "@/features/shopping/use-start-new-list";
+import { NameDialog } from "@/ui/name-dialog";
 
 export const OpenListRow = ({ list }: { list: ShoppingList }) => {
   const { t } = useTranslation();
@@ -75,24 +79,50 @@ export const NoOpenLists = () => {
   );
 };
 
-export const NewListRow = ({ onPress }: { onPress: () => void }) => {
+export const NewListRow = () => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { id: familyId } = useActiveFamily();
+  const startNewList = useStartNewList(familyId);
+  const [isNaming, setIsNaming] = useState(false);
 
   return (
-    <TouchableRipple accessibilityRole="button" onPress={onPress}>
-      <View style={styles.content}>
-        <View style={styles.icon}>
-          <Icon source="plus" size={24} color={colors.primary} />
+    <>
+      <TouchableRipple
+        accessibilityRole="button"
+        onPress={() => {
+          setIsNaming(true);
+        }}
+      >
+        <View style={styles.content}>
+          <View style={styles.icon}>
+            <Icon source="plus" size={24} color={colors.primary} />
+          </View>
+          <Text
+            variant="titleMedium"
+            style={[styles.text, { color: colors.primary }]}
+          >
+            {t("shopping.lists.newList")}
+          </Text>
         </View>
-        <Text
-          variant="titleMedium"
-          style={[styles.text, { color: colors.primary }]}
-        >
-          {t("shopping.lists.newList")}
-        </Text>
-      </View>
-    </TouchableRipple>
+      </TouchableRipple>
+      {isNaming && (
+        <NameDialog
+          title={t("shopping.lists.newList")}
+          label={t("shopping.lists.name")}
+          initialName=""
+          autoCapitalize="sentences"
+          saveLabel={t("shopping.lists.create")}
+          onSave={startNewList}
+          onSkip={() => {
+            startNewList();
+          }}
+          onClose={() => {
+            setIsNaming(false);
+          }}
+        />
+      )}
+    </>
   );
 };
 

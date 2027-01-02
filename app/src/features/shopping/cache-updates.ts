@@ -11,6 +11,16 @@ export const addShoppingList = (
   newList: ShoppingList,
 ): ShoppingLists => ({ shoppingLists: [newList, ...shoppingLists] });
 
+export const renameShoppingList = (
+  { shoppingLists }: ShoppingLists,
+  listId: string,
+  name: string,
+): ShoppingLists => ({
+  shoppingLists: shoppingLists.map((list) =>
+    list.id === listId ? { ...list, name } : list,
+  ),
+});
+
 const updateItems = (
   { shoppingLists }: ShoppingLists,
   listId: string,
