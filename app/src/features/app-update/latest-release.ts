@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { nativeBuildVersion } from "expo-application";
 import { z } from "zod";
 
@@ -22,9 +23,9 @@ export const appUpdateKeys = {
   latestRelease: () => ["app-update", "latest-release"] as const,
 };
 
-// Every failure is null, not an error: to the user they all mean nothing to
-// see. Hence a plain fetch, not apiFetch. Not undefined, which TanStack Query
-// doesn't accept from a query.
+// Every failure is null, not an error, because the user is never told why a
+// check failed. Hence a plain fetch, not apiFetch. Not undefined, which
+// TanStack Query doesn't accept from a query.
 export const fetchLatestRelease = async (
   url: string,
 ): Promise<LatestRelease | null> => {
@@ -59,17 +60,41 @@ export const isNewer = (
   ownCode: number | undefined,
 ): boolean => ownCode !== undefined && latest.versionCode > ownCode;
 
+const latestReleaseQuery = queryOptions({
+  queryKey: appUpdateKeys.latestRelease(),
+  queryFn: () =>
+    latestReleaseUrl === undefined
+      ? null
+      : fetchLatestRelease(latestReleaseUrl),
+  staleTime: checkIntervalMs,
+  // What is newer depends on the running build, and an old answer would
+  // show a banner offline at launch, where Install can't work.
+  meta: { persist: false },
+});
+
 export const useNewerRelease = () =>
   useApiQuery({
-    queryKey: appUpdateKeys.latestRelease(),
-    queryFn: () =>
-      latestReleaseUrl === undefined
-        ? null
-        : fetchLatestRelease(latestReleaseUrl),
-    staleTime: checkIntervalMs,
-    // What is newer depends on the running build, and an old answer would
-    // show a banner offline at launch, where Install can't work.
-    meta: { persist: false },
+    ...latestReleaseQuery,
     select: (latest) =>
       latest && isNewer(latest, ownVersionCode()) ? latest : undefined,
+  });
+
+type UpdateCheck =
+  | { status: "failed" }
+  | { status: "upToDate" }
+  | { status: "available"; release: LatestRelease };
+
+// For a user who asks, and so has to be told also when the check failed or
+// found nothing.
+export const useUpdateCheck = () =>
+  useApiQuery({
+    ...latestReleaseQuery,
+    select: (latest): UpdateCheck => {
+      if (latest === null) {
+        return { status: "failed" };
+      }
+      return isNewer(latest, ownVersionCode())
+        ? { status: "available", release: latest }
+        : { status: "upToDate" };
+    },
   });
